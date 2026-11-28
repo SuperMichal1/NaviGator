@@ -1056,7 +1056,7 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   /* przycisk „ciężarówka z naczepą” z wysokością pojazdu (js/25) */
   #pickMid{ display:flex; align-items:center; gap:4px; }
   #pickMid #pickChecks{ flex:1 1 auto; min-width:0; }
-  #pickTruckBtn{ display:none; flex:0 0 auto; width:116px; padding:0; border:none; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  #pickTruckBtn{ display:none; flex:0 0 auto; width:112px; padding:0; margin-right:18px; border:none; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   #pickTruckBtn svg{ display:block; width:100%; height:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
   #pickTruckBtn:active{ transform:scale(.95); }
   #navPanel[data-navstate="picker"] #pickTruckBtn{ display:block; }
@@ -1349,6 +1349,15 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   }
   .themeSeg button.active{ background: var(--accent); border-color: var(--accent); }
   .themeHint{ margin-top:8px; font-size:12px; color: var(--text-dim); }
+
+  /* pytanie „Wyjść z aplikacji?” po naciśnięciu „wstecz” na głównym ekranie (js/67) */
+  #exitAsk{ position:fixed; inset:0; z-index:99999; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.55); }
+  #exitAsk.show{ display:flex; }
+  #exitAsk .eaCard{ width:min(86vw,320px); background:#1b1f24; color:#f2f4f6; border-radius:18px; padding:20px 18px 16px; box-shadow:0 10px 40px rgba(0,0,0,.6); font-family:'Inter',system-ui,sans-serif; }
+  #exitAsk .eaTitle{ font-weight:800; font-size:18px; text-align:center; margin-bottom:16px; }
+  #exitAsk .eaBtns{ display:flex; gap:10px; }
+  #exitAsk .eaBtns button{ flex:1; min-height:48px; border-radius:12px; border:1px solid rgba(255,255,255,.18); background:transparent; color:inherit; font:700 16px 'Inter',system-ui,sans-serif; cursor:pointer; }
+  #exitAsk #eaLeave{ background:#d9382b; border-color:transparent; color:#fff; }
   /* ---------- Bottom-left: speed cluster ---------- */
   /* Prędkościomierz stoi tuż nad oknem nawigatora; znak ograniczenia prędkości NAD nim (column-reverse:
      pierwszy element w kodzie = prędkościomierz = na dole). Gdy pojawia się przycisk "Centruj" (widok nie
@@ -2465,27 +2474,39 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
         <label id="pickMbRow"><input type="checkbox" id="pickMbTraffic"><svg class="pickChkIco" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="1.8" width="10" height="20.4" rx="4" fill="#2b333b" stroke="#dfe5ea" stroke-width="1"/><circle cx="12" cy="6.8" r="2.3" fill="#e5392f"/><circle cx="12" cy="12" r="2.3" fill="#ffb020"/><circle cx="12" cy="17.2" r="2.3" fill="#2fbf71"/></svg><span>Korki na trasie</span></label>
         <label id="pickNHRow"><input type="checkbox" id="pickNH"><span>Remonty dróg (National Highways)</span></label>
       </div>
-      <button id="pickTruckBtn" type="button" aria-label="Zmień parametry pojazdu"><svg viewBox="0 0 150 72" aria-hidden="true">
-<defs><linearGradient id="ptTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe4ed"/></linearGradient>
-<linearGradient id="ptCb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a98ff"/><stop offset="1" stop-color="#1c52c4"/></linearGradient>
-<linearGradient id="ptGl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4eaff"/><stop offset="1" stop-color="#1a3a66"/></linearGradient></defs>
-<rect x="6" y="52.500" width="142" height="4" rx="2" fill="#28323d"/>
-<rect id="ptTrailer" x="4" y="22" width="108" height="30.500" rx="6" fill="url(#ptTr)" stroke="#c4cfdb" stroke-width=".8"/>
-<rect x="108" y="50" width="14" height="4.500" rx="1.500" fill="#38444f"/>
-<path d="M118 54V31q0-6 6-6h11q3 0 5 2.200l5 6.300q1 1.400 1 3.200V54z" fill="url(#ptCb)"/>
-<path d="M118 27v-5.500q0-2 2.200-2h8.500q1.800 0 2.800 1.500L134 27z" fill="#eef3f9"/>
-<path d="M123.500 29.500h10.500q1.200 0 2 1l5 6.500h-17.500z" fill="url(#ptGl)"/>
-<path d="M124 38.500V54" stroke="#0d3a9c" stroke-opacity=".45" stroke-width=".8"/>
-<rect x="127" y="41" width="5" height="1.400" rx=".7" fill="#d3e2ff"/>
-<rect x="122" y="49" width="14" height="5" rx="2" fill="#2c3844"/>
-<rect x="141.500" y="39" width="5" height="14" rx="2" fill="#18222d"/>
-<rect x="142.300" y="40.500" width="3.400" height="5" rx="1.700" fill="#fff"/>
-<circle cx="144" cy="49" r="1.700" fill="none" stroke="#cfd8e3" stroke-width=".8"/><path d="M142.700 50.300l2.600-2.600" stroke="#cfd8e3" stroke-width=".8"/>
-<rect x="145" y="33" width="2.200" height="5" rx="1" fill="#0f1720"/>
-<text id="pickTruckTxt" x="58" y="38" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="22" fill="#0d1c24"></text>
-<g fill="#151a20"><circle cx="20" cy="58" r="6"/><circle cx="34" cy="58" r="6"/><circle cx="48" cy="58" r="6"/><circle cx="124" cy="58" r="6"/><circle cx="142" cy="58" r="6"/></g>
-<g fill="#a3b1c2"><circle cx="20" cy="58" r="3.200"/><circle cx="34" cy="58" r="3.200"/><circle cx="48" cy="58" r="3.200"/><circle cx="124" cy="58" r="3.200"/><circle cx="142" cy="58" r="3.200"/></g>
-<g fill="#3b4652"><circle cx="20" cy="58" r="1.200"/><circle cx="34" cy="58" r="1.200"/><circle cx="48" cy="58" r="1.200"/><circle cx="124" cy="58" r="1.200"/><circle cx="142" cy="58" r="1.200"/></g>
+      <button id="pickTruckBtn" type="button" aria-label="Zmień parametry pojazdu"><svg viewBox="0 -45 780 357" aria-hidden="true">
+<defs>
+<linearGradient id="ptTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".85" stop-color="#e6ebf1"/><stop offset="1" stop-color="#cfd8e3"/></linearGradient>
+<linearGradient id="ptCb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef2f6"/><stop offset="1" stop-color="#d5dde6"/></linearGradient>
+<linearGradient id="ptWs" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset=".6" stop-color="#334155"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+<linearGradient id="ptSw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+<linearGradient id="ptGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+<linearGradient id="ptSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8e0e8"/><stop offset="1" stop-color="#b8c4d0"/></linearGradient>
+<linearGradient id="ptCh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/></linearGradient>
+<radialGradient id="ptTire"><stop offset=".3" stop-color="#334155"/><stop offset=".7" stop-color="#0f172a"/></radialGradient>
+<radialGradient id="ptRim"><stop offset="0" stop-color="#f8fafc"/><stop offset=".55" stop-color="#cbd5e1"/><stop offset="1" stop-color="#475569"/></radialGradient>
+<filter id="ptGlow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="ptBlur" x="-10%" y="-100%" width="120%" height="300%"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<ellipse cx="390" cy="287" rx="370" ry="12" fill="#0f172a" fill-opacity=".35" filter="url(#ptBlur)"/>
+<rect id="ptTrailer" x="250" y="25" width="505" height="195" rx="9" fill="url(#ptTr)" stroke="#d0d7e2" stroke-width="1.500"/>
+<rect x="260" y="204" width="485" height="4" rx="2" fill="#00d2ff" filter="url(#ptGlow)"/>
+<polygon points="315,220 530,220 517,248 328,248" fill="url(#ptSk)"/><path d="M328 247H517" stroke="#00d2ff" stroke-width="2"/>
+<polygon points="235,240.600 350,234 350,278 235,278" fill="url(#ptCh)"/><path d="M235 276.500H350" stroke="#00d2ff" stroke-width="3"/>
+<polygon points="75.500,32 251,32 260,178.200 226.300,236.300 174.500,236.300 62,236.300 39.500,195.400 48.500,122.300" fill="url(#ptCb)"/>
+<g transform="translate(59,40) skewX(-18)"><rect width="55" height="7" rx="3.500" fill="#1e293b"/><rect x="4" y="2" width="45" height="3" fill="#00d2ff" filter="url(#ptGlow)"/></g>
+<polygon points="64.600,56 136,56 129.200,118 51,114.300" fill="url(#ptWs)"/>
+<polygon points="143,58 211.600,58 221,120 168,120 143,102.600" fill="url(#ptSw)"/>
+<polygon points="43,128 99,128 83.200,198 58.800,198" fill="#00d2ff" filter="url(#ptGlow)"/>
+<polygon points="45,130 97,130 82.400,196 59.600,196" fill="url(#ptGr)"/><rect x="45" y="130" width="52" height="3" fill="#00d2ff"/>
+<polygon points="101,194.500 135,190 129.900,208 106.100,208" fill="#0f172a"/><path d="M106 206.500H130" stroke="#00d2ff" stroke-width="3" filter="url(#ptGlow)"/>
+<ellipse cx="111" cy="198.500" rx="4" ry="2.500" fill="#fff"/><ellipse cx="123" cy="198.500" rx="4" ry="2.500" fill="#fff"/>
+<g transform="translate(207,151) skewX(-22) translate(-34,-29)" filter="url(#ptGlow)"><path d="M68 0V58H0" fill="none" stroke="#00d2ff" stroke-width="3"/></g>
+<rect x="133" y="70" width="12" height="34" rx="4" fill="#0f172a"/><rect x="133" y="72" width="2" height="30" fill="#00d2ff"/>
+<text id="pickTruckTxt" x="502" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
+<g stroke="#1e293b" stroke-width="4" fill="url(#ptTire)"><circle cx="189" cy="269" r="25"/><circle cx="375" cy="269" r="25"/><circle cx="573" cy="271" r="23"/><circle cx="637" cy="271" r="23"/><circle cx="701" cy="271" r="23"/></g>
+<g stroke="#94a3b8" stroke-width="2" fill="url(#ptRim)"><circle cx="189" cy="269" r="15"/><circle cx="375" cy="269" r="15"/><circle cx="573" cy="271" r="15"/><circle cx="637" cy="271" r="15"/><circle cx="701" cy="271" r="15"/></g>
+<g fill="#00d2ff" filter="url(#ptGlow)"><circle cx="189" cy="269" r="5"/><circle cx="375" cy="269" r="5"/><circle cx="573" cy="271" r="5"/><circle cx="637" cy="271" r="5"/><circle cx="701" cy="271" r="5"/></g>
 </svg></button>
       </div>
       <div id="pickNHWarn" style="display:none"><span id="pickNHWarnTxt"></span><button id="pickNHDetourBtn" type="button" style="display:none">🔀 Użyj objazdu</button></div>
@@ -11040,10 +11061,10 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     const tot = Math.round(HGV_PROFILE.height / 0.0254), h = Math.floor(tot / 12) + "'" + (tot % 12) + "\"";
     el.textContent = h;
     el.setAttribute("fill", HGV_PROFILE.height >= HGV_HEIGHT_RED - 0.001 ? "#d11a1a" : "#0d1c24");
-    // wysokość naczepy na rysunku odpowiada ustawionej wysokości pojazdu (ziemia y=64, 10 jednostek rysunku = 1 m, podłoga naczepy 1,15 m)
-    const hc = Math.max(2.4, Math.min(5.2, HGV_PROFILE.height)), top = 64 - hc * 10, th = 52.5 - top, tr = document.getElementById("ptTrailer");
-    if(tr){ tr.setAttribute("y", top.toFixed(1)); tr.setAttribute("height", th.toFixed(1)); }
-    el.setAttribute("y", (top + th / 2).toFixed(1)); el.setAttribute("font-size", Math.max(7, Math.min(23, th * 0.68)).toFixed(1));
+    // wysokość naczepy na rysunku = ustawiona wysokość pojazdu (ziemia y=296, 64,5 jednostki rysunku = 1 m, podłoga naczepy y=220)
+    const hc = Math.max(2.4, Math.min(5.2, HGV_PROFILE.height)), top = 296 - hc * 64.5, tr = document.getElementById("ptTrailer"), room = 200 - top;
+    if(tr){ tr.setAttribute("y", top.toFixed(1)); tr.setAttribute("height", (220 - top).toFixed(1)); }
+    el.setAttribute("y", (top + room / 2).toFixed(1)); el.setAttribute("font-size", Math.max(24, Math.min(96, room * 0.62)).toFixed(1));
     document.getElementById("pickTruckBtn").setAttribute("aria-label", "Wysokość pojazdu " + h + " — zmień parametry");
   }
   safeInit("przycisk pojazdu w wyborze trasy", () => {
@@ -22158,6 +22179,92 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     try{ const p = JSON.parse(localStorage.getItem(AVD.PENDING_LS) || "null"); if(p && p.d && Date.now() - p.at < 3600 * 1000){ avd = p.d; avdRender(); } }catch(e){}
     addTick(() => { if(avd && avd.state === "run"){ avd.t = Date.now(); avdRender(); } }, 1000);
   });
+</script>
+<script>
+/* ===== js/67-back-button.js — przycisk „wstecz” w telefonie: zamyka po kolei okienka, listy, panele; na głównym ekranie pyta o wyjście =====
+   Klasyczny <script> (IIFE). Pod aplikacją leży jeden wpis historii (strażnik {navGuard:1}); „wstecz” zdejmuje strażnika,
+   wtedy zamykamy NAJWYŻSZĄ warstwę i strażnika kładziemy z powrotem. Gdy nic nie jest otwarte (główny ekran albo jazda) → okienko „Wyjść z aplikacji?”.
+   Listę podpowiedzi przy polu szukania obsługuje js/24 (własny wpis nad strażnikiem), tu tylko ją dociskamy, gdy została otwarta. */
+"use strict";
+
+(function(){
+  const GUARD = { navGuard: 1 };
+  const $b = id => document.getElementById(id);
+  let exiting = false, exitAsk = null;
+  const hasCls = (id, c) => { const e = $b(id); return !!e && e.classList.contains(c); };
+  const click = id => { const e = $b(id); if(e) e.click(); return true; };
+  const hide = id => { const e = $b(id); if(e) e.classList.remove("show"); return true; };
+
+  // okienka od najwyższego: [czy otwarte, jak zamknąć]
+  const LAYERS = [
+    [() => hasCls("accModal", "show"), () => click("accClose")],
+    [() => hasCls("psViewer", "show"), () => hide("psViewer")],
+    [() => hasCls("camCard", "show"), () => click("camClose")],
+    [() => hasCls("avgPickBar", "show"), () => click("avgPickCancel")],
+    [() => hasCls("avdBar", "show"), () => click("avdClose")],
+    [() => hasCls("parkCard", "show"), () => click("parkClose")],
+    [() => hasCls("flagCard", "show"), () => click("flagCancel")],
+    [() => hasCls("voteCard", "show"), () => { if(typeof hideVoteCard === "function") hideVoteCard(); else hide("voteCard"); return true; }],
+    [() => hasCls("limitEdit", "show"), () => click("limitEditCancel")],
+    [() => hasCls("smartEdit", "show"), () => click("seCancel")],
+    [() => hasCls("poiAdd", "show"), () => click("poiAddCancel")],
+    [() => hasCls("alPickCard", "show"), () => click("alPickCancel")],
+    [() => hasCls("alongSheet", "show"), () => click("alClose")],
+    [() => hasCls("detourCard", "show"), () => hide("detourCard")],
+    [() => hasCls("poiAsk", "show"), () => { if(typeof hidePoiAsk === "function") hidePoiAsk(); else hide("poiAsk"); return true; }],
+    [() => { const e = $b("debugConsole"); return !!e && getComputedStyle(e).display !== "none" && e.classList.contains("open"); }, () => click("debugCloseBtn")],
+    [() => hasCls("reportSubMenu", "open"), () => { if(typeof closeReportMenu === "function") closeReportMenu(); return true; }],
+    [() => hasCls("navSettingsPanel", "open"), () => { if(typeof closeNavSettings === "function") closeNavSettings(); return true; }],
+    [() => !!document.querySelector(".navSuggestions.open, #navSuggestions.open"), () => {      // listy podpowiedzi + klawiatura
+        document.querySelectorAll(".navSuggestions.open").forEach(b => { b.innerHTML = ""; b.classList.remove("open", "saved"); });
+        if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        return true; }],
+    [() => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== "checkbox" && a.type !== "radio"; }, () => { document.activeElement.blur(); return true; }],
+    [() => typeof navUiState !== "undefined" && (navUiState === "confirm" || navUiState === "picker" || (navUiState === "nav" && typeof activeRoute !== "undefined" && activeRoute && activeRoute.planning)),
+      () => { if(typeof onNavClose === "function") onNavClose(); else if(typeof clearNavRoute === "function") clearNavRoute(); return true; }]
+  ];
+
+  function closeTopLayer(){
+    for(const L of LAYERS){
+      let open = false; try{ open = L[0](); }catch(e){}
+      if(open){ try{ L[1](); }catch(e){} return true; }
+    }
+    return false;
+  }
+
+  function showExitAsk(){
+    if(!exitAsk){
+      exitAsk = document.createElement("div"); exitAsk.id = "exitAsk"; exitAsk.setAttribute("role", "alertdialog");
+      exitAsk.innerHTML = '<div class="eaCard"><div class="eaTitle">Wyjść z aplikacji?</div><div class="eaBtns"><button type="button" id="eaStay">Zostań</button><button type="button" id="eaLeave">Wyjdź</button></div></div>';
+      document.body.appendChild(exitAsk);
+      $b("eaStay").addEventListener("click", hideExitAsk);
+      $b("eaLeave").addEventListener("click", () => {
+        exiting = true; hideExitAsk();
+        try{ if(history.length > 1) history.back(); }catch(e){}
+        setTimeout(() => { try{ window.close(); }catch(e){} }, 150);
+      });
+    }
+    exitAsk.classList.add("show");
+  }
+  function hideExitAsk(){ if(exitAsk) exitAsk.classList.remove("show"); }
+
+  const pushGuard = () => { try{ history.pushState(GUARD, ""); }catch(e){} };
+  window.addEventListener("popstate", ev => {
+    if(exiting) return;
+    if(ev.state && ev.state.navGuard) return;      // zdjęto wpis nad strażnikiem (lista podpowiedzi z js/24) — tam obsługa
+    if(exitAsk && exitAsk.classList.contains("show")){ hideExitAsk(); pushGuard(); return; }      // „wstecz” przy pytaniu = zostań
+    if(closeTopLayer()){ pushGuard(); return; }
+    pushGuard(); showExitAsk();      // główny ekran: najpierw pytamy
+  });
+
+  // strażnika kładziemy po pierwszym dotknięciu — przeglądarka pomija wpisy historii dodane bez interakcji użytkownika
+  function arm(){ if(history.state && history.state.navGuard) return; pushGuard(); }
+  if(navigator.userActivation && navigator.userActivation.hasBeenActive) arm();
+  else {
+    const once = () => { window.removeEventListener("pointerdown", once, true); window.removeEventListener("keydown", once, true); arm(); };
+    window.addEventListener("pointerdown", once, true); window.addEventListener("keydown", once, true);
+  }
+})();
 </script>
 <div id="satAttrib">© Mapbox © Maxar © OpenStreetMap</div>
 </body>
