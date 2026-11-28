@@ -1056,7 +1056,7 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   /* przycisk „ciężarówka z naczepą” z wysokością pojazdu (js/25) */
   #pickMid{ display:flex; align-items:center; gap:4px; }
   #pickMid #pickChecks{ flex:1 1 auto; min-width:0; }
-  #pickTruckBtn{ display:none; flex:0 0 auto; width:112px; padding:0; margin-right:18px; border:none; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  #pickTruckBtn{ display:none; flex:0 0 auto; width:124px; padding:0; margin-right:18px; border:none; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   #pickTruckBtn svg{ display:block; width:100%; height:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
   #pickTruckBtn:active{ transform:scale(.95); }
   #navPanel[data-navstate="picker"] #pickTruckBtn{ display:block; }
@@ -2474,39 +2474,71 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
         <label id="pickMbRow"><input type="checkbox" id="pickMbTraffic"><svg class="pickChkIco" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="1.8" width="10" height="20.4" rx="4" fill="#2b333b" stroke="#dfe5ea" stroke-width="1"/><circle cx="12" cy="6.8" r="2.3" fill="#e5392f"/><circle cx="12" cy="12" r="2.3" fill="#ffb020"/><circle cx="12" cy="17.2" r="2.3" fill="#2fbf71"/></svg><span>Korki na trasie</span></label>
         <label id="pickNHRow"><input type="checkbox" id="pickNH"><span>Remonty dróg (National Highways)</span></label>
       </div>
-      <button id="pickTruckBtn" type="button" aria-label="Zmień parametry pojazdu"><svg viewBox="0 -45 780 357" aria-hidden="true">
+      <button id="pickTruckBtn" type="button" aria-label="Zmień parametry pojazdu"><svg viewBox="0 -30 800 430" aria-hidden="true">
 <defs>
-<linearGradient id="ptTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".85" stop-color="#e6ebf1"/><stop offset="1" stop-color="#cfd8e3"/></linearGradient>
-<linearGradient id="ptCb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef2f6"/><stop offset="1" stop-color="#d5dde6"/></linearGradient>
-<linearGradient id="ptWs" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset=".6" stop-color="#334155"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
-<linearGradient id="ptSw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
-<linearGradient id="ptGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
-<linearGradient id="ptSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8e0e8"/><stop offset="1" stop-color="#b8c4d0"/></linearGradient>
-<linearGradient id="ptCh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/></linearGradient>
-<radialGradient id="ptTire"><stop offset=".3" stop-color="#334155"/><stop offset=".7" stop-color="#0f172a"/></radialGradient>
-<radialGradient id="ptRim"><stop offset="0" stop-color="#f8fafc"/><stop offset=".55" stop-color="#cbd5e1"/><stop offset="1" stop-color="#475569"/></radialGradient>
-<filter id="ptGlow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="ptBlur" x="-10%" y="-100%" width="120%" height="300%"><feGaussianBlur stdDeviation="8"/></filter>
+<linearGradient id="ptTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e9edf2"/><stop offset="1" stop-color="#c3ccd7"/></linearGradient>
+<linearGradient id="ptTrIn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f8fb"/><stop offset="1" stop-color="#dde3ea"/></linearGradient>
+<linearGradient id="ptSide" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4e9ef"/><stop offset="1" stop-color="#b9c4d0"/></linearGradient>
+<linearGradient id="ptFront" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef2f6"/><stop offset=".6" stop-color="#cfd8e2"/><stop offset="1" stop-color="#a9b6c4"/></linearGradient>
+<linearGradient id="ptGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b7388"/><stop offset=".35" stop-color="#1c2a3a"/><stop offset="1" stop-color="#0b1320"/></linearGradient>
+<linearGradient id="ptDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4756"/><stop offset="1" stop-color="#0d141d"/></linearGradient>
+<linearGradient id="ptRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cbd4de"/></linearGradient>
+<radialGradient id="ptTire" cx=".4" cy=".4" r=".8"><stop offset=".35" stop-color="#3b4654"/><stop offset=".8" stop-color="#0b1119"/></radialGradient>
+<radialGradient id="ptRim" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cdd5df"/><stop offset="1" stop-color="#58667a"/></radialGradient>
+<filter id="ptGlow" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="ptBlur" x="-10%" y="-100%" width="120%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
 </defs>
-<ellipse cx="390" cy="287" rx="370" ry="12" fill="#0f172a" fill-opacity=".35" filter="url(#ptBlur)"/>
-<rect id="ptTrailer" x="250" y="25" width="505" height="195" rx="9" fill="url(#ptTr)" stroke="#d0d7e2" stroke-width="1.500"/>
-<rect x="260" y="204" width="485" height="4" rx="2" fill="#00d2ff" filter="url(#ptGlow)"/>
-<polygon points="315,220 530,220 517,248 328,248" fill="url(#ptSk)"/><path d="M328 247H517" stroke="#00d2ff" stroke-width="2"/>
-<polygon points="235,240.600 350,234 350,278 235,278" fill="url(#ptCh)"/><path d="M235 276.500H350" stroke="#00d2ff" stroke-width="3"/>
-<polygon points="75.500,32 251,32 260,178.200 226.300,236.300 174.500,236.300 62,236.300 39.500,195.400 48.500,122.300" fill="url(#ptCb)"/>
-<g transform="translate(59,40) skewX(-18)"><rect width="55" height="7" rx="3.500" fill="#1e293b"/><rect x="4" y="2" width="45" height="3" fill="#00d2ff" filter="url(#ptGlow)"/></g>
-<polygon points="64.600,56 136,56 129.200,118 51,114.300" fill="url(#ptWs)"/>
-<polygon points="143,58 211.600,58 221,120 168,120 143,102.600" fill="url(#ptSw)"/>
-<polygon points="43,128 99,128 83.200,198 58.800,198" fill="#00d2ff" filter="url(#ptGlow)"/>
-<polygon points="45,130 97,130 82.400,196 59.600,196" fill="url(#ptGr)"/><rect x="45" y="130" width="52" height="3" fill="#00d2ff"/>
-<polygon points="101,194.500 135,190 129.900,208 106.100,208" fill="#0f172a"/><path d="M106 206.500H130" stroke="#00d2ff" stroke-width="3" filter="url(#ptGlow)"/>
-<ellipse cx="111" cy="198.500" rx="4" ry="2.500" fill="#fff"/><ellipse cx="123" cy="198.500" rx="4" ry="2.500" fill="#fff"/>
-<g transform="translate(207,151) skewX(-22) translate(-34,-29)" filter="url(#ptGlow)"><path d="M68 0V58H0" fill="none" stroke="#00d2ff" stroke-width="3"/></g>
-<rect x="133" y="70" width="12" height="34" rx="4" fill="#0f172a"/><rect x="133" y="72" width="2" height="30" fill="#00d2ff"/>
-<text id="pickTruckTxt" x="502" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
-<g stroke="#1e293b" stroke-width="4" fill="url(#ptTire)"><circle cx="189" cy="269" r="25"/><circle cx="375" cy="269" r="25"/><circle cx="573" cy="271" r="23"/><circle cx="637" cy="271" r="23"/><circle cx="701" cy="271" r="23"/></g>
-<g stroke="#94a3b8" stroke-width="2" fill="url(#ptRim)"><circle cx="189" cy="269" r="15"/><circle cx="375" cy="269" r="15"/><circle cx="573" cy="271" r="15"/><circle cx="637" cy="271" r="15"/><circle cx="701" cy="271" r="15"/></g>
-<g fill="#00d2ff" filter="url(#ptGlow)"><circle cx="189" cy="269" r="5"/><circle cx="375" cy="269" r="5"/><circle cx="573" cy="271" r="5"/><circle cx="637" cy="271" r="5"/><circle cx="701" cy="271" r="5"/></g>
+<ellipse cx="400" cy="384" rx="385" ry="13" fill="#0b1220" fill-opacity=".45" filter="url(#ptBlur)"/>
+<!-- naczepa (kształt liczony w js/25 pickTruckRefresh wg wysokości pojazdu) -->
+<polygon id="ptRoof" points="285,40 772,40 782,33 295,33" fill="url(#ptRoof)"/>
+<polygon id="ptTrailer" points="285,40 772,40 772,286 285,300" fill="url(#ptTr)" stroke="#aeb9c6" stroke-width="1.500" stroke-linejoin="round"/>
+<polygon id="ptPanel" points="300,60 760,60 760,260 300,270" fill="url(#ptTrIn)" stroke="#9db0c4" stroke-width="2" stroke-linejoin="round"/>
+<line id="ptEdge" x1="290" y1="40" x2="290" y2="300" stroke="#00d2ff" stroke-width="4" stroke-linecap="round" filter="url(#ptGlow)"/>
+<polygon points="285,300 772,286 772,299 285,316" fill="url(#ptDark)"/>
+<path d="M300 306L768 292" stroke="#00d2ff" stroke-width="3" stroke-linecap="round" filter="url(#ptGlow)"/>
+<polygon points="330,312 520,306 520,326 330,334" fill="#8e9bab"/>
+<!-- tylne osie naczepy -->
+<g><ellipse cx="640" cy="344" rx="23" ry="31" fill="url(#ptTire)" stroke="#0b1119" stroke-width="2"/><ellipse cx="640" cy="344" rx="13" ry="18" fill="url(#ptRim)"/><ellipse cx="640" cy="344" rx="4" ry="5.500" fill="#00d2ff"/></g>
+<g><ellipse cx="702" cy="342" rx="22" ry="30" fill="url(#ptTire)" stroke="#0b1119" stroke-width="2"/><ellipse cx="702" cy="342" rx="12.500" ry="17.500" fill="url(#ptRim)"/><ellipse cx="702" cy="342" rx="4" ry="5.500" fill="#00d2ff"/></g>
+<!-- ciągnik: bok kabiny -->
+<polygon points="318,300 312,330 440,336 438,296" fill="url(#ptDark)"/>
+<g><ellipse cx="372" cy="342" rx="30" ry="40" fill="url(#ptTire)" stroke="#0b1119" stroke-width="2"/><ellipse cx="372" cy="342" rx="17" ry="23" fill="url(#ptRim)"/><ellipse cx="372" cy="342" rx="5" ry="7" fill="#00d2ff"/></g>
+<polygon points="300,60 330,58 332,72 304,92" fill="#cdd6e0"/>
+<polygon points="170,96 224,72 330,52 336,66 300,84 296,300 176,306" fill="url(#ptSide)" stroke="#b4bfcb" stroke-width="1.500" stroke-linejoin="round"/>
+<polygon points="196,82 318,54 330,52 306,76 190,96" fill="url(#ptRoof)"/>
+<!-- szyba boczna -->
+<path d="M196 118L252 104Q262 102 262 114L262 212Q262 220 252 222L196 232Z" fill="url(#ptGlass)" stroke="#e5ebf1" stroke-width="3" stroke-linejoin="round"/>
+<path d="M205 122L238 114L205 160Z" fill="#fff" fill-opacity=".18"/>
+<path d="M276 104C292 130 292 206 276 252" fill="none" stroke="#00d2ff" stroke-width="4" stroke-linecap="round" filter="url(#ptGlow)"/>
+<path d="M262 226L262 300" stroke="#9aa8b8" stroke-width="2"/>
+<rect x="238" y="228" width="14" height="8" rx="3" fill="#2a3644"/>
+<!-- lusterko -->
+<rect x="170" y="112" width="22" height="64" rx="8" fill="#e8edf3" stroke="#94a3b5" stroke-width="2"/><rect x="174" y="118" width="14" height="52" rx="5" fill="url(#ptGlass)"/>
+<!-- boczna osłona + stopień -->
+<polygon points="180,262 292,256 292,300 184,306" fill="url(#ptDark)" opacity=".9"/>
+<path d="M190 296L284 292" stroke="#00d2ff" stroke-width="3.500" stroke-linecap="round" filter="url(#ptGlow)"/>
+<path d="M192 280L286 275" stroke="#00d2ff" stroke-opacity=".55" stroke-width="2"/>
+<!-- przednie koło -->
+<ellipse cx="236" cy="334" rx="50" ry="48" fill="#0b1119"/>
+<g><ellipse cx="236" cy="338" rx="31" ry="42" fill="url(#ptTire)" stroke="#0b1119" stroke-width="2"/><ellipse cx="236" cy="338" rx="19" ry="26" fill="url(#ptRim)" stroke="#6b7a8e" stroke-width="2"/><ellipse cx="236" cy="338" rx="6" ry="8.500" fill="#00d2ff" filter="url(#ptGlow)"/><path d="M236 316V360M217 338H255M222 322L250 354M250 322L222 354" stroke="#8795a8" stroke-width="2" stroke-opacity=".8"/></g>
+<!-- przód kabiny -->
+<polygon points="26,338 30,150 58,110 172,92 178,306 152,352 52,356" fill="url(#ptFront)" stroke="#aab6c4" stroke-width="1.500" stroke-linejoin="round"/>
+<polygon points="40,150 62,122 164,106 166,206 44,214" fill="url(#ptGlass)" stroke="#e8edf3" stroke-width="3" stroke-linejoin="round"/>
+<path d="M56 140L84 126L62 180Z" fill="#fff" fill-opacity=".2"/>
+<path d="M66 116L160 100" stroke="#00d2ff" stroke-width="4" stroke-linecap="round" filter="url(#ptGlow)"/>
+<path d="M36 214L38 244L166 236L166 206" fill="none" stroke="#00d2ff" stroke-width="3" stroke-linejoin="round" filter="url(#ptGlow)"/>
+<!-- reflektory -->
+<polygon points="34,252 76,248 80,262 36,270" fill="#f4fbff" stroke="#00d2ff" stroke-width="2" filter="url(#ptGlow)"/>
+<polygon points="126,244 164,242 164,254 128,258" fill="#f4fbff" stroke="#00d2ff" stroke-width="2" filter="url(#ptGlow)"/>
+<!-- grill z literą V -->
+<polygon points="40,274 164,262 168,324 52,334" fill="url(#ptDark)" stroke="#00d2ff" stroke-width="3" stroke-linejoin="round"/>
+<path d="M48 288L158 278M50 300L160 292M52 312L162 305M54 324L164 318" stroke="#5f7186" stroke-width="2" opacity=".9"/>
+<path d="M62 280L100 322L140 276" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<!-- zderzak -->
+<polygon points="30,334 168,322 156,350 52,358" fill="url(#ptDark)"/>
+<path d="M46 345L158 337" stroke="#00d2ff" stroke-width="3" stroke-linecap="round" filter="url(#ptGlow)"/>
+<polygon points="34,296 52,294 56,330 36,332" fill="#00d2ff" opacity=".85" filter="url(#ptGlow)"/>
+<text id="pickTruckTxt" x="530" y="150" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="60" fill="#0d1c24"></text>
 </svg></button>
       </div>
       <div id="pickNHWarn" style="display:none"><span id="pickNHWarnTxt"></span><button id="pickNHDetourBtn" type="button" style="display:none">🔀 Użyj objazdu</button></div>
@@ -11061,10 +11093,18 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     const tot = Math.round(HGV_PROFILE.height / 0.0254), h = Math.floor(tot / 12) + "'" + (tot % 12) + "\"";
     el.textContent = h;
     el.setAttribute("fill", HGV_PROFILE.height >= HGV_HEIGHT_RED - 0.001 ? "#d11a1a" : "#0d1c24");
-    // wysokość naczepy na rysunku = ustawiona wysokość pojazdu (ziemia y=296, 64,5 jednostki rysunku = 1 m, podłoga naczepy y=220)
-    const hc = Math.max(2.4, Math.min(5.2, HGV_PROFILE.height)), top = 296 - hc * 64.5, tr = document.getElementById("ptTrailer"), room = 200 - top;
-    if(tr){ tr.setAttribute("y", top.toFixed(1)); tr.setAttribute("height", (220 - top).toFixed(1)); }
-    el.setAttribute("y", (top + room / 2).toFixed(1)); el.setAttribute("font-size", Math.max(24, Math.min(96, room * 0.62)).toFixed(1));
+    // naczepa w perspektywie: wysokość = ustawiona wysokość pojazdu (62 jedn. rysunku = 1 m, podłoga y=300 z przodu, 286 z tyłu)
+    const hc = Math.max(2.4, Math.min(5.2, HGV_PROFILE.height)), Hn = hc * 62, T = 300 - Hn, T2 = 286 - Hn * 0.8, XN = 285, XF = 772;
+    const P = (u, v) => { const x = XN + u * (XF - XN), t = T + u * (T2 - T), b = 300 - u * 14; return (x.toFixed(1)) + "," + ((t + v * (b - t)).toFixed(1)); };
+    const set = (id, a, v) => { const e = document.getElementById(id); if(e) e.setAttribute(a, v); };
+    set("ptTrailer", "points", P(0,0) + " " + P(1,0) + " " + P(1,1) + " " + P(0,1));
+    set("ptPanel", "points", P(.04,.07) + " " + P(.97,.07) + " " + P(.97,.88) + " " + P(.04,.88));
+    set("ptRoof", "points", P(0,0) + " " + P(1,0) + " " + (XF+10) + "," + (T2-7).toFixed(1) + " " + (XN+10) + "," + (T-7).toFixed(1));
+    set("ptEdge", "y1", (T + 4).toFixed(1)); set("ptEdge", "y2", 296);
+    const mid = P(.5,.46).split(","), ang = Math.atan2(((T2 + 286) - (T + 300)) / 2, XF - XN) * 180 / Math.PI;
+    const room = (300 - T) * 0.74;
+    el.setAttribute("x", mid[0]); el.setAttribute("y", mid[1]); el.setAttribute("transform", "rotate(" + ang.toFixed(2) + " " + mid[0] + " " + mid[1] + ")");
+    el.setAttribute("font-size", Math.max(26, Math.min(84, room * 0.42)).toFixed(1));
     document.getElementById("pickTruckBtn").setAttribute("aria-label", "Wysokość pojazdu " + h + " — zmień parametry");
   }
   safeInit("przycisk pojazdu w wyborze trasy", () => {
