@@ -1036,6 +1036,7 @@ body:not(.night) .navSavedHead, body:not(.night) .navSavedEmpty{ color:#33414d; 
   #navPanel[data-navstate="picker"] .navHeader{ position:absolute; right:14px; top:var(--pick-x-top, 24px); z-index:2; }
   #navPanel[data-navstate="picker"] #pickSummary{ padding-right:44px; min-height:36px; display:flex; align-items:center; }   /* ✕ mieści się w wierszu podsumowania i nie zachodzi na punkty trasy poniżej */
   .stop-flag{ width:30px; height:42px; pointer-events:none; }
+  .stop-flag.start{ width:64px; height:44px; }
   .stop-flag svg{ display:block; overflow:visible; filter:drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
   #pickSummary{ font:700 16px 'Space Grotesk','Inter',system-ui,sans-serif; color:var(--text-main); font-variant-numeric:tabular-nums; }
   #pickActions{ display:flex; gap:8px; }
@@ -1690,6 +1691,7 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   .psTitle{ flex:1; min-width:0; }
   #poiAsk .poiName{ font-size:20px; font-weight:700; }
   #poiAsk .poiAddr{ margin-top:2px; }
+  #poiAsk:has(.psRow) #poiAskAddr{ display:none; }   /* adres jest niżej w wierszu 📍 — nie pokazujemy go drugi raz pod nazwą */
   #poiAsk button.psClose{ flex:0 0 auto; width:40px; height:40px; padding:0; border-radius:50%; font-size:17px; background: rgba(128,128,128,.22); border-color:transparent; }
   /* podłużne przyciski jak w Mapach Google, ale mniejsze: pigułki w jednym rzędzie (przewijanym, gdy się nie mieszczą) */
   .psActions, .psAskBtns{ display:flex; gap:8px; margin:10px 0 6px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
@@ -2015,6 +2017,22 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
   #avgMph button.sug{ box-shadow:0 0 0 3px #3ddc84; }
   #avgMph button.on{ transform:scale(1.38); margin:0 7px; box-shadow:0 0 0 3px #3ddc84, 0 4px 12px rgba(0,0,0,.5); }
   .avgPickBtns button{ min-height:44px; }
+
+  /* odcinek dodawany w jeździe: zostaje tylko wąski pasek (znak limitu + Cofnij / Zakończ / Anuluj), reszta ikon znika z mapy */
+  #avgPickTxt:empty{ display:none; }
+  #avgChip{ display:none; }
+  body.avg-drive #avgChip{ display:flex; flex:0 0 52px; align-items:center; justify-content:center; padding:0 !important; min-height:52px !important; width:52px; border-radius:50% !important; border:5px solid #d1131f !important; background:#fff !important; color:#111 !important; }
+  body.avg-drive #avgChipVal{ font:800 18px 'Inter',system-ui,sans-serif; }
+  body.avg-drive #avgPickBar{ padding:8px 10px; gap:6px; bottom:calc(env(safe-area-inset-bottom, 0px) + 8px); }
+  body.avg-drive #avgPickTxt, body.avg-drive #avgMphInfo, body.avg-drive #avgAdmin .avgPickBtns{ display:none; }
+  body.avg-drive #avgMph{ display:none; }
+  body.avg-drive #avgPickBar.mphOpen #avgMph{ display:flex; }
+  body.avg-drive .avgPickBtns{ align-items:center; }
+  body.avg-drive .avgPickBtns button{ min-height:48px; }
+  body.avg-drive #btnLocate, body.avg-drive #reportFloat, body.avg-drive #zoomChip, body.avg-drive #btnCompass, body.avg-drive #btnFitRoute,
+  body.avg-drive #navTopBar, body.avg-drive #navPanel, body.avg-drive #speedCluster, body.avg-drive #guidanceCard, body.avg-drive #wxChip,
+  body.avg-drive #statusPill, body.avg-drive #alertBanner, body.avg-drive #detourCard, body.avg-drive #alongSheet, body.avg-drive #btnFullscreen,
+  body.avg-drive #viaHint, body.avg-drive #overSpeedFx{ display:none !important; }
 /* ===== css/16-accounts.css — okno logowania / konta i lista użytkowników (administrator) ===== */
 #accModal{ position:fixed; inset:0; z-index:300; display:none; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); }
 #accModal.show{ display:flex; }
@@ -2294,7 +2312,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     <div id="avgMph"><button type="button" data-mph="">–</button><button type="button" data-mph="20">20</button><button type="button" data-mph="30">30</button><button type="button" data-mph="40">40</button><button type="button" data-mph="50">50</button><button type="button" data-mph="60">60</button></div>
     <div class="avgPickBtns"><button id="avgPickFlip" type="button">⇅ Odwróć</button><button id="avgPickDissolve" type="button">🗑 Rozwiąż odcinek</button></div>
   </div>
-  <div class="avgPickBtns"><button id="avgPickUndo" type="button">↶ Cofnij</button><button id="avgPickDone" type="button">✔ Zakończ</button><button id="avgPickCancel" type="button">✕ Anuluj</button></div>
+  <div class="avgPickBtns"><button id="avgChip" type="button" aria-label="Limit prędkości — dotknij, aby zmienić"><span id="avgChipVal">–</span></button><button id="avgPickUndo" type="button">↶ Cofnij</button><button id="avgPickDone" type="button">✔ Zakończ</button><button id="avgPickCancel" type="button">✕ Anuluj</button></div>
 </div>
 
 <div id="voteCard" class="poiCard" role="dialog" aria-live="polite">
@@ -6330,7 +6348,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     // UWAGA: jumpTo() przerywa gesty mapy — dlatego kamerę ruszamy tylko wtedy, gdy użytkownik nie dotyka mapy
     // i mapa nie jest w trakcie przesuwania/zoomu/inercji (inaczej nie dałoby się jej przeciągnąć).
     if(followUser && map && !avSm.touching && !map.isEasing() && !map.isMoving()){
-      map.jumpTo({ center: [avSm.lon, avSm.lat], bearing: (is3D && !northUp) ? avSm.hdg : map.getBearing() });
+      map.jumpTo({ center: [avSm.lon, avSm.lat], bearing: ((is3D && !northUp) || window.avgHeadUp) ? avSm.hdg : map.getBearing() });
     }
     if(vehicleAvatar === "truck"){
       // naczepa dołamuje się w skrętach: kąt naczepy goni kąt kabiny (model ciągnik–naczepa)
@@ -11172,10 +11190,19 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     if(!map) return;
     const planning = navUiState === "confirm" || navUiState === "picker" || navUiState === "search" || (navUiState === "nav" && activeRoute && activeRoute.planning);
     const pts = planning && navSelectedDest ? getOrderedWaypoints() : [];
-    const sig = pts.map(p => p.lat.toFixed(5) + "," + p.lon.toFixed(5)).join("|");
+    const org = planning && navSelectedDest && navSelectedOrigin ? navSelectedOrigin : null;      // start wpisany ręcznie (bez GPS) → chorągiewka START na dwóch tyczkach
+    const sig = pts.map(p => p.lat.toFixed(5) + "," + p.lon.toFixed(5)).join("|") + (org ? "#" + org.lat.toFixed(5) + "," + org.lon.toFixed(5) : "");
     if(sig === stopFlagSig) return;
     stopFlagSig = sig;
     stopFlagMarkers.forEach(m => m.remove()); stopFlagMarkers = [];
+    if(org){
+      const el = document.createElement("div"); el.className = "stop-flag start";
+      el.innerHTML = '<svg width="64" height="44" viewBox="0 0 64 44"><rect x="6" y="3" width="3" height="39" rx="1.5" fill="#fff" stroke="#111" stroke-width="1.2"/><rect x="55" y="3" width="3" height="39" rx="1.5" fill="#fff" stroke="#111" stroke-width="1.2"/>' +
+        '<rect x="9" y="5" width="46" height="15" rx="2" fill="#19a974" stroke="#111" stroke-width="1.2"/>' +
+        '<text x="32" y="16.200" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="10.500" letter-spacing="1" fill="#fff">START</text>' +
+        '<ellipse cx="7.500" cy="42" rx="4" ry="1.600" fill="#111" opacity=".4"/><ellipse cx="56.500" cy="42" rx="4" ry="1.600" fill="#111" opacity=".4"/></svg>';
+      stopFlagMarkers.push(new maplibregl.Marker({ element: el, anchor: "bottom", pitchAlignment: "viewport", rotationAlignment: "viewport" }).setLngLat([org.lon, org.lat]).addTo(map));
+    }
     pts.forEach((p, i) => {
       const el = document.createElement("div"); el.className = "stop-flag";
       el.innerHTML = '<svg width="30" height="42" viewBox="0 0 30 42"><rect x="5" y="3" width="3" height="37" rx="1.5" fill="#fff" stroke="#111" stroke-width="1.2"/>' +
@@ -21801,7 +21828,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     if(!cvPick) return;
     const n = cvPick.pts.length;
     const road = cvPick.len != null ? ` Po drodze: ${(cvPick.len / 1609.344).toFixed(1)} mil.` + (cvPick.odd ? " ⚠ Trasa mocno kluczy — sprawdź kolejność i stronę drogi." : "") : cvPick.routeErr ? " Nie udało się narysować drogi." : "";
-    cvEl("avgPickTxt").textContent = n ? `${cvPick.edit ? "Edycja odcinka" : "Odcinek"}: ${n} ${n === 1 ? "kamera" : n < 5 ? "kamery" : "kamer"} (min. 2). Dotknij kamery, aby ją dodać; dotknij numeru, aby ją wyjąć.${road}` : "Odcinkowy pomiar: dotknij na mapie kolejne kamery — od pierwszej do ostatniej.";
+    cvEl("avgPickTxt").textContent = n ? `${cvPick.edit ? "Edycja odcinka" : "Odcinek"}: ${n} ${n === 1 ? "kamera" : n < 5 ? "kamery" : "kamer"} (min. 2). Dotknij kamery, aby ją dodać; dotknij numeru, aby ją wyjąć.${road}` : "";
   }
   // przebieg odcinka po drodze (darmowy Valhalla) — podgląd w edytorze i długość do przyszłego licznika średniej prędkości
   async function cvRoadPath(pts){
@@ -21848,6 +21875,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     st.path = null; st.len = null; st.odd = false; st.routeErr = false; st.seq = (st.seq || 0) + 1;
     st.sug = null; st.sugBusy = isAdmin() && st.pts.length > 0;
     if(!st.pts.length && !st.mphTouched) st.mph = null;
+    if(st.drive && !st.mphTouched) st.mph = cvAutoMph() || st.mph;      // w jeździe limit dopasowuje się sam do drogi / prędkości, dopóki kierowca go nie zmieni
     cvPickDraw(); cvPickMphDraw();
     if(cvRouteTimer) clearTimeout(cvRouteTimer);
     if(!isAdmin() || !st.pts.length) return;
@@ -21862,17 +21890,42 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       try{ mph = await cvSuggestMph(st.pts.slice(), st.odd ? null : st.path); }catch(e){ console.warn("Limit odcinka:", e); }
       if(stale()) return;
       st.sug = mph; st.sugBusy = false;
-      if(!st.mphTouched) st.mph = mph;          // podpowiedź zaznaczamy sami, dopóki administrator nie wybierze znaku
+      if(!st.mphTouched) st.mph = mph || (st.drive ? st.mph : null);          // podpowiedź zaznaczamy sami, dopóki administrator nie wybierze znaku
       cvPickMphDraw();
     }, 900);
   }
   function cvPickMphDraw(){
     const st = cvPick; if(!st) return;
+    const chip = cvEl("avgChipVal"); if(chip) chip.textContent = st.mph || "–";
     document.querySelectorAll("#avgMph button").forEach(b => {
       b.classList.toggle("on", String(st.mph || "") === b.dataset.mph);
       b.classList.toggle("sug", !!st.sug && String(st.sug) === b.dataset.mph);
     });
     cvEl("avgMphInfo").textContent = st.sug ? "Limit HGV — na tej drodze: " + st.sug + " mph" : st.sugBusy ? "Limit HGV — sprawdzam drogę…" : st.pts.length ? "Limit HGV — nie znalazłem, wybierz sam" : "Limit HGV";
+  }
+  /* ---------- tryb jazdy: kierowca w ruchu dodaje odcinek — widok 2D wzdłuż drogi, limit ustawiany sam, tylko Cofnij / Zakończ / Anuluj ---------- */
+  function cvDriving(){ return !!lastPos && (currentSpeedKmh >= 8 || (typeof navIsDriving === "function" && navIsDriving())); }
+  function cvAutoMph(){        // znany limit na drodze, a gdy go brak — prędkość kierowcy zaokrąglona do 10 mph (24 → 20, 38 → 40), w zakresie 20–60
+    const kmh = (typeof currentLimit === "number" && currentLimit > 0) ? currentLimit : currentSpeedKmh;
+    if(!kmh || kmh < 5) return null;
+    return Math.max(20, Math.min(60, Math.round(kmh * 0.621371 / 10) * 10));
+  }
+  let cvPrevView = null;
+  function cvDriveEnter(){
+    cvPrevView = { is3D, northUp, followUser };
+    is3D = false; northUp = false; followUser = true; window.avgHeadUp = true;       // 2D, ale mapa obrócona wzdłuż drogi (nie północ u góry)
+    try{ applyDrivingCamera(false); updateViewBtn(); updateLocateBtnVisibility(); }catch(e){}
+    try{ map.easeTo({ center: [lastPos.lon, lastPos.lat], zoom: 17, pitch: 0, bearing: currentHeading, duration: 500 }); }catch(e){}
+  }
+  function cvDriveExit(){
+    document.body.classList.remove("avg-drive"); cvEl("avgPickBar").classList.remove("mphOpen");
+    if(!window.avgHeadUp) return;
+    window.avgHeadUp = false;
+    const p = cvPrevView || {}; cvPrevView = null;
+    is3D = !!p.is3D; northUp = !!p.northUp; followUser = p.followUser !== false;
+    try{ applyDrivingCamera(is3D); updateViewBtn(); updateLocateBtnVisibility();
+      if(is3D && lastPos) map.easeTo({ center: [lastPos.lon, lastPos.lat], zoom: DRIVE_ZOOM, pitch: DRIVE_PITCH, bearing: currentHeading, duration: 600 });
+      else map.easeTo({ pitch: 0, duration: 400 }); }catch(e){}
   }
   function cvPickStart(opts){
     if(!isAdmin() && typeof accNeedLogin === "function" && accNeedLogin("zgłosić odcinkowy pomiar prędkości")) return;
@@ -21881,7 +21934,9 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     const o = opts && opts.pts ? opts : null;
     cvPick = { pts: o ? o.pts : [], mph: o ? o.mph : null, mphTouched: !!(o && o.mph), edit: o ? o.edit : null };
     window.cvPicking = true;
-    cvEl("avgAdmin").style.display = isAdmin() ? "" : "none";
+    cvPick.drive = !o && cvDriving();
+    if(cvPick.drive){ cvPick.mph = cvAutoMph(); document.body.classList.add("avg-drive"); cvDriveEnter(); }
+    cvEl("avgAdmin").style.display = (isAdmin() || cvPick.drive) ? "" : "none";
     cvEl("avgPickDissolve").style.display = cvPick.edit && cvPick.edit.grouped ? "" : "none";
     cvPickMphDraw(); cvEl("avgPickBar").classList.add("show"); cvPickChanged();
   }
@@ -21928,7 +21983,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     try{ const b = new maplibregl.LngLatBounds(); cvPick.pts.forEach(p => b.extend([p[1], p[0]])); map.fitBounds(b, { padding: { top: 90, bottom: 260, left: 50, right: 50 }, maxZoom: 15, duration: 600 }); }catch(e){}
   }
   function cvPickStop(){
-    cvPick = null; window.cvPicking = false; cvEl("avgPickBar").classList.remove("show");
+    cvPick = null; window.cvPicking = false; cvEl("avgPickBar").classList.remove("show"); cvDriveExit();
     if(cvRouteTimer) clearTimeout(cvRouteTimer);
     try{ if(map.getSource("avg-pick")) map.getSource("avg-pick").setData({ type: "FeatureCollection", features: [] }); }catch(e){}
   }
@@ -21945,15 +22000,15 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     cvSaving = true; cvPickStop();
     try{
       if(admin){
-        if(st.mph) extra.mph = st.mph;
         let r = st.path ? st : null;
         if(!r){ try{ r = await cvRoadPath(pts); }catch(e){ console.warn("Przebieg odcinka:", e); } }
         if(r){ extra.path = r.path; extra.len = r.len; }
       }
+      if(st.mph) extra.mph = st.mph;
       if(!admin) extra.token = avdToken();      // pozwala autorowi wycofać zgłoszenie (js/66)
       try{ await cvPostFlag({ kind: "avg", name: "Odcinek pomiarowy (" + pts.length + " kamer)", lat: first[0], lon: first[1], status: admin ? "applied" : "pending", action: "new_section", extra }, admin); if(admin) await cvDropOld(st.edit); }
       catch(e){ if(admin){ showBanner("NIE ZAPISANO", "Uruchom sql/camera_flags.sql (" + String(e.message || e).slice(0, 60) + ")", false); return; } console.warn("Zgłoszenie odcinka:", e); }
-      if(!admin){ const o = cvAvgLocal(); o.sections.push({ pts, token: extra.token }); cvAvgLocalSave(o); }
+      if(!admin){ const o = cvAvgLocal(); o.sections.push({ pts, token: extra.token, mph: st.mph || null }); cvAvgLocalSave(o); }
       if(admin) await cvLoadHidden(true); else cvRefreshAll();
       showBanner(admin ? "ODCINEK ZAPISANY" : "ZGŁOSZONE", admin ? "Odcinek jest już widoczny dla wszystkich kierowców" : "Administrator sprawdzi odcinek. U Ciebie jest już widoczny.", false);
     } finally { cvSaving = false; }
@@ -21994,7 +22049,8 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     if(q("#avgPickUndo")){ if(cvPick){ cvPick.pts.pop(); cvPickChanged(); } }
     else if(q("#avgPickFlip")){ if(cvPick){ cvPick.pts.reverse(); cvPickChanged(); } }
     else if(q("#avgPickDissolve")) cvPickDissolve();
-    else if(q("#avgMph button")){ if(cvPick){ cvPick.mph = Number(q("#avgMph button").dataset.mph) || null; cvPick.mphTouched = true; cvPickMphDraw(); } }
+    else if(q("#avgMph button")){ if(cvPick){ cvPick.mph = Number(q("#avgMph button").dataset.mph) || null; cvPick.mphTouched = true; cvPickMphDraw(); cvEl("avgPickBar").classList.remove("mphOpen"); } }
+    else if(q("#avgChip")) cvEl("avgPickBar").classList.toggle("mphOpen")
     else if(q("#camEdit")) cvEditStart();
     else if(q("#camOpp")) cvOppStart();
     else if(q("#avgPickDone")) cvPickDone();
