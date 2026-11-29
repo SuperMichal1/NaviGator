@@ -15808,7 +15808,6 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       if(gpsBtn.classList.contains("waiting")) return;
       gpsBtn.classList.add("waiting");                        // klepsydra z animacją zamiast komunikatów
       const stopWait = () => gpsBtn.classList.remove("waiting");
-      try{ startGps(); }catch(e){}
       if(!navigator.geolocation){ stopWait(); return; }
       navigator.geolocation.getCurrentPosition(pos => {
         stopWait();
@@ -15818,7 +15817,12 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
         document.getElementById("navOriginSuggestions").classList.remove("open", "saved");
         updateAddWaypointVisibility();
         if(navSelectedDest && navUiState === "search") runAutoPlan();
-      }, err => { stopWait(); }, { enableHighAccuracy:true, timeout:12000, maximumAge:0 });
+      }, err => {
+        stopWait();      // klepsydra znika; strona nie może sama włączyć GPS w telefonie, więc mówimy, co zrobić
+        showBanner("GPS NIE ODPOWIADA", err && err.code === 1
+          ? "Zezwól tej stronie na lokalizację (kłódka przy adresie → Uprawnienia → Lokalizacja)"
+          : "Włącz lokalizację (GPS) w ustawieniach telefonu i dotknij ponownie", false);
+      }, { enableHighAccuracy:true, timeout:12000, maximumAge:0 });
     });
   });
 
@@ -22445,8 +22449,43 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
         return true; }],
     [() => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== "checkbox" && a.type !== "radio"; }, () => { document.activeElement.blur(); return true; }],
     [() => typeof navUiState !== "undefined" && (navUiState === "confirm" || navUiState === "picker" || (navUiState === "nav" && typeof activeRoute !== "undefined" && activeRoute && activeRoute.planning)),
-      () => { if(typeof onNavClose === "function") onNavClose(); else if(typeof clearNavRoute === "function") clearNavRoute(); return true; }]
+      () => { navBackStep(); return true; }]
   ];
+
+  // „wstecz” w planowaniu trasy — krok po kroku:
+  //   jazda (edycja trasy „Zmień trasę”) → wybór trasy · wybór trasy → wybór punktu początkowego / końcowego · potwierdzenie celu → zamknięcie
+  function navBackStep(){
+    if(pendingRoutes && pendingRoutes.reroute){ if(typeof onNavClose === "function") onNavClose(); return; }
+    const clearLines = () => { if(!map) return;
+      ["route-line", "route-line-alt", "route-incidents"].forEach(id => { const s = map.getSource(id); if(s) s.setData(emptyFC()); });
+      try{ removeAltLabel(); }catch(e){} };
+    if(navUiState === "nav" && activeRoute && activeRoute.planning && navSelectedDest){
+      activeRoute = null; routeEditMode = false; routeDragState = null;
+      try{ cancelPendingRouteDrag(); }catch(e){}
+      try{ clearViaMarkers(); }catch(e){}
+      try{ applyRouteEditVisuals(); }catch(e){}
+      clearLines();
+      $b("navRouteInfo").classList.remove("show", "planning"); $b("navPanel").classList.remove("planning-mode");
+      const fb = $b("btnFitRoute"); if(fb) fb.classList.remove("visible");
+      setNavUiState("confirm");
+      replanCurrent();                         // z powrotem lista zaplanowanych tras
+      return;
+    }
+    if(navUiState === "picker" && navSelectedDest){
+      if(typeof truckRouteAbort !== "undefined" && truckRouteAbort){ try{ truckRouteAbort.abort(); }catch(e){} }
+      pendingRoutes = { main:null, alt:null };
+      clearLines(); try{ applyRouteEditVisuals(); }catch(e){}
+      showNavError(""); showNavStatus("");
+      $b("navRouteInfo").classList.remove("show", "planning");
+      setNavUiState("search");
+      updateAddWaypointVisibility();
+      try{ showDestPin(); }catch(e){}
+      const fld = $b(navSelectedOrigin ? "navOrigin" : "navDest");      // wybrany ręcznie start → wracamy do startu, inaczej do celu
+      setTimeout(() => { try{ fld.focus(); fld.dispatchEvent(new Event("focus")); }catch(e){} }, 80);
+      return;
+    }
+    if(typeof onNavClose === "function") onNavClose(); else if(typeof clearNavRoute === "function") clearNavRoute();
+  }
 
   function closeTopLayer(){
     for(const L of LAYERS){
