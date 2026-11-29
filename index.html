@@ -758,10 +758,10 @@
   #navTopBar #navOriginRow{ display:none; }
   body.show-origin #navTopBar #navOriginRow{ display:flex; }
   #navTopBar #navAddWaypointBtn, #navTopBar #navAddWaypointBtn2, #navTopBar #navSwapBtn{ display:none; }
-  body.route-ends:not(.wp-max) #navTopBar #navAddWaypointBtn{ display:flex; }
-  body.route-ends:not(.show-origin):not(.wp-max) #navTopBar #navAddWaypointBtn2{ display:flex; }
-  body.route-ends.show-origin #navTopBar #navSwapBtn{ display:flex; }
-  body.route-ends.show-origin.wp-max #navTopBar #navAddWaypointBtn{ display:flex; visibility:hidden; }   /* pole startu zostaje tej samej szerokości co cel */
+  body.show-origin:not(.wp-max) #navTopBar #navAddWaypointBtn{ display:flex; }
+  body.show-origin #navTopBar #navSwapBtn{ display:flex; }
+  body.show-origin:not(.route-ends) #navTopBar :is(#navAddWaypointBtn, #navSwapBtn){ opacity:.4; pointer-events:none; }   /* jedna wspólna ramka: z GPS i bez; przyciski czekają na komplet punktów */
+  body.show-origin.wp-max #navTopBar #navAddWaypointBtn{ display:flex; visibility:hidden; }   /* pole startu zostaje tej samej szerokości co cel */
   #navTopBar .navWaypointWrap .navStopInput{ font-size:15px; height:44px; padding:0 14px; box-sizing:border-box; width:100%; background:var(--fieldBg); color:inherit;
     border:1.5px solid var(--fieldBorder); border-bottom:none; border-radius:0; }
   body.night #navTopBar .navWaypointWrap .navStopInput{ color:#f5e6d0; }
@@ -826,15 +826,6 @@
   body.show-origin #navTopBar #navWaypointsList{ margin-right:56px; }   /* ta sama szerokość co pola start i cel (kolumna przycisków ＋ / ⇅ po prawej) */
   /* lista podpowiedzi startu / punktu pośredniego otwarta → panel celu chowa się, żeby jej nie zasłaniał */
   body:has(#navOriginSuggestions.open) #navTopBar #navDestRow, body:has(.navWaypointWrap .navSuggestions.open) #navTopBar #navDestRow{ display:none; }
-  /* „Włącz GPS” w polu startu — tylko gdy nie ma pozycji GPS */
-  #navOriginGpsOn{ display:none; flex:0 0 62px; align-self:stretch; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2px 4px;
-    border:none; border-left:1.5px solid var(--fieldBorder); background: color-mix(in srgb, var(--fieldAccent) 16%, transparent); color:var(--fieldAccent);
-    font:700 11px/1.15 'Inter',sans-serif; cursor:pointer; }
-  #navOriginGpsOn .si{ width:20px; height:20px; margin:0; }
-  #navOriginGpsOn .hg{ display:none; width:26px; height:26px; color:var(--fieldAccent); }
-  #navOriginGpsOn.waiting .sat, #navOriginGpsOn.waiting .gpsTxt{ display:none; }
-  #navOriginGpsOn.waiting .hg{ display:block; animation:hgFlip 1.6s ease-in-out infinite; }
-  @keyframes hgFlip{ 0%,35%{ transform:rotate(0); } 50%,85%{ transform:rotate(180deg); } 100%{ transform:rotate(180deg); } }
   #pickAddWrap{ position:relative; }
   #pickAddWrap #pickAddInput{ padding-right:112px; box-sizing:border-box; }
   #pickAddMapBtn{ position:absolute; right:6px; top:6px; bottom:6px; display:flex; align-items:center; gap:5px; padding:0 11px; border:none; border-radius:10px;
@@ -842,8 +833,6 @@
   #pickAddMapBtn svg{ width:16px; height:16px; }
   #pickAddMapBtn.on{ background:var(--accent, #0b7a6d); color:#fff; }
   body.pick-map-point #map{ cursor:crosshair; }
-  #navOriginGpsOn:active{ background: color-mix(in srgb, var(--fieldAccent) 32%, transparent); }
-  body.no-gps #navOriginGpsOn, body.gps-lost #navOriginGpsOn{ display:flex; }
   /* X do szybkiego czyszczenia pól (widoczny tylko gdy w polu jest tekst) */
   .navClearBtn{ display:none; flex:0 0 32px; align-self:center; width:32px; height:32px; margin:0 2px; padding:0; border:none; border-radius:50%;
     background: rgba(0,0,0,0.10); color:#333; font-size:14px; line-height:1; cursor:pointer; }
@@ -966,6 +955,12 @@ body:not(.night) #navTopBar :is(#navSuggestions, #navOriginSuggestions){ color:#
 body:not(.night) #navTopBar .navSavedTabs button{ color:#0d1c24; border-color:rgba(0,0,0,.28); }
 body:not(.night) #navTopBar .navSavedTabs button.active{ color:var(--gator-on); border-color:var(--gator-dark); }
 body:not(.night) .navSavedHead, body:not(.night) .navSavedEmpty{ color:#33414d; }
+
+/* bez GPS i z wybranym celem: cel zostaje widoczny, pole startu miga, a poniżej Historia i Ulubione */
+body:not(.origin-gps):has(#navOriginSuggestions.open) #navTopBar #navDestRow{ display:flex; }
+@keyframes originBlink{ 0%,100%{ box-shadow:0 0 0 0 transparent; border-color:var(--fieldBorder); } 50%{ box-shadow:0 0 0 3px color-mix(in srgb, var(--fieldAccent) 45%, transparent); border-color:var(--fieldAccent); } }
+body.origin-wait #navTopBar #navOriginCombo{ animation:originBlink 1.1s ease-in-out infinite; }
+#navDestFav{ display:none !important; }   /* gwiazdka usunięta z pola celu (ulubione dodaje się z listy / karty firmy) */
   /* ---------- DZIEŃ: jasne szkło nawigatora leży na jasnej mapie, więc czcionki muszą być ciemne ----------
      (w nocy zostają jasne — patrz body.night). Nadpisanie zmiennych działa na cały panel naraz. */
   body:not(.night) #navPanel{
@@ -1691,7 +1686,14 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   .psTitle{ flex:1; min-width:0; }
   #poiAsk .poiName{ font-size:20px; font-weight:700; }
   #poiAsk .poiAddr{ margin-top:2px; }
-  #poiAsk:has(.psRow) #poiAskAddr{ display:none; }   /* adres jest niżej w wierszu 📍 — nie pokazujemy go drugi raz pod nazwą */
+  #poiAsk .poiAddr:empty{ display:none; }
+  #poiAsk.noUgc #psPublish{ display:none; }
+  .psAddRow{ display:flex; gap:8px; margin:4px 0 2px; }
+  .psAddBtn{ flex:0 1 auto; height:36px; padding:0 14px; border-radius:999px; font-size:13px; font-weight:600; background:transparent; border:1px dashed rgba(128,128,128,.55); color:inherit; opacity:.85; }
+  .psAddBtn:active{ opacity:1; background:rgba(128,128,128,.18); }
+  #psAskPhotoBtns{ display:none; }
+  #psAsking.photo #psAskPhotoBtns{ display:flex; }
+  #psAsking.photo #psAskMainBtns{ display:none; }
   #poiAsk button.psClose{ flex:0 0 auto; width:40px; height:40px; padding:0; border-radius:50%; font-size:17px; background: rgba(128,128,128,.22); border-color:transparent; }
   /* podłużne przyciski jak w Mapach Google, ale mniejsze: pigułki w jednym rzędzie (przewijanym, gdy się nie mieszczą) */
   .psActions, .psAskBtns{ display:flex; gap:8px; margin:10px 0 6px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
@@ -2114,6 +2116,17 @@ body:not(.night) #navSettingsCard{ --panel-bg:#f3f6f4; --panel-bg-solid:#f3f6f4;
 body:not(.night) #navSettingsCard #setTabs{ background:#f3f6f4; }
 body:not(.night) #navSettingsCard :is(#navSettingsClose, .voiceSeg button:not(.active), .navApiKeyInput, #navKeyEye, .navKeyEye, .truckInputWrap, .bbRow input[type=text]){ background:#fff; }
 body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="users"]){ --rp-head:#6e5212; --rp-count:#9a5b00; --rp-btn:#33501a; --rp-btn-bg:rgba(90,122,46,.12); --rp-btn-line:rgba(70,100,30,.55); --rp-danger:#b3261e; --rp-line:rgba(0,0,0,.14); }
+
+/* profil kierowcy obok parametrów ciężarówki (na wąskim ekranie pod nimi) */
+#truckCols{ display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; }
+#truckCols > #navTruckBlock{ flex:1 1 300px; min-width:0; }
+#driverProfile{ flex:1 1 240px; min-width:0; }
+#dpForm{ display:none; margin-top:8px; }
+body.acc-in #dpForm{ display:block; }
+#dpForm .dpLbl{ display:block; font-size:12px; opacity:.75; margin:8px 0 3px; }
+#dpForm input{ width:100%; box-sizing:border-box; height:40px; padding:0 12px; border-radius:10px; font-size:15px; }
+#dpForm #dpSave{ margin-top:10px; width:100%; }
+#dpMsg{ font-size:13px; min-height:16px; margin-top:6px; }
 </style>
 </head>
 <body>
@@ -2194,10 +2207,16 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       <button id="psDrive" type="button">▲ Jedź</button>
       <button id="poiAskYes" type="button">➜ Zaplanuj trasę</button>
       <button id="psPublish" type="button">⬆ Opublikuj</button>
+      <button id="psShare" type="button">📤 Udostępnij</button>
     </div>
     <div class="psAsking" id="psAsking">
       <div class="psAskQ">Co chcesz dodać?</div>
-      <div class="psAskBtns">
+      <div class="psAskBtns" id="psAskPhotoBtns">
+        <button id="psAskCam" type="button">📷 Zrób zdjęcie</button>
+        <button id="psAskGal" type="button">🖼 Z galerii</button>
+        <button id="psAskCancel2" type="button">Anuluj</button>
+      </div>
+      <div class="psAskBtns" id="psAskMainBtns">
         <button id="psAskReview" type="button">⭐ Dodaj opinię</button>
         <button id="psAskPhoto" type="button">📷 Dodaj zdjęcie</button>
         <button id="psAskCancel" type="button">Anuluj</button>
@@ -2451,7 +2470,6 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
           <span class="navComboSep" aria-hidden="true"></span>
           <input type="text" id="navOriginPc" class="navStopInput" placeholder="Kod pocztowy" maxlength="8" enterkeyhint="go" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kod pocztowy punktu początkowego">
           <button id="navOriginPcClear" class="navClearBtn" type="button" aria-label="Wyczyść kod pocztowy startu">✕</button>
-          <button id="navOriginGpsOn" type="button" title="Włącz GPS i startuj z mojej pozycji"><svg class="si sat" aria-hidden="true"><use href="#si-sat"/></svg><span class="gpsTxt">Włącz GPS</span><svg class="hg" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h12v4.2c0 2.2-1.6 3.7-3.4 5 1.8 1.3 3.4 2.800 3.4 5V22H6v-5.800c0-2.200 1.600-3.700 3.400-5C7.600 9.900 6 8.400 6 6.200z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.500 5.500h7L12 9.500z M12 14l-3.500 4h7z" fill="currentColor"/></svg></button>
         </div>
         <div id="navOriginSuggestions" class="navSuggestions"></div>
       </div>
@@ -2463,7 +2481,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       <div id="navDestCombo">
         <input type="text" id="navDest" class="navStopInput" placeholder="Gdzie chcesz jechać?" autocomplete="off">
         <button id="navDestClear" class="navClearBtn" type="button" aria-label="Wyczyść cel">✕</button>
-        <button id="navDestFav" type="button" title="Dodaj cel do ulubionych" aria-label="Ulubione">☆</button>
+        <button id="navDestFav" type="button" hidden aria-hidden="true" tabindex="-1">☆</button>
         <span class="navComboSep" aria-hidden="true"></span>
         <input type="text" id="navPostcode" class="navStopInput" placeholder="Kod pocztowy" maxlength="8" enterkeyhint="go" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kod pocztowy — pokaż firmy w okolicy">
         <button id="navPostcodeClear" class="navClearBtn" type="button" aria-label="Wyczyść kod pocztowy">✕</button>
@@ -2696,9 +2714,6 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
         <button type="button" data-toll="paid">Płatne dozwolone</button>
       </div>
       <div class="tollHint">Unikanie nie jest zakazem: jeśli innej drogi nie ma, trasa pojedzie odcinkiem płatnym i zaznaczy go na pomarańczowo. Dotyczy kolejnych tras; trwającą przelicz, stukając 3× przycisk „cała trasa”.</div>
-      <div class="navTitle" style="margin-top:12px">Konto</div>
-      <button type="button" id="accSettingsBtn" class="navPrefBtn"><svg class="si" aria-hidden="true"><use href="#si-user"/></svg><i class="stDot off"></i><span id="accSettingsTxt">Zaloguj się / załóż konto</span></button>
-      <div class="tollHint">Konto jest potrzebne tylko do dodawania komentarzy i punktów na mapie. Z nawigacji korzystasz bez logowania.</div>
     </div>
 
     <div class="setPane" data-pane="sound" id="soundPane">
@@ -2721,6 +2736,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     </div>
 
     <div class="setPane" data-pane="truck">
+ <div id="truckCols">
   <div id="navTruckBlock" class="units-imperial">
     <div class="truckHead"><span><svg class="si siTruck" aria-hidden="true"><use href="#si-truck"/></svg>Parametry ciężarówki</span>
     </div>
@@ -2756,6 +2772,21 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       </div></div>
     </div></div>
   </div>
+  <div id="driverProfile">
+    <div class="truckHead"><span><svg class="si" aria-hidden="true"><use href="#si-user"/></svg>Profil kierowcy</span></div>
+    <button type="button" id="accSettingsBtn" class="navPrefBtn"><svg class="si" aria-hidden="true"><use href="#si-user"/></svg><i class="stDot off"></i><span id="accSettingsTxt">Zaloguj się / załóż konto</span></button>
+    <div id="dpForm">
+      <label class="dpLbl" for="dpNick">Pseudonim</label>
+      <input type="text" id="dpNick" maxlength="24" autocomplete="nickname" autocapitalize="off" placeholder="Pseudonim">
+      <label class="dpLbl" for="dpCompany">Firma, w której pracujesz</label>
+      <input type="text" id="dpCompany" maxlength="80" autocomplete="organization" placeholder="np. nazwa firmy transportowej">
+      <div class="tollHint">Podanie firmy pomoże w wyszukiwaniu adresów: po wpisaniu samej miejscowości lub kodu pocztowego nawigacja podpowie na górze Twoją firmę, jeśli ją znajdzie w pobliżu.</div>
+      <button type="button" id="dpSave" class="secondary">Zapisz profil</button>
+      <div id="dpMsg" role="status"></div>
+    </div>
+    <div class="tollHint" id="dpNote">Konto jest potrzebne tylko do dodawania komentarzy i punktów na mapie. Z nawigacji korzystasz bez logowania.</div>
+  </div>
+ </div>
     </div>
     <div class="setPane adminOnly" data-pane="reports">
       <div class="navTitle">Zgłoszenia <span id="rpCount"></span></div>
@@ -10147,6 +10178,23 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       .then(d => d.results || [])
       .catch(err => { if(err.name === "AbortError") throw err; return []; });
   }
+  // firma kierowcy (profil): podpowiadana na górze po wpisaniu samej miejscowości / kodu — jeśli jest w pobliżu w bazie
+  function myCompanyNear(center, maxM){
+    try{
+      const co = (typeof accSess !== "undefined" && accSess && accSess.company || "").trim(); if(co.length < 2 || !center) return [];
+      const out = [], cl = co.toLowerCase();
+      const add = (name, lat, lon, addr) => {
+        if(!name || typeof lat !== "number" || typeof lon !== "number") return;
+        if(!(name.toLowerCase().includes(cl) || namesMatch(co, name))) return;
+        const d = _dM(center.lat, center.lon, lat, lon); if(d > maxM) return;
+        if(out.some(o => _dM(o.position.lat, o.position.lon, lat, lon) < 100)) return;
+        out.push({ local: true, _mine: true, poi: { name }, address: { freeformAddress: name }, position: { lat, lon }, _addrTxt: addr || "", _d: d });
+      };
+      placeNames.forEach(p => add(p.name, p.lat, p.lon, p.address));
+      hgvCompaniesCache.forEach(f => { const q = f.geometry && f.geometry.coordinates; if(q) add(f.properties && f.properties.name, q[1], q[0], f.properties && f.properties.address); });
+      return out.sort((a, b) => a._d - b._d).slice(0, 3);
+    }catch(e){ return []; }
+  }
   // nazwy dodane przez kierowców + firmy HGV (Overpass/Supabase) pasujące do wpisanego tekstu
   function localNameMatches(query, bias){
     const q = query.toLowerCase();
@@ -10257,7 +10305,8 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     b.style.display = "block";
     b.textContent = findFav(navSelectedDest) ? "⭐" : "☆";
   }
-  document.getElementById("navDestFav").addEventListener("click", () => {
+  const _dfb = document.getElementById("navDestFav");
+  if(_dfb) _dfb.addEventListener("click", () => {
     if(!navSelectedDest) return;
     const on = toggleFavorite({ name: navSelectedDest.name || navSelectedDest.label, label: navSelectedDest.label,
       lat: navSelectedDest.lat, lon: navSelectedDest.lon });
@@ -10477,7 +10526,12 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
             ? (list => list.filter(r => r.position).map((r, i) => [_dM(pcBias.lat, pcBias.lon, r.position.lat, r.position.lon) - (r.local ? 2500 : 0), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]))
             : (list => list.map((r, i) => [addrRank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]));
           return Promise.race([enrichLocalAddresses(local, signal), new Promise(res => setTimeout(res, 1800))])
-            .then(() => rank(results.concat(local)));
+            .then(() => {
+              const ranked = rank(results.concat(local));
+              const first = ranked.find(r => r.position && !(r.poi && r.poi.name && r.type === "POI"));
+              const mine = (first && !/^\s*$/.test(query)) ? myCompanyNear(first.position, 8000).filter(m => !ranked.slice(0, 3).some(r => r.poi && namesMatch(r.poi.name, m.poi.name))) : [];
+              return mine.concat(ranked);
+            });
         })
         .then(all => {
           all = smartMerge(opts.smartSuggest ? opts.smartSuggest(query) : [], all);   // lokalna historia/firmy zawsze na samej górze
@@ -10681,7 +10735,9 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
           if(partial){ if(!got) return 2; return got.startsWith(want) ? 0 : 3; }
           if(!got) return 2; if(got === want) return 0; return got.slice(0, -2) === sector ? 1 : 3; };
         list.forEach(r => { r._pcRank = pcRank(r); });
-        list.sort((a, b) => a._pcRank - b._pcRank || a._d - b._d || b._pop - a._pop);
+        const mineCo = (typeof accSess !== "undefined" && accSess && accSess.company || "").toLowerCase().trim();
+        if(mineCo.length > 1) list.forEach(r => { r._mine = !!(r.poi && r.poi.name && r.poi.name.toLowerCase().includes(mineCo)); });
+        list.sort((a, b) => (b._mine ? 1 : 0) - (a._mine ? 1 : 0) || a._pcRank - b._pcRank || a._d - b._d || b._pop - a._pop);
         if(token !== pcToken) return;
         pcCompanies = { pc, c, list: list.slice(0, 60) };
         // jeśli w polu celu są już litery — pokaż tylko pasujące firmy
@@ -10871,6 +10927,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     const el = document.getElementById("navOrigin");
     const gpsOn = !!(lastPos && !gpsLost);
     document.body.classList.toggle("origin-gps", gpsOn);
+    document.body.classList.toggle("origin-wait", !gpsOn && !!navSelectedDest && !navSelectedOrigin && !(el.value || "").trim());   // miga, dopóki nie wybrano startu
     const ph = gpsOn ? "Twoja obecna lokalizacja" : "Start";
     if(el.placeholder !== ph) el.placeholder = ph;
     document.body.classList.toggle("route-ends", !!navSelectedDest && !!(navSelectedOrigin || (lastPos && !gpsLost && !(el.value || "").trim())));
@@ -15823,7 +15880,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
   function gpsNoSignal(){
     if(lastPos) setGpsLost(true);
     showNavStatus("");
-    if(navUiState === "nav"){ showBanner("BRAK SYGNAŁU GPS", "", false); try{ startGps(); }catch(e){} return; }   // w trakcie jazdy tylko informacja
+    if(navUiState === "nav"){ try{ startGps(); }catch(e){} return; }
     showNavError("");
     if(Date.now() - gpsNoSignalSpokenAt > 8000){ gpsNoSignalSpokenAt = Date.now(); try{ guideSay("Brak sygnału GPS"); }catch(e){} }   // tylko komunikat głosowy, bez tekstu na ekranie
     try{ startGps(); }catch(e){}
@@ -15850,31 +15907,6 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     startGps();
     try{ showBanner("SZUKAM GPS", "Włącz lokalizację w telefonie i zaczekaj chwilę", false); }catch(e){}
   }
-
-  // „Włącz GPS” w polu startu: po złapaniu pozycji start = GPS, a gdy cel jest wybrany — od razu trasa
-  safeInit("włącz GPS", () => {
-    const gpsBtn = document.getElementById("navOriginGpsOn");
-    gpsBtn.addEventListener("click", () => {
-      if(gpsBtn.classList.contains("waiting")) return;
-      gpsBtn.classList.add("waiting");                        // klepsydra z animacją zamiast komunikatów
-      const stopWait = () => gpsBtn.classList.remove("waiting");
-      if(!navigator.geolocation){ stopWait(); return; }
-      navigator.geolocation.getCurrentPosition(pos => {
-        stopWait();
-        gpsOkAt = Date.now(); onPosition(pos); setGpsLost(false);
-        navSelectedOrigin = null; pendingRouteMode = null;
-        ["navOrigin", "navOriginPc"].forEach(id => { const el = document.getElementById(id); el.value = ""; el.blur(); });
-        document.getElementById("navOriginSuggestions").classList.remove("open", "saved");
-        updateAddWaypointVisibility();
-        if(navSelectedDest && navUiState === "search") runAutoPlan();
-      }, err => {
-        stopWait();      // klepsydra znika; strona nie może sama włączyć GPS w telefonie, więc mówimy, co zrobić
-        showBanner("GPS NIE ODPOWIADA", err && err.code === 1
-          ? "Zezwól tej stronie na lokalizację (kłódka przy adresie → Uprawnienia → Lokalizacja)"
-          : "Włącz lokalizację (GPS) w ustawieniach telefonu i dotknij ponownie", false);
-      }, { enableHighAccuracy:true, timeout:12000, maximumAge:0 });
-    });
-  });
 
   function attachWhenReady(){
     const iv = setInterval(() => {
@@ -18493,7 +18525,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     $p("psReviewForm").classList.remove("open"); PS.editReviewId = null;
     $p("psInfoForm").classList.remove("open"); $p("psInfoEditBtn").parentNode.style.display = ""; PS.curInfo = null; $p("psInfoConfirmBtn").style.display = "none";
     $p("psInfoEditBtn").textContent = isAdmin() ? "✏️ Edytuj dane firmy" : "✏️ Zgłoś poprawkę danych";
-    PS.detailsFor = null; PS.seq++;
+    PS.detailsFor = null; PS.seq++; PS.noRev = false; PS.noPh = false; sh.classList.remove("noUgc");
     $p("psInfo").innerHTML = ""; $p("psPhotos").innerHTML = ""; $p("psReviews").innerHTML = ""; $p("psAvg").textContent = "";
     $p("psScroll").scrollTop = 0;
     document.body.classList.add("poi-sheet-open");
@@ -18796,8 +18828,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
   async function psLoadInfo(t, seq){
     const box = $p("psInfo");
     const gate = poiGateFor(t);
-    const base = `<div class="psRow"><span class="ic">📍</span><div>${psEsc(t.address || "")}</div></div>` +
-      (gate ? `<div class="psRow"><span class="ic">🚪</span><div>Brama wjazdowa ustawiona — trasa poprowadzi do niej.</div></div>` : "");
+    const base = (gate ? `<div class="psRow"><span class="ic">🚪</span><div>Brama wjazdowa ustawiona — trasa poprowadzi do niej.</div></div>` : "");
     box.innerHTML = base + `<div class="psRow psMuted"><span class="ic">⏳</span><div>Wczytuję godziny i telefon…</div></div>`;
     let info = null;
     try{ info = await psFetchInfo(t); }catch(e){ info = null; }
@@ -18834,12 +18865,14 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     return { items: local.concat(remote), ok };
   }
   const psStarsStr = n => "★".repeat(n) + "☆".repeat(5 - n);
+  function psNoUgc(){ const sh = psSheet(); if(sh) sh.classList.toggle("noUgc", !!(PS.noRev && PS.noPh)); }
   async function psLoadReviews(t, seq){
     const { items } = await psListUgc("reviews", t);
     if(seq !== PS.seq) return;
     const box = $p("psReviews");
     $p("psAvg").textContent = items.length ? `★ ${(items.reduce((s, r) => s + r.rating, 0) / items.length).toFixed(1)} (${items.length})` : "";
-    if(!items.length){ box.innerHTML = `<div class="psMuted">Brak opinii. Dodaj pierwszą przez „Opublikuj”.</div>`; return; }
+    if(!items.length){ box.innerHTML = `<div class="psAddRow"><button class="psAddBtn" data-add="rev" type="button">⭐ Dodaj opinię</button></div>`; PS.noRev = true; psNoUgc(); return; }
+    PS.noRev = false; psNoUgc();
     const adm = isAdmin();
     PS.reviewList = items;
     box.innerHTML = items.map(r => `<div class="psReview"><span class="psStarsRO">${psStarsStr(r.rating)}</span><span class="by">${psEsc(r.author || "Kierowca")} · ${psEsc(String(r.created_at || "").slice(0, 10))}</span>` +
@@ -18853,7 +18886,8 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     if(seq !== PS.seq) return;
     const box = $p("psPhotos"), adm = isAdmin();
     PS.photoList = items;
-    if(!items.length){ box.innerHTML = `<div class="psMuted">Brak zdjęć. Dodaj pierwsze przez „Opublikuj”.</div>`; return; }
+    if(!items.length){ box.innerHTML = `<div class="psAddRow"><button class="psAddBtn" data-add="ph" type="button">📷 Dodaj zdjęcie</button></div>`; PS.noPh = true; psNoUgc(); return; }
+    PS.noPh = false; psNoUgc();
     box.innerHTML = items.map((p, i) => `<button class="psThumb" type="button" data-i="${i}"><img src="${psEsc(p.data)}" alt="Zdjęcie firmy">` +
       ((adm && !String(p.id).startsWith("L")) || psIsMine("photos", p.id) ? `<span class="del" data-del="${p.id}" data-adm="${adm && !psIsMine("photos", p.id) ? 1 : 0}">🗑</span>` : "") + `</button>`).join("");
   }
@@ -19272,7 +19306,24 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       psSetState("full");
       setTimeout(() => { try{ $p("psReviewForm").scrollIntoView({ block: "nearest" }); }catch(e){} }, 60);
     });
-    $p("psAskPhoto").addEventListener("click", () => { psSheet().classList.remove("asking"); $p("psFile").value = ""; $p("psFile").click(); });
+    $p("psAskPhoto").addEventListener("click", () => { $p("psAsking").classList.add("photo"); });
+    const psPickFile = cam => { psSheet().classList.remove("asking"); $p("psAsking").classList.remove("photo"); const f = $p("psFile"); f.value = ""; if(cam) f.setAttribute("capture", "environment"); else f.removeAttribute("capture"); f.click(); };
+    $p("psAskCam").addEventListener("click", () => psPickFile(true));
+    $p("psAskGal").addEventListener("click", () => psPickFile(false));
+    $p("psAskCancel2").addEventListener("click", () => { psSheet().classList.remove("asking"); $p("psAsking").classList.remove("photo"); });
+    $p("psScroll").addEventListener("click", e => {
+      const b = e.target.closest && e.target.closest(".psAddBtn"); if(!b) return;
+      if(accNeedLogin("dodać komentarz lub zdjęcie", poiAskTarget ? { type: "poi", step: "publish", name: poiAskTarget.name, lat: poiAskTarget.lat, lon: poiAskTarget.lon, placeId: poiAskTarget.placeId, ref: poiAskTarget.ref } : null)) return;
+      if(b.dataset.add === "rev") $p("psAskReview").click(); else $p("psAsking").classList.add("photo"), psSheet().classList.add("asking");
+    });
+    $p("psShare").addEventListener("click", async () => {
+      const t = poiAskTarget; if(!t) return;
+      const url = "https://www.google.com/maps?q=" + t.lat + "," + t.lon;
+      const text = (t.name || "Miejsce") + (t.address ? " — " + t.address : "");
+      try{ if(navigator.share){ await navigator.share({ title: t.name || "Lokalizacja", text, url }); return; } }catch(e){ if(e && e.name === "AbortError") return; }
+      try{ await navigator.clipboard.writeText(text + "\n" + url); showBanner("SKOPIOWANO", "Link do lokalizacji jest w schowku", false); }catch(e){ showBanner("UDOSTĘPNIANIE", url, false); }
+    });
+    try{ new MutationObserver(() => { const sh = psSheet(); if(sh && sh.classList.contains("show") && PS.state === "peek"){ psMeasure(); sh.style.height = PS.peekH + "px"; } }).observe(document.getElementById("poiAskAddr"), { childList: true, characterData: true, subtree: true }); }catch(e){}
     $p("psStars").addEventListener("click", e => {
       const b = e.target.closest("button"); if(!b) return;
       PS.rating = Number(b.dataset.n);
@@ -20880,6 +20931,10 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     const b = accEl("accSettingsBtn"); if(!b) return;
     const dot = b.querySelector(".stDot"), txt = accEl("accSettingsTxt");
     if(dot) dot.className = "stDot " + (accLoggedIn() ? (accBlocked() ? "ban" : "on") : "off");
+    document.body.classList.toggle("acc-in", accLoggedIn());
+    const dn = document.getElementById("dpNick"), dc = document.getElementById("dpCompany");
+    if(dn && document.activeElement !== dn) dn.value = accNick();
+    if(dc && document.activeElement !== dc) dc.value = (accSess && accSess.company) || "";
     if(txt) txt.textContent = accLoggedIn() ? (accBlocked() ? accNick() + " · konto zablokowane" : accNick() + " · konto") : "Zaloguj się / załóż konto";
   }
 
@@ -21247,6 +21302,12 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     ["vote", "park"].forEach(p => {
       accEl(p + "Approve").addEventListener("click", () => accAdminSetStatus(p, "active"));
       accEl(p + "Reject").addEventListener("click", () => accAdminSetStatus(p, "hidden"));
+    });
+    accEl("dpSave").addEventListener("click", async () => {
+      const m = accEl("dpMsg"); if(!accLoggedIn()){ m.textContent = "Najpierw się zaloguj."; return; }
+      m.textContent = "Zapisuję…";
+      const err = await accSaveNick(accEl("dpNick").value, accEl("dpCompany").value, false);
+      m.textContent = err || "Zapisano ✓"; if(!err) accRenderUi();
     });
     accEl("accSettingsBtn").addEventListener("click", () => { if(accLoggedIn()) accShow("account"); else accShow("login", "dodawać komentarze i punkty"); });
     accEl("usrRefresh").addEventListener("click", () => accAdminLoad(true));
@@ -22023,6 +22084,48 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     }catch(e){ showBanner("NIE ZAPISANO", String(e.message || e).slice(0, 100), false); }
     finally{ cvSaving = false; }
   }
+  /* krótki, cichy sygnał po dodaniu kamery do odcinka (działa też, gdy kierowca nie patrzy na ekran) */
+  function cvAddTone(){
+    try{
+      if(typeof audioCtx === "undefined") return;
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = audioCtx, now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(660, now); o.frequency.exponentialRampToValueAtTime(990, now + 0.09);
+      g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.3, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.18);
+      if(navigator.vibrate) navigator.vibrate(25);
+    }catch(e){}
+  }
+  /* jazda: przyciąga dotknięty punkt do drogi, którą jedzie kierowca (kierunek jazdy = kierunek odcinka drogi, ±40°; najbliżej dotyku) */
+  function cvSnapRoad(pt, ll){
+    try{
+      const R = 60, box = [[pt.x - R, pt.y - R], [pt.x + R, pt.y + R]];
+      const layers = (map.getStyle().layers || []).filter(l => l.type === "line" && /road|street|motorway|trunk|primary|secondary|tertiary|highway|bridge|tunnel/i.test(l.id) && !/rail|path|ferry|casing|label|traffic|route/i.test(l.id)).map(l => l.id);
+      if(!layers.length) return null;
+      const fs = map.queryRenderedFeatures(box, { layers });
+      const hd = (typeof currentHeading === "number" && isFinite(currentHeading)) ? currentHeading : null;
+      let best = null, bestScore = Infinity;
+      const scan = coords => {
+        for(let i = 1; i < coords.length; i++){
+          const a = map.project(coords[i - 1]), b = map.project(coords[i]);
+          const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy; if(L2 < 1e-6) continue;
+          let u = ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / L2; u = Math.max(0, Math.min(1, u));
+          const px = a.x + u * dx, py = a.y + u * dy, d = Math.hypot(px - pt.x, py - pt.y);
+          let pen = 0;
+          if(hd !== null){
+            const brg = (Math.atan2(coords[i][0] - coords[i - 1][0], coords[i][1] - coords[i - 1][1]) * 180 / Math.PI + 360) % 360;
+            let df = Math.abs(((brg - hd + 540) % 360) - 180); if(df > 90) df = 180 - df;   // 0° = zgodnie lub przeciwnie do jazdy
+            if(df > 40) pen = 1000;                                                     // poprzeczne ulice odpadają
+            else pen = df * 0.6;
+          }
+          const score = d + pen; if(score < bestScore){ bestScore = score; best = map.unproject([px, py]); }
+        }
+      };
+      fs.forEach(f => { const g = f.geometry; if(!g) return; if(g.type === "LineString") scan(g.coordinates); else if(g.type === "MultiLineString") g.coordinates.forEach(scan); });
+      if(best && bestScore < 1000) return [best.lat, best.lng];
+      return null;
+    }catch(err){ return null; }
+  }
   (function cvPickInit(){
     const t = setInterval(() => {
       if(typeof map === "undefined" || !map || !map.on) return;
@@ -22031,15 +22134,17 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
         if(!cvPick) return;
         const hit = cvPick.pts.findIndex(p => { const q = map.project([p[1], p[0]]); return Math.hypot(q.x - e.point.x, q.y - e.point.y) < 24; });
         if(hit >= 0){ cvPick.pts.splice(hit, 1); cvPickChanged(); return; }          // dotknięty numer → kamera wychodzi z odcinka
-        let lat = e.lngLat.lat, lon = e.lngLat.lng;
+        let lat = e.lngLat.lat, lon = e.lngLat.lng, snappedCam = false;
         try{      // przyciągnięcie do istniejącej kamery w pobliżu dotknięcia
           const layers = CV_HIT_LAYERS.filter(id => map.getLayer(id)), R = 22;
           const fs = layers.length ? map.queryRenderedFeatures([[e.point.x - R, e.point.y - R], [e.point.x + R, e.point.y + R]], { layers }) : [];
-          let bd = Infinity; fs.forEach(f => { if(f.geometry && f.geometry.type === "Point"){ const p = map.project(f.geometry.coordinates), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if(d < bd){ bd = d; lat = f.geometry.coordinates[1]; lon = f.geometry.coordinates[0]; } } });
+          let bd = Infinity; fs.forEach(f => { if(f.geometry && f.geometry.type === "Point"){ const p = map.project(f.geometry.coordinates), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if(d < bd){ bd = d; lat = f.geometry.coordinates[1]; lon = f.geometry.coordinates[0]; snappedCam = true; } } });
         }catch(err){}
+        if(cvPick.drive && !snappedCam){ const sn = cvSnapRoad(e.point, e.lngLat); if(sn){ lat = sn[0]; lon = sn[1]; } }   // jazda: punkt ląduje na drodze, którą jedziemy
         if(cvPick.pts.some(p => cvNear(p[0], p[1], lat, lon, 15))) return;           // ta sama kamera dwa razy — pomijamy
         cvPick.pts.push([Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6]);
         cvPickChanged();
+        cvAddTone();
       });
     }, 500);
   })();
