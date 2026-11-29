@@ -791,16 +791,29 @@
   #navTopBar :is(#navSuggestions, #navOriginSuggestions){ background:var(--fieldBg); border:1.5px solid var(--fieldBorder); border-radius:14px; }
   #navTopBar :is(#navSuggestions, #navOriginSuggestions) :is(.navSavedTabs, .navSavedHead){ background:var(--fieldBg); }
   #navTopBar #navOriginWrap #navOriginSuggestions{ margin-top:6px; max-height: calc(var(--vvh, 100vh) - env(safe-area-inset-top, 0px) - 84px); overscroll-behavior:contain; }
-  /* lista podpowiedzi startu: na całą szerokość paska (razem z przyciskiem ＋), pod rzędem startu */
-  #navTopBar #navOriginRow{ position:relative; }
+  /* lista podpowiedzi startu: dokleja się pod całym panelem (start + cel) na jego pełną szerokość, jak jedna całość */
+  #navTopBar #navOriginRow{ position:static; }
   #navTopBar #navOriginWrap{ position:static; }
-  #navTopBar #navOriginWrap #navOriginSuggestions{ left:0; right:0; width:auto; box-sizing:border-box; }
+  #navTopBar #navOriginWrap #navOriginSuggestions{ left:0; right:0; top:100%; width:auto; box-sizing:border-box; margin-top:-1.5px;
+    border-radius:0 0 14px 14px; border-top:1px solid color-mix(in srgb, var(--fieldBorder) 45%, transparent);
+    max-height: calc(var(--vvh, 100vh) - env(safe-area-inset-top, 0px) - 190px); }
+  body:has(#navOriginSuggestions.open) #navTopBar #navDestCombo{ border-radius:0; border-bottom:none; }
+  body:has(#navOriginSuggestions.open) #navTopBar #navSwapBtn{ opacity:1; }
   body.origin-gps #navTopBar #navOrigin::placeholder{ color:var(--fieldAccent); font-weight:600; opacity:1; }
+  body.origin-gps #navTopBar #navOrigin:placeholder-shown{ padding-left:40px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(-45 12 12)'%3E%3Crect x='9.4' y='7.2' width='5.2' height='9.6' rx='1.4' fill='%230b7a6d'/%3E%3Crect x='1.2' y='8.8' width='7' height='6.4' rx='1' fill='%234a90e2'/%3E%3Crect x='15.8' y='8.8' width='7' height='6.4' rx='1' fill='%234a90e2'/%3E%3C/g%3E%3Cpath d='M15.6 18.2a4.4 4.4 0 0 0 3.9-3.9M15.2 21.4a7.6 7.6 0 0 0 6.2-6.2' stroke='%230b7a6d' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") !important;
+    background-repeat:no-repeat !important; background-position:11px center !important; background-size:21px !important; }
+  #navTopBar .navSuggestion .si{ width:18px; height:18px; margin-right:7px; vertical-align:-3px; }
+  .navSaved .favMenu{ flex:0 0 100%; display:flex; gap:6px; padding:6px 0 2px; }
+  .navSaved .favMenu button{ flex:1 1 0; border:1px solid color-mix(in srgb, var(--fieldBorder, #0b7a6d) 60%, transparent); background:transparent; color:inherit; border-radius:10px; padding:8px 4px; font-size:13px; cursor:pointer; }
+  .navSaved .favMenu button:disabled{ opacity:.35; }
+  .navSaved .favMenu button:active:not(:disabled){ background:rgba(0,0,0,.08); }
+  .navSaved:has(.favMenu){ flex-wrap:wrap; }
   /* „Włącz GPS” w polu startu — tylko gdy nie ma pozycji GPS */
   #navOriginGpsOn{ display:none; flex:0 0 62px; align-self:stretch; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2px 4px;
     border:none; border-left:1.5px solid var(--fieldBorder); background: color-mix(in srgb, var(--fieldAccent) 16%, transparent); color:var(--fieldAccent);
     font:700 11px/1.15 'Inter',sans-serif; cursor:pointer; }
-  #navOriginGpsOn span{ font-size:16px; }
+  #navOriginGpsOn .si{ width:20px; height:20px; margin:0; }
   #navOriginGpsOn:active{ background: color-mix(in srgb, var(--fieldAccent) 32%, transparent); }
   body.no-gps #navOriginGpsOn, body.gps-lost #navOriginGpsOn{ display:flex; }
   /* X do szybkiego czyszczenia pól (widoczny tylko gdy w polu jest tekst) */
@@ -1061,7 +1074,7 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   /* przycisk „ciężarówka z naczepą” z wysokością pojazdu (js/25) */
   #pickMid{ display:flex; align-items:center; gap:4px; }
   #pickMid #pickChecks{ flex:1 1 auto; min-width:0; }
-  #pickTruckBtn{ display:none; flex:0 0 auto; width:132px; padding:0; margin-right:18px; border:none; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  #pickTruckBtn{ display:none; flex:0 0 auto; width:140px; padding:0; margin-right:18px; border:none; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   #pickTruckBtn svg{ display:block; width:100%; height:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.30)); }
   #pickTruckBtn:active{ transform:scale(.95); }
   #navPanel[data-navstate="picker"] #pickTruckBtn{ display:block; }
@@ -2057,7 +2070,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
 </head>
 <body>
 <div id="appSplash" aria-hidden="true"><div class="spLogo">🐊</div><div class="spName">HGV NaviGator</div><div class="spSub">Ładowanie mapy…</div></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6db6ff"/><stop offset="1" stop-color="#1f6fe0"/></linearGradient><linearGradient id="gTeal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fdad0"/><stop offset="1" stop-color="#128c8c"/></linearGradient><linearGradient id="gOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb86b"/><stop offset="1" stop-color="#ee6a10"/></linearGradient><linearGradient id="gGreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#86e8ad"/><stop offset="1" stop-color="#1fa35b"/></linearGradient><linearGradient id="gYellow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe28f"/><stop offset="1" stop-color="#f0a400"/></linearGradient><linearGradient id="gPurple" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9a8ff"/><stop offset="1" stop-color="#7a47d6"/></linearGradient><linearGradient id="gGray" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aab6c2"/><stop offset="1" stop-color="#5e6a76"/></linearGradient></defs><symbol id="si-screen" viewBox="0 0 24 24"><rect x="2.5" y="3.6" width="19" height="13" rx="2.7" fill="url(#gBlue)"/><rect x="4.5" y="5.5" width="15" height="9.1" rx="1.5" fill="#fff" fill-opacity=".26"/><path d="M8.6 20.4h6.8M12 16.6v3.8" stroke="#5e6a76" stroke-width="1.9" stroke-linecap="round" fill="none"/></symbol><symbol id="si-sound" viewBox="0 0 24 24"><path d="M3.4 9.5h3.8L12.4 5.2v13.6L7.2 14.5H3.4z" fill="url(#gTeal)"/><path d="M15.4 9.3a4 4 0 0 1 0 5.4M18.1 6.8a7.6 7.6 0 0 1 0 10.4" stroke="#128c8c" stroke-width="1.8" stroke-linecap="round" fill="none"/></symbol><symbol id="si-truck" viewBox="-8 0 32 24"><rect x="-7.6" y="4.6" width="22.4" height="9.6" rx="1" fill="url(#gBlue)"/><path d="M-6.5 6.9h20.2" stroke="#fff" stroke-opacity=".6" stroke-width="1" stroke-linecap="round"/><path d="M-6.5 9.2h12" stroke="#fff" stroke-opacity=".28" stroke-width="1" stroke-linecap="round"/><rect x="-7.6" y="14.2" width="31.3" height="1.3" rx=".5" fill="#4a5563"/><path d="M10.6 15.4v2.4M9.4 17.8h2.4" stroke="#8d99a5" stroke-width=".9" stroke-linecap="round"/><path d="M15.2 14.2h3.2v-.8h-3.2z" fill="#8d99a5"/><path d="M16.3 14.4V8.3Q16.3 6.4 18 6.4H19.4Q20 6.4 20.4 6.9L22.3 9.9H23Q23.7 9.9 23.7 10.7V14.4z" fill="url(#gOrange)"/><path d="M17 5.7h2.3q.6 0 .9.5l.5.7h-4.4q.1-1.2.7-1.2z" fill="#fff" fill-opacity=".55"/><path d="M17.9 7.7h1.5q.4 0 .6.4l1.3 2.1h-3.4z" fill="#fff" fill-opacity=".9"/><rect x="22.6" y="11.1" width="1.1" height="1.1" rx=".4" fill="#fff6c8"/><path d="M16.3 12.5h6" stroke="#fff" stroke-opacity=".4" stroke-width=".7"/><g fill="#2a343d" stroke="#cfd6dc" stroke-width=".7"><circle cx="-4.9" cy="17.4" r="1.7"/><circle cx="-1.1" cy="17.4" r="1.7"/><circle cx="2.7" cy="17.4" r="1.7"/><circle cx="17.3" cy="17.4" r="1.7"/><circle cx="21.3" cy="17.4" r="1.7"/></g></symbol><symbol id="si-reports" viewBox="0 0 24 24"><path d="M12 3.2 21.6 20H2.4z" fill="url(#gYellow)" stroke="#c9840a" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 9.4v5" stroke="#1b1f24" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="#1b1f24"/></symbol><symbol id="si-users" viewBox="0 0 24 24"><circle cx="16.7" cy="8.9" r="2.5" fill="url(#gTeal)"/><path d="M16.9 13.8c2.9.1 4.9 1.9 4.9 5.2h-4.5c0-2.1-.6-3.8-1.9-4.9.4-.2.9-.3 1.5-.3z" fill="url(#gTeal)"/><circle cx="9.2" cy="8.4" r="3.2" fill="url(#gBlue)"/><path d="M2.8 19.6c0-3.6 2.8-5.7 6.4-5.7s6.4 2.1 6.4 5.7z" fill="url(#gBlue)"/></symbol><symbol id="si-gear" viewBox="0 0 24 24"><g fill="url(#gGray)"><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(0 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(45 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(90 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(135 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(180 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(225 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(270 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="6.6"/></g><circle cx="12" cy="12" r="2.8" fill="#fff" fill-opacity=".9"/></symbol><symbol id="si-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="url(#gYellow)"/><path d="M12 2.4v2.5M12 19.1v2.5M2.4 12h2.5M19.1 12h2.5M5.2 5.2 7 7M17 17l1.8 1.8M5.2 18.8 7 17M17 7l1.8-1.8" stroke="#f0a400" stroke-width="1.9" stroke-linecap="round" fill="none"/></symbol><symbol id="si-moon" viewBox="0 0 24 24"><path d="M20.2 14.4A8.5 8.5 0 1 1 9.6 3.8a6.9 6.9 0 0 0 10.6 10.6z" fill="url(#gPurple)"/><circle cx="17.6" cy="6.2" r="1.1" fill="#ffe28f"/><circle cx="20.2" cy="9.4" r=".7" fill="#ffe28f"/></symbol><symbol id="si-sunset" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="6" fill="#241a4d" stroke="#fff" stroke-width="1.4"/><path d="M5.4 15.4a6.6 6.6 0 0 1 13.2 0z" fill="#ffd23f"/><path d="M12 3.8v2.7M4.9 7.9l1.9 1.7M19.1 7.9l-1.9 1.7" stroke="#ffd23f" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M3.8 15.8h16.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M7 18.6h10M9.8 21h4.4" stroke="#ff7a3d" stroke-width="1.6" stroke-linecap="round" fill="none"/></symbol><symbol id="si-map" viewBox="0 0 24 24"><path d="M3 6.4l6-2.2 6 2.2 6-2.2v13.4l-6 2.2-6-2.2-6 2.2z" fill="url(#gGreen)"/><path d="M9 4.2v13.4M15 6.4v13.4" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" fill="none"/><circle cx="16.4" cy="11.4" r="1.4" fill="#d6342b"/></symbol><symbol id="si-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="url(#gBlue)"/><path d="M6.6 8.4c2-1.6 4.2-1.2 5.2.3s-.6 2.8-2.5 3-3.5-.3-2.7-3.3zM13.4 14c1.7-.7 3.3.2 3.4 1.7s-1.7 2.3-3.1 1.8-1.3-2.9-.3-3.5z" fill="url(#gGreen)"/><ellipse cx="12" cy="12" rx="9" ry="3.4" transform="rotate(-24 12 12)" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.1"/></symbol><symbol id="si-user" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="4.1" fill="url(#gBlue)"/><path d="M4.4 20.6c0-4.2 3.4-6.7 7.6-6.7s7.6 2.5 7.6 6.7z" fill="url(#gBlue)"/></symbol><symbol id="si-sign" viewBox="0 0 24 24"><rect x="2.8" y="3.6" width="18.4" height="11" rx="1.9" fill="url(#gOrange)"/><path d="M6 8h12M6 11h7.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/><rect x="10.9" y="14.6" width="2.2" height="6.4" rx=".8" fill="#5e6a76"/></symbol><symbol id="si-image" viewBox="0 0 24 24"><rect x="2.8" y="4.4" width="18.4" height="15.2" rx="2.5" fill="url(#gBlue)"/><circle cx="8.4" cy="9.6" r="1.9" fill="#ffe28f"/><path d="M3.8 18.4l5.2-5.4 3.4 3.4 3-3.6 5 5.6z" fill="#fff" fill-opacity=".92"/></symbol><symbol id="si-crown" viewBox="0 0 24 24"><path d="M3 8l4.6 4 4.4-6.4 4.4 6.4L21 8l-1.8 10.8H4.8z" fill="url(#gYellow)" stroke="#c9840a" stroke-width="1" stroke-linejoin="round"/><circle cx="3" cy="7.6" r="1.4" fill="#f0a400"/><circle cx="12" cy="5.4" r="1.4" fill="#f0a400"/><circle cx="21" cy="7.6" r="1.4" fill="#f0a400"/><path d="M5.6 16.2h12.8" stroke="#c9840a" stroke-width="1.2" fill="none"/></symbol><symbol id="si-road" viewBox="0 0 24 24"><path d="M8.2 3h7.6L21 21H3z" fill="url(#gGray)"/><path d="M12 5.4v2.6M12 10.6v3M12 16.6v3.6" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M8.2 3 3 21M15.8 3 21 21" stroke="#fff" stroke-opacity=".5" stroke-width="1" fill="none"/></symbol><symbol id="si-download" viewBox="0 0 24 24"><path d="M12 3.6v10M7.6 10l4.4 4.4 4.4-4.4" stroke="#1f6fe0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M4.2 14.6v4.4h15.6v-4.4" stroke="#1f6fe0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol><symbol id="si-upload" viewBox="0 0 24 24"><path d="M12 14.4v-10M7.6 8l4.4-4.4L16.4 8" stroke="#128c8c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M4.2 14.6v4.4h15.6v-4.4" stroke="#128c8c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol><symbol id="si-bricks" viewBox="0 0 24 24"><rect x="2.8" y="13.6" width="8.6" height="5.6" rx="1.2" fill="url(#gOrange)"/><rect x="12.6" y="13.6" width="8.6" height="5.6" rx="1.2" fill="url(#gOrange)"/><rect x="7.7" y="7.4" width="8.6" height="5.6" rx="1.2" fill="url(#gYellow)"/></symbol><symbol id="si-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4.8" fill="url(#gYellow)" stroke="#c9840a" stroke-width="1.2"/><circle cx="8" cy="12" r="1.6" fill="#fff"/><path d="M12.6 12H21M18 12v3.2M21 12v2.4" stroke="#c9840a" stroke-width="2" stroke-linecap="round" fill="none"/></symbol><symbol id="si-eye" viewBox="0 0 24 24"><path d="M2.4 12C4.6 7.6 8 5.6 12 5.6s7.4 2 9.6 6.4c-2.2 4.4-5.6 6.4-9.6 6.4S4.6 16.4 2.4 12z" fill="#fff" stroke="#1f6fe0" stroke-width="1.6"/><circle cx="12" cy="12" r="3.5" fill="url(#gBlue)"/><circle cx="12" cy="12" r="1.3" fill="#12305f"/></symbol><symbol id="si-cone" viewBox="0 0 24 24"><path d="M10.2 3.4Q12 1.6 13.8 3.4L18.6 18.6H5.4z" fill="url(#gOrange)"/><path d="M8.1 11h7.8l.9 2.9H7.2zM9.3 7.2h5.4l.7 2.1H8.6z" fill="#fff"/><rect x="3" y="18.2" width="18" height="3.6" rx="1.4" fill="#4a5563"/></symbol><symbol id="si-link" viewBox="0 0 24 24"><path d="M10.4 13.6a3.6 3.6 0 0 0 5.1 0l3-3a3.6 3.6 0 0 0-5.1-5.1l-1 1M13.6 10.4a3.6 3.6 0 0 0-5.1 0l-3 3a3.6 3.6 0 0 0 5.1 5.1l1-1" stroke="#1f6fe0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6db6ff"/><stop offset="1" stop-color="#1f6fe0"/></linearGradient><linearGradient id="gTeal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fdad0"/><stop offset="1" stop-color="#128c8c"/></linearGradient><linearGradient id="gOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb86b"/><stop offset="1" stop-color="#ee6a10"/></linearGradient><linearGradient id="gGreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#86e8ad"/><stop offset="1" stop-color="#1fa35b"/></linearGradient><linearGradient id="gYellow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe28f"/><stop offset="1" stop-color="#f0a400"/></linearGradient><linearGradient id="gPurple" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9a8ff"/><stop offset="1" stop-color="#7a47d6"/></linearGradient><linearGradient id="gGray" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aab6c2"/><stop offset="1" stop-color="#5e6a76"/></linearGradient></defs><symbol id="si-sat" viewBox="0 0 24 24"><g transform="rotate(-45 12 12)"><rect x="9.4" y="7.2" width="5.2" height="9.6" rx="1.4" fill="#0b7a6d"/><rect x="1.2" y="8.8" width="7" height="6.4" rx="1" fill="url(#gBlue)"/><rect x="15.8" y="8.8" width="7" height="6.4" rx="1" fill="url(#gBlue)"/><path d="M4.7 8.8v6.4M19.3 8.8v6.4M12 7.2V4.2" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-linecap="round"/><circle cx="12" cy="3.6" r="1.1" fill="#0b7a6d"/></g><path d="M15.6 18.2a4.4 4.4 0 0 0 3.9-3.9M15.2 21.4a7.6 7.6 0 0 0 6.2-6.2" stroke="#0b7a6d" stroke-width="1.6" stroke-linecap="round" fill="none"/></symbol><symbol id="si-screen" viewBox="0 0 24 24"><rect x="2.5" y="3.6" width="19" height="13" rx="2.7" fill="url(#gBlue)"/><rect x="4.5" y="5.5" width="15" height="9.1" rx="1.5" fill="#fff" fill-opacity=".26"/><path d="M8.6 20.4h6.8M12 16.6v3.8" stroke="#5e6a76" stroke-width="1.9" stroke-linecap="round" fill="none"/></symbol><symbol id="si-sound" viewBox="0 0 24 24"><path d="M3.4 9.5h3.8L12.4 5.2v13.6L7.2 14.5H3.4z" fill="url(#gTeal)"/><path d="M15.4 9.3a4 4 0 0 1 0 5.4M18.1 6.8a7.6 7.6 0 0 1 0 10.4" stroke="#128c8c" stroke-width="1.8" stroke-linecap="round" fill="none"/></symbol><symbol id="si-truck" viewBox="-8 0 32 24"><rect x="-7.6" y="4.6" width="22.4" height="9.6" rx="1" fill="url(#gBlue)"/><path d="M-6.5 6.9h20.2" stroke="#fff" stroke-opacity=".6" stroke-width="1" stroke-linecap="round"/><path d="M-6.5 9.2h12" stroke="#fff" stroke-opacity=".28" stroke-width="1" stroke-linecap="round"/><rect x="-7.6" y="14.2" width="31.3" height="1.3" rx=".5" fill="#4a5563"/><path d="M10.6 15.4v2.4M9.4 17.8h2.4" stroke="#8d99a5" stroke-width=".9" stroke-linecap="round"/><path d="M15.2 14.2h3.2v-.8h-3.2z" fill="#8d99a5"/><path d="M16.3 14.4V8.3Q16.3 6.4 18 6.4H19.4Q20 6.4 20.4 6.9L22.3 9.9H23Q23.7 9.9 23.7 10.7V14.4z" fill="url(#gOrange)"/><path d="M17 5.7h2.3q.6 0 .9.5l.5.7h-4.4q.1-1.2.7-1.2z" fill="#fff" fill-opacity=".55"/><path d="M17.9 7.7h1.5q.4 0 .6.4l1.3 2.1h-3.4z" fill="#fff" fill-opacity=".9"/><rect x="22.6" y="11.1" width="1.1" height="1.1" rx=".4" fill="#fff6c8"/><path d="M16.3 12.5h6" stroke="#fff" stroke-opacity=".4" stroke-width=".7"/><g fill="#2a343d" stroke="#cfd6dc" stroke-width=".7"><circle cx="-4.9" cy="17.4" r="1.7"/><circle cx="-1.1" cy="17.4" r="1.7"/><circle cx="2.7" cy="17.4" r="1.7"/><circle cx="17.3" cy="17.4" r="1.7"/><circle cx="21.3" cy="17.4" r="1.7"/></g></symbol><symbol id="si-reports" viewBox="0 0 24 24"><path d="M12 3.2 21.6 20H2.4z" fill="url(#gYellow)" stroke="#c9840a" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 9.4v5" stroke="#1b1f24" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="#1b1f24"/></symbol><symbol id="si-users" viewBox="0 0 24 24"><circle cx="16.7" cy="8.9" r="2.5" fill="url(#gTeal)"/><path d="M16.9 13.8c2.9.1 4.9 1.9 4.9 5.2h-4.5c0-2.1-.6-3.8-1.9-4.9.4-.2.9-.3 1.5-.3z" fill="url(#gTeal)"/><circle cx="9.2" cy="8.4" r="3.2" fill="url(#gBlue)"/><path d="M2.8 19.6c0-3.6 2.8-5.7 6.4-5.7s6.4 2.1 6.4 5.7z" fill="url(#gBlue)"/></symbol><symbol id="si-gear" viewBox="0 0 24 24"><g fill="url(#gGray)"><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(0 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(45 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(90 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(135 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(180 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(225 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(270 12 12)"/><rect x="10.3" y="1.7" width="3.4" height="4.8" rx="1.1" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="6.6"/></g><circle cx="12" cy="12" r="2.8" fill="#fff" fill-opacity=".9"/></symbol><symbol id="si-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="url(#gYellow)"/><path d="M12 2.4v2.5M12 19.1v2.5M2.4 12h2.5M19.1 12h2.5M5.2 5.2 7 7M17 17l1.8 1.8M5.2 18.8 7 17M17 7l1.8-1.8" stroke="#f0a400" stroke-width="1.9" stroke-linecap="round" fill="none"/></symbol><symbol id="si-moon" viewBox="0 0 24 24"><path d="M20.2 14.4A8.5 8.5 0 1 1 9.6 3.8a6.9 6.9 0 0 0 10.6 10.6z" fill="url(#gPurple)"/><circle cx="17.6" cy="6.2" r="1.1" fill="#ffe28f"/><circle cx="20.2" cy="9.4" r=".7" fill="#ffe28f"/></symbol><symbol id="si-sunset" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="6" fill="#241a4d" stroke="#fff" stroke-width="1.4"/><path d="M5.4 15.4a6.6 6.6 0 0 1 13.2 0z" fill="#ffd23f"/><path d="M12 3.8v2.7M4.9 7.9l1.9 1.7M19.1 7.9l-1.9 1.7" stroke="#ffd23f" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M3.8 15.8h16.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M7 18.6h10M9.8 21h4.4" stroke="#ff7a3d" stroke-width="1.6" stroke-linecap="round" fill="none"/></symbol><symbol id="si-map" viewBox="0 0 24 24"><path d="M3 6.4l6-2.2 6 2.2 6-2.2v13.4l-6 2.2-6-2.2-6 2.2z" fill="url(#gGreen)"/><path d="M9 4.2v13.4M15 6.4v13.4" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" fill="none"/><circle cx="16.4" cy="11.4" r="1.4" fill="#d6342b"/></symbol><symbol id="si-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="url(#gBlue)"/><path d="M6.6 8.4c2-1.6 4.2-1.2 5.2.3s-.6 2.8-2.5 3-3.5-.3-2.7-3.3zM13.4 14c1.7-.7 3.3.2 3.4 1.7s-1.7 2.3-3.1 1.8-1.3-2.9-.3-3.5z" fill="url(#gGreen)"/><ellipse cx="12" cy="12" rx="9" ry="3.4" transform="rotate(-24 12 12)" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.1"/></symbol><symbol id="si-user" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="4.1" fill="url(#gBlue)"/><path d="M4.4 20.6c0-4.2 3.4-6.7 7.6-6.7s7.6 2.5 7.6 6.7z" fill="url(#gBlue)"/></symbol><symbol id="si-sign" viewBox="0 0 24 24"><rect x="2.8" y="3.6" width="18.4" height="11" rx="1.9" fill="url(#gOrange)"/><path d="M6 8h12M6 11h7.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/><rect x="10.9" y="14.6" width="2.2" height="6.4" rx=".8" fill="#5e6a76"/></symbol><symbol id="si-image" viewBox="0 0 24 24"><rect x="2.8" y="4.4" width="18.4" height="15.2" rx="2.5" fill="url(#gBlue)"/><circle cx="8.4" cy="9.6" r="1.9" fill="#ffe28f"/><path d="M3.8 18.4l5.2-5.4 3.4 3.4 3-3.6 5 5.6z" fill="#fff" fill-opacity=".92"/></symbol><symbol id="si-crown" viewBox="0 0 24 24"><path d="M3 8l4.6 4 4.4-6.4 4.4 6.4L21 8l-1.8 10.8H4.8z" fill="url(#gYellow)" stroke="#c9840a" stroke-width="1" stroke-linejoin="round"/><circle cx="3" cy="7.6" r="1.4" fill="#f0a400"/><circle cx="12" cy="5.4" r="1.4" fill="#f0a400"/><circle cx="21" cy="7.6" r="1.4" fill="#f0a400"/><path d="M5.6 16.2h12.8" stroke="#c9840a" stroke-width="1.2" fill="none"/></symbol><symbol id="si-road" viewBox="0 0 24 24"><path d="M8.2 3h7.6L21 21H3z" fill="url(#gGray)"/><path d="M12 5.4v2.6M12 10.6v3M12 16.6v3.6" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M8.2 3 3 21M15.8 3 21 21" stroke="#fff" stroke-opacity=".5" stroke-width="1" fill="none"/></symbol><symbol id="si-download" viewBox="0 0 24 24"><path d="M12 3.6v10M7.6 10l4.4 4.4 4.4-4.4" stroke="#1f6fe0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M4.2 14.6v4.4h15.6v-4.4" stroke="#1f6fe0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol><symbol id="si-upload" viewBox="0 0 24 24"><path d="M12 14.4v-10M7.6 8l4.4-4.4L16.4 8" stroke="#128c8c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M4.2 14.6v4.4h15.6v-4.4" stroke="#128c8c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol><symbol id="si-bricks" viewBox="0 0 24 24"><rect x="2.8" y="13.6" width="8.6" height="5.6" rx="1.2" fill="url(#gOrange)"/><rect x="12.6" y="13.6" width="8.6" height="5.6" rx="1.2" fill="url(#gOrange)"/><rect x="7.7" y="7.4" width="8.6" height="5.6" rx="1.2" fill="url(#gYellow)"/></symbol><symbol id="si-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4.8" fill="url(#gYellow)" stroke="#c9840a" stroke-width="1.2"/><circle cx="8" cy="12" r="1.6" fill="#fff"/><path d="M12.6 12H21M18 12v3.2M21 12v2.4" stroke="#c9840a" stroke-width="2" stroke-linecap="round" fill="none"/></symbol><symbol id="si-eye" viewBox="0 0 24 24"><path d="M2.4 12C4.6 7.6 8 5.6 12 5.6s7.4 2 9.6 6.4c-2.2 4.4-5.6 6.4-9.6 6.4S4.6 16.4 2.4 12z" fill="#fff" stroke="#1f6fe0" stroke-width="1.6"/><circle cx="12" cy="12" r="3.5" fill="url(#gBlue)"/><circle cx="12" cy="12" r="1.3" fill="#12305f"/></symbol><symbol id="si-cone" viewBox="0 0 24 24"><path d="M10.2 3.4Q12 1.6 13.8 3.4L18.6 18.6H5.4z" fill="url(#gOrange)"/><path d="M8.1 11h7.8l.9 2.9H7.2zM9.3 7.2h5.4l.7 2.1H8.6z" fill="#fff"/><rect x="3" y="18.2" width="18" height="3.6" rx="1.4" fill="#4a5563"/></symbol><symbol id="si-link" viewBox="0 0 24 24"><path d="M10.4 13.6a3.6 3.6 0 0 0 5.1 0l3-3a3.6 3.6 0 0 0-5.1-5.1l-1 1M13.6 10.4a3.6 3.6 0 0 0-5.1 0l-3 3a3.6 3.6 0 0 0 5.1 5.1l1-1" stroke="#1f6fe0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol></svg>
 
 <div id="map"></div>
 <div id="skyFog" aria-hidden="true"></div>
@@ -2072,7 +2085,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     <button id="detourSkip" type="button">Jadę dalej</button>
   </div>
 </div>
-<div id="viaHint">Dotknij <b>2×</b> linię trasy — pojawi się kropka.<br>Przeciągnij ją tam, którędy chcesz jechać.</div>
+<div id="viaHint"><b>Przytrzymaj</b> palec na linii trasy — pojawi się kropka.<br>Przeciągnij ją tam, którędy chcesz jechać.</div>
 <div id="alertBanner">
   <div class="banner-card" id="bannerCard">
     <div class="banner-icon">📷</div>
@@ -2386,11 +2399,11 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
         <div id="navOriginCombo">
           <input type="text" id="navOrigin" class="navStopInput" placeholder="Start" autocomplete="off">
           <button id="navOriginClear" class="navClearBtn" type="button" aria-label="Wyczyść start">✕</button>
-          <div id="navOriginGps" class="navOriginGps" role="button" title="Start z mojej pozycji GPS" aria-label="Start z mojej pozycji GPS">📍</div>
+          <div id="navOriginGps" class="navOriginGps" role="button" title="Start z mojej pozycji GPS" aria-label="Start z mojej pozycji GPS"><svg class="si"><use href="#si-sat"/></svg></div>
           <span class="navComboSep" aria-hidden="true"></span>
           <input type="text" id="navOriginPc" class="navStopInput" placeholder="Kod pocztowy" maxlength="8" enterkeyhint="go" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kod pocztowy punktu początkowego">
           <button id="navOriginPcClear" class="navClearBtn" type="button" aria-label="Wyczyść kod pocztowy startu">✕</button>
-          <button id="navOriginGpsOn" type="button" title="Włącz GPS i startuj z mojej pozycji"><span aria-hidden="true">📍</span>Włącz GPS</button>
+          <button id="navOriginGpsOn" type="button" title="Włącz GPS i startuj z mojej pozycji"><svg class="si" aria-hidden="true"><use href="#si-sat"/></svg>Włącz GPS</button>
         </div>
         <div id="navOriginSuggestions" class="navSuggestions"></div>
       </div>
@@ -2479,7 +2492,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
         <label id="pickMbRow"><input type="checkbox" id="pickMbTraffic"><svg class="pickChkIco" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="1.8" width="10" height="20.4" rx="4" fill="#2b333b" stroke="#dfe5ea" stroke-width="1"/><circle cx="12" cy="6.8" r="2.3" fill="#e5392f"/><circle cx="12" cy="12" r="2.3" fill="#ffb020"/><circle cx="12" cy="17.2" r="2.3" fill="#2fbf71"/></svg><span>Korki na trasie</span></label>
         <label id="pickNHRow"><input type="checkbox" id="pickNH"><span>Remonty dróg (National Highways)</span></label>
       </div>
-      <button id="pickTruckBtn" type="button" aria-label="Zmień parametry pojazdu"><svg viewBox="0 -45 930 357" aria-hidden="true">
+      <button id="pickTruckBtn" type="button" aria-label="Zmień parametry pojazdu"><svg viewBox="0 -45 1000 357" aria-hidden="true">
 <defs>
 <linearGradient id="ptCab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d5a86"/><stop offset=".55" stop-color="#1c3f64"/><stop offset="1" stop-color="#12283f"/></linearGradient>
 <linearGradient id="ptTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6ecf2"/></linearGradient>
@@ -2487,28 +2500,27 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
 <radialGradient id="ptTire"><stop offset=".6" stop-color="#2a3541"/><stop offset="1" stop-color="#0c1218"/></radialGradient>
 <radialGradient id="ptRim"><stop offset="0" stop-color="#f7fafc"/><stop offset=".7" stop-color="#c5d0da"/><stop offset="1" stop-color="#7f8d9b"/></radialGradient>
 </defs>
-<rect id="ptTrailer" x="268" y="25" width="627" height="195" rx="9" fill="url(#ptTr)" stroke="#c6d1dc" stroke-width="2"/>
-<rect x="268" y="196" width="627" height="24" fill="#1b3550"/><rect x="268" y="192" width="627" height="4" fill="#19c3ee"/>
-<rect x="268" y="220" width="627" height="13" rx="3" fill="#18232e"/>
-<rect x="340" y="233" width="300" height="16" rx="5" fill="#d3dce5"/>
-<rect x="296" y="233" width="22" height="30" rx="3" fill="#8e9baa"/><rect x="288" y="262" width="38" height="6" rx="2" fill="#6c7a89"/>
-<rect x="890" y="150" width="9" height="30" rx="3" fill="#e0342b"/><rect x="890" y="183" width="9" height="12" rx="3" fill="#f5a623"/>
-<rect x="878" y="236" width="20" height="9" rx="2" fill="#18232e"/>
-<rect x="52" y="232" width="224" height="17" rx="4" fill="#18232e"/>
-<rect x="196" y="236" width="56" height="28" rx="9" fill="#b4c0cc"/><rect x="196" y="246" width="56" height="3" fill="#8e9baa"/>
-<rect x="236" y="-10" width="8" height="84" rx="4" fill="#b4c0cc"/><rect x="236" y="-10" width="8" height="8" rx="3" fill="#6c7a89"/>
-<path d="M206 60 L248 34 Q256 30 266 30 L266 62 Z" fill="#c9d4de"/>
-<path d="M46 234 L40 134 Q40 118 49 108 L92 66 Q98 60 108 60 L232 58 Q252 58 254 74 L258 234 Z" fill="url(#ptCab)"/>
-<path d="M92 66 Q98 60 108 60 L232 58" fill="none" stroke="#5b8fbf" stroke-width="2.5" stroke-linecap="round"/>
-<rect x="104" y="48" width="14" height="8" rx="3" fill="#19c3ee"/><rect x="124" y="47" width="14" height="8" rx="3" fill="#19c3ee"/><rect x="144" y="47" width="14" height="8" rx="3" fill="#19c3ee"/>
-<path d="M56 118 L96 76 L140 74 L140 130 L60 130 Z" fill="url(#ptGl)"/>
-<path d="M62 118 L98 80 L116 79 L88 128 L62 128 Z" fill="#fff" fill-opacity=".14"/>
-<path d="M148 74 L232 70 Q242 70 243 82 L246 130 L148 130 Z" fill="url(#ptGl)"/>
-<path d="M153 78 L190 76 L176 128 L153 128 Z" fill="#fff" fill-opacity=".10"/>
-<rect x="140" y="74" width="8" height="56" fill="#1a3a5c"/>
-<path d="M148 138 H238 V214 H148 Z" fill="none" stroke="#4d7ba8" stroke-width="2" stroke-linejoin="round"/>
-<rect x="156" y="152" width="28" height="5" rx="2.5" fill="#a9c3dc"/>
-<rect x="148" y="214" width="106" height="4" fill="#19c3ee"/>
+<rect id="ptTrailer" x="236" y="25" width="729" height="195" rx="9" fill="url(#ptTr)" stroke="#c6d1dc" stroke-width="2"/>
+<rect x="236" y="196" width="729" height="24" fill="#1b3550"/><rect x="236" y="192" width="729" height="4" fill="#19c3ee"/>
+<rect x="236" y="220" width="729" height="13" rx="3" fill="#18232e"/>
+<rect x="330" y="233" width="330" height="16" rx="5" fill="#d3dce5"/>
+<rect x="282" y="233" width="20" height="30" rx="3" fill="#8e9baa"/><rect x="274" y="262" width="36" height="6" rx="2" fill="#6c7a89"/>
+<rect x="960" y="150" width="9" height="30" rx="3" fill="#e0342b"/><rect x="960" y="183" width="9" height="12" rx="3" fill="#f5a623"/>
+<rect x="944" y="236" width="24" height="9" rx="2" fill="#18232e"/>
+<rect x="50" y="232" width="196" height="17" rx="4" fill="#18232e"/>
+<rect x="170" y="238" width="46" height="26" rx="9" fill="#b4c0cc"/><rect x="170" y="247" width="46" height="3" fill="#8e9baa"/>
+<rect x="222" y="6" width="7" height="68" rx="3.5" fill="#b4c0cc"/><rect x="222" y="6" width="7" height="7" rx="3" fill="#6c7a89"/>
+<path d="M46 234 L40 134 Q40 118 49 108 L88 68 Q94 62 104 62 L196 60 Q214 60 217 76 L222 234 Z" fill="url(#ptCab)"/>
+<path d="M88 68 Q94 62 104 62 L196 60" fill="none" stroke="#5b8fbf" stroke-width="2.5" stroke-linecap="round"/>
+<rect x="100" y="49" width="14" height="8" rx="3" fill="#19c3ee"/><rect x="120" y="48" width="14" height="8" rx="3" fill="#19c3ee"/><rect x="140" y="48" width="14" height="8" rx="3" fill="#19c3ee"/>
+<path d="M56 118 L92 78 L132 76 L132 130 L60 130 Z" fill="url(#ptGl)"/>
+<path d="M62 118 L94 82 L110 81 L84 128 L62 128 Z" fill="#fff" fill-opacity=".14"/>
+<path d="M140 76 L198 73 Q207 73 208 83 L210 130 L140 130 Z" fill="url(#ptGl)"/>
+<path d="M145 80 L174 78 L162 128 L145 128 Z" fill="#fff" fill-opacity=".10"/>
+<rect x="132" y="76" width="8" height="54" fill="#1a3a5c"/>
+<path d="M140 138 H210 V214 H140 Z" fill="none" stroke="#4d7ba8" stroke-width="2" stroke-linejoin="round"/>
+<rect x="148" y="152" width="26" height="5" rx="2.5" fill="#a9c3dc"/>
+<rect x="140" y="214" width="82" height="4" fill="#19c3ee"/>
 <rect x="18" y="98" width="22" height="48" rx="7" fill="#18232e"/><rect x="22" y="103" width="6" height="38" rx="3" fill="#4d5d6d"/>
 <path d="M40 112 L56 118 M40 136 L56 130" stroke="#18232e" stroke-width="4" stroke-linecap="round"/>
 <path d="M45 150 L45 196 Q45 204 53 204 L96 204" fill="none" stroke="#19c3ee" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
@@ -2516,13 +2528,12 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
 <path d="M66 160H108M66 171H108M66 182H108M66 193H108" stroke="#4d6378" stroke-width="3.5" stroke-linecap="round"/>
 <circle cx="87" cy="154" r="4.5" fill="#d7e3ee"/>
 <rect x="38" y="222" width="94" height="14" rx="6" fill="#0f1a24"/><rect x="48" y="226" width="26" height="6" rx="3" fill="#d7e3ee"/><circle cx="116" cy="229" r="4" fill="#19c3ee"/>
-<rect x="224" y="204" width="34" height="14" rx="3" fill="#0f1a24"/>
-<path d="M118 262 a38 38 0 0 1 76 0 Z M254 262 a38 38 0 0 1 76 0 Z" fill="#090f14"/>
-<g fill="url(#ptTire)" stroke="#090f14" stroke-width="3"><circle cx="156" cy="262" r="34"/><circle cx="292" cy="262" r="34"/><circle cx="705" cy="265" r="31"/><circle cx="777" cy="265" r="31"/><circle cx="849" cy="265" r="31"/></g>
-<g fill="url(#ptRim)" stroke="#7f8d9b" stroke-width="2"><circle cx="156" cy="262" r="20"/><circle cx="292" cy="262" r="20"/><circle cx="705" cy="265" r="18"/><circle cx="777" cy="265" r="18"/><circle cx="849" cy="265" r="18"/></g>
-<g fill="#1b3550"><circle cx="156" cy="262" r="8"/><circle cx="292" cy="262" r="8"/><circle cx="705" cy="265" r="7"/><circle cx="777" cy="265" r="7"/><circle cx="849" cy="265" r="7"/></g>
-<g fill="#19c3ee"><circle cx="156" cy="262" r="3.5"/><circle cx="292" cy="262" r="3.5"/><circle cx="705" cy="265" r="3"/><circle cx="777" cy="265" r="3"/><circle cx="849" cy="265" r="3"/></g>
-<text id="pickTruckTxt" x="580" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
+<path d="M96 262 a38 38 0 0 1 76 0 Z M226 262 a38 38 0 0 1 76 0 Z" fill="#090f14"/>
+<g fill="url(#ptTire)" stroke="#090f14" stroke-width="3"><circle cx="134" cy="262" r="34"/><circle cx="264" cy="262" r="34"/><circle cx="765" cy="265" r="31"/><circle cx="837" cy="265" r="31"/><circle cx="909" cy="265" r="31"/></g>
+<g fill="url(#ptRim)" stroke="#7f8d9b" stroke-width="2"><circle cx="134" cy="262" r="20"/><circle cx="264" cy="262" r="20"/><circle cx="765" cy="265" r="18"/><circle cx="837" cy="265" r="18"/><circle cx="909" cy="265" r="18"/></g>
+<g fill="#1b3550"><circle cx="134" cy="262" r="8"/><circle cx="264" cy="262" r="8"/><circle cx="765" cy="265" r="7"/><circle cx="837" cy="265" r="7"/><circle cx="909" cy="265" r="7"/></g>
+<g fill="#19c3ee"><circle cx="134" cy="262" r="3.5"/><circle cx="264" cy="262" r="3.5"/><circle cx="765" cy="265" r="3"/><circle cx="837" cy="265" r="3"/><circle cx="909" cy="265" r="3"/></g>
+<text id="pickTruckTxt" x="600" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
 </svg></button>
       </div>
       <div id="pickNHWarn" style="display:none"><span id="pickNHWarnTxt"></span><button id="pickNHDetourBtn" type="button" style="display:none">🔀 Użyj objazdu</button></div>
@@ -10212,6 +10223,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     let abort = null;
     let timer = null;
     let suggestionsFor = "";
+    let favMenuFor = null;      // ulubione: wpis z rozwiniętym menu ⋮
 
     function clear(){
       box.innerHTML = "";
@@ -10226,7 +10238,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       if(gpsRow){
         const g = document.createElement("div");
         g.className = "navSuggestion navSaved";
-        g.innerHTML = '<div class="savedMain"><div class="addr1">📍 Moja obecna lokalizacja</div><div class="addr2">Start z pozycji GPS</div></div>';
+        g.innerHTML = '<div class="savedMain"><div class="addr1"><svg class="si"><use href="#si-sat"/></svg>Moja obecna lokalizacja</div><div class="addr2">Start z pozycji GPS</div></div>';
         g.addEventListener("click", () => { clear(); if(opts.onGps) opts.onGps(); });
         box.appendChild(g);
       }
@@ -10257,18 +10269,28 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
           : (hasName ? it.label + " · " : "") + agoLabel(it.ts) + (it.count > 1 ? " · " + it.count + "×" : "");
         const btns = el.querySelector(".savedBtns");
         if(kind === "fav"){
-          btns.appendChild(mkBtn("✏️", "Zmień nazwę / notatkę", () => {
-            const nm = prompt("Nazwa miejsca:", it.name || it.label);
-            if(nm === null) return;
-            const nt = prompt("Notatka (np. kod bramy, godziny rozładunku, wjazd od strony…):", it.note || "");
-            it.name = nm.trim() || it.label;
-            if(nt !== null) it.note = nt.trim();
-            writePlaceList(FAV_KEY, favorites); renderSaved(); refreshDestFavBtn();
-          }));
-          btns.appendChild(mkBtn("✕", "Usuń z ulubionych", () => {
-            if(!confirm("Usunąć „" + (it.name || it.label) + "” z ulubionych?")) return;
-            favorites = favorites.filter(x => x !== it); writePlaceList(FAV_KEY, favorites); renderSaved(); refreshDestFavBtn();
-          }));
+          btns.appendChild(mkBtn("⋮", "Opcje", () => { favMenuFor = favMenuFor === it ? null : it; renderSaved(); }));
+          if(favMenuFor === it){      // menu opcji: zmiana nazwy, kolejność, usunięcie
+            const m = document.createElement("div"); m.className = "favMenu";
+            const idx = favorites.indexOf(it);
+            const mb = (txt, dis, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.disabled = !!dis;
+              b.addEventListener("click", e => { e.stopPropagation(); fn(); }); m.appendChild(b); };
+            mb("✏️ Nazwa", false, () => {
+              const nm = prompt("Nazwa miejsca:", it.name || it.label);
+              if(nm === null) return;
+              const nt = prompt("Notatka (np. kod bramy, godziny rozładunku, wjazd od strony…):", it.note || "");
+              it.name = nm.trim() || it.label;
+              if(nt !== null) it.note = nt.trim();
+              writePlaceList(FAV_KEY, favorites); renderSaved(); refreshDestFavBtn();
+            });
+            mb("↑ Wyżej", idx <= 0, () => { favorites.splice(idx, 1); favorites.splice(idx - 1, 0, it); writePlaceList(FAV_KEY, favorites); renderSaved(); });
+            mb("↓ Niżej", idx < 0 || idx >= favorites.length - 1, () => { favorites.splice(idx, 1); favorites.splice(idx + 1, 0, it); writePlaceList(FAV_KEY, favorites); renderSaved(); });
+            mb("🗑 Usuń", false, () => {
+              if(!confirm("Usunąć „" + (it.name || it.label) + "” z ulubionych?")) return;
+              favMenuFor = null; favorites = favorites.filter(x => x !== it); writePlaceList(FAV_KEY, favorites); renderSaved(); refreshDestFavBtn();
+            });
+            el.appendChild(m);
+          }
         } else {
           btns.appendChild(mkBtn(findFav(it) ? "⭐" : "☆", findFav(it) ? "Usuń z ulubionych" : "Dodaj do ulubionych", () => { toggleFavorite(it); renderSaved(); refreshDestFavBtn(); }));
           btns.appendChild(mkBtn("✕", "Usuń z historii", () => {
@@ -10795,7 +10817,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     const el = document.getElementById("navOrigin");
     const gpsOn = !!(lastPos && !gpsLost);
     document.body.classList.toggle("origin-gps", gpsOn);
-    const ph = gpsOn ? "📍 Twoja obecna lokalizacja" : "Start";
+    const ph = gpsOn ? "Twoja obecna lokalizacja" : "Start";
     if(el.placeholder !== ph) el.placeholder = ph;
     document.body.classList.toggle("route-ends", !!navSelectedDest && !!(navSelectedOrigin || (lastPos && !gpsLost && !(el.value || "").trim())));
   }
@@ -14921,7 +14943,10 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
   function ensureViaTapHandler(){
     if(viaHandlerBound || !map) return;
     viaHandlerBound = true;
-    map.on("click", onViaMapClick);
+    map.on("click", e => { if(Date.now() - viaHoldDone < 700) return; onViaMapClick(e); });   // po przytrzymaniu puszczenie palca nie liczy się jako dotknięcie
+    map.on("touchstart", viaHoldStart); map.on("mousedown", viaHoldStart);
+    map.on("touchmove", viaHoldMove); map.on("mousemove", viaHoldMove);
+    ["touchend", "touchcancel", "mouseup", "dragstart", "zoomstart", "rotatestart", "pitchstart"].forEach(ev => map.on(ev, viaHoldCancel));
     const panOn = () => { try{ map.dragPan.enable(); }catch(e){} };
     window.addEventListener("touchend", panOn, { passive: true });
     window.addEventListener("touchcancel", panOn, { passive: true });
@@ -14938,13 +14963,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       viaTap = { t: now, x: e.point.x, y: e.point.y };
       if(!(prev && now - prev.t < DOUBLE_TAP_MS + 100 && Math.hypot(e.point.x - prev.x, e.point.y - prev.y) < DOUBLE_TAP_PX + 15)) return;
       viaTap = null;
-      const sel = pickSel(), r = p[sel];
-      if(!r) return;
-      const n = routeNearest(r.coords, e.point);
-      if(!n.ll || n.dist > 44) return;
-      clearTimeout(pickReplanTimer); pickDirty = false;
-      startPlannedRoute(r, sel === "main" ? "truck" : "truck-easy");
-      addViaAt(n.ll);
+      viaActivate(e.point);
       return;
     }
     // edycja trasy: dwa dotknięcia trasy = punkt, który można przeciągnąć
@@ -14953,11 +14972,44 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     viaTap = { t: now, x: e.point.x, y: e.point.y };
     if(!(prev && now - prev.t < DOUBLE_TAP_MS + 100 && Math.hypot(e.point.x - prev.x, e.point.y - prev.y) < DOUBLE_TAP_PX + 15)) return;
     viaTap = null;
-    const n = routeNearest(activeRoute.coords, e.point);
-    if(!n.ll || n.dist > 44){ console.info("Punkt na trasie: dotknięcie za daleko od trasy (" + Math.round(n.dist) + " px)"); return; }
-    if(viaMarkers.some(m => { const q = map.project([m.stop.lon, m.stop.lat]); return Math.hypot(q.x - e.point.x, q.y - e.point.y) < 30; })) return;
-    addViaAt(n.ll);
+    viaActivate(e.point);
   }
+
+  /* kropka na trasie: przytrzymanie palca ~0,45 s na linii (łatwiej niż dwa dokładne dotknięcia) albo dwa dotknięcia */
+  const VIA_HIT_PX = 64, VIA_HOLD_MS = 450, VIA_HOLD_MOVE_PX = 12;
+  function viaActivate(pt){
+    if(navUiState === "picker"){
+      const p = pendingRoutes; if(!p || !p.truck || p.reroute) return false;
+      const sel = pickSel(), r = p[sel]; if(!r) return false;
+      const n = routeNearest(r.coords, pt);
+      if(!n.ll || n.dist > VIA_HIT_PX) return false;
+      clearTimeout(pickReplanTimer); pickDirty = false;
+      startPlannedRoute(r, sel === "main" ? "truck" : "truck-easy");
+      addViaAt(n.ll);
+      return true;
+    }
+    if(!routeEditMode || !activeRoute || !activeRoute.planning) return false;
+    const n = routeNearest(activeRoute.coords, pt);
+    if(!n.ll || n.dist > VIA_HIT_PX){ console.info("Punkt na trasie: dotknięcie za daleko od trasy (" + Math.round(n.dist) + " px)"); return false; }
+    if(viaMarkers.some(m => { const q = map.project([m.stop.lon, m.stop.lat]); return Math.hypot(q.x - pt.x, q.y - pt.y) < 30; })) return false;
+    addViaAt(n.ll);
+    return true;
+  }
+  let viaHold = null, viaHoldDone = 0;
+  function viaHoldCancel(){ if(viaHold){ clearTimeout(viaHold.timer); viaHold = null; } }
+  function viaHoldStart(e){
+    viaHoldCancel();
+    if(e.originalEvent && e.originalEvent.touches && e.originalEvent.touches.length > 1) return;   // dwa palce = zoom / obrót
+    const t = e.originalEvent && e.originalEvent.target;
+    if(t && t.closest && t.closest(".viaPin")) return;
+    if(!(navUiState === "picker" || (routeEditMode && activeRoute && activeRoute.planning))) return;
+    const pt = { x: e.point.x, y: e.point.y };
+    viaHold = { x: pt.x, y: pt.y, timer: setTimeout(() => {
+      viaHold = null;
+      if(viaActivate(pt)){ viaHoldDone = Date.now(); viaTap = null; try{ if(navigator.vibrate) navigator.vibrate(35); }catch(err){} }
+    }, VIA_HOLD_MS) };
+  }
+  function viaHoldMove(e){ if(viaHold && Math.hypot(e.point.x - viaHold.x, e.point.y - viaHold.y) > VIA_HOLD_MOVE_PX) viaHoldCancel(); }
 
   function addViaAt(ll){
     const r = activeRoute;
