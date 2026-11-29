@@ -1034,7 +1034,9 @@ body:not(.night) .navSavedHead, body:not(.night) .navSavedEmpty{ color:#33414d; 
   /* ✕ nie zajmuje osobnego wiersza nad czasem i dystansem: leży po prawej, na wysokości podsumowania
      (pozycję pionową wylicza updateNavPanelPeek w --pick-x-top) — zyskujemy miejsce na panelu */
   #navPanel[data-navstate="picker"] .navHeader{ position:absolute; right:14px; top:var(--pick-x-top, 24px); z-index:2; }
-  #navPanel[data-navstate="picker"] #pickSummary{ padding-right:44px; }
+  #navPanel[data-navstate="picker"] #pickSummary{ padding-right:44px; min-height:36px; display:flex; align-items:center; }   /* ✕ mieści się w wierszu podsumowania i nie zachodzi na punkty trasy poniżej */
+  .stop-flag{ width:30px; height:42px; pointer-events:none; }
+  .stop-flag svg{ display:block; overflow:visible; filter:drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
   #pickSummary{ font:700 16px 'Space Grotesk','Inter',system-ui,sans-serif; color:var(--text-main); font-variant-numeric:tabular-nums; }
   #pickActions{ display:flex; gap:8px; }
   #pickActions button{ flex:1 1 auto; min-width:0; padding:12px 6px; border-radius:12px; font:700 13px 'Inter',system-ui,sans-serif; white-space:nowrap; cursor:pointer; border:1px solid var(--panel-border); background:rgba(128,128,128,.16); color:var(--text-main); }
@@ -11163,6 +11165,27 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     });
     document.getElementById("navRetryBtn").addEventListener("click", () => { showNavError(""); replanCurrent(); });
   });
+
+  /* ---------- ponumerowane chorągiewki przystanków (punktów pośrednich) na mapie ---------- */
+  let stopFlagMarkers = [], stopFlagSig = "";
+  function syncStopFlags(){
+    if(!map) return;
+    const planning = navUiState === "confirm" || navUiState === "picker" || navUiState === "search" || (navUiState === "nav" && activeRoute && activeRoute.planning);
+    const pts = planning && navSelectedDest ? getOrderedWaypoints() : [];
+    const sig = pts.map(p => p.lat.toFixed(5) + "," + p.lon.toFixed(5)).join("|");
+    if(sig === stopFlagSig) return;
+    stopFlagSig = sig;
+    stopFlagMarkers.forEach(m => m.remove()); stopFlagMarkers = [];
+    pts.forEach((p, i) => {
+      const el = document.createElement("div"); el.className = "stop-flag";
+      el.innerHTML = '<svg width="30" height="42" viewBox="0 0 30 42"><rect x="5" y="3" width="3" height="37" rx="1.5" fill="#fff" stroke="#111" stroke-width="1.2"/>' +
+        '<path d="M8 4h19l-4 7 4 7H8z" fill="#f5a623" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<text x="16" y="14.800" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="10" fill="#111">' + (i + 1) + '</text>' +
+        '<ellipse cx="6.500" cy="40" rx="4" ry="1.600" fill="#111" opacity=".4"/></svg>';
+      stopFlagMarkers.push(new maplibregl.Marker({ element: el, anchor: "bottom-left", offset: [-6, 0], pitchAlignment: "viewport", rotationAlignment: "viewport" }).setLngLat([p.lon, p.lat]).addTo(map));
+    });
+  }
+  setInterval(syncStopFlags, 400);
 
   function setNavUiState(state){
     navUiState = state;
