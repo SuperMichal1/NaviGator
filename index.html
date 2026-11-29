@@ -791,6 +791,11 @@
   #navTopBar :is(#navSuggestions, #navOriginSuggestions){ background:var(--fieldBg); border:1.5px solid var(--fieldBorder); border-radius:14px; }
   #navTopBar :is(#navSuggestions, #navOriginSuggestions) :is(.navSavedTabs, .navSavedHead){ background:var(--fieldBg); }
   #navTopBar #navOriginWrap #navOriginSuggestions{ margin-top:6px; max-height: calc(var(--vvh, 100vh) - env(safe-area-inset-top, 0px) - 84px); overscroll-behavior:contain; }
+  /* lista podpowiedzi startu: na całą szerokość paska (razem z przyciskiem ＋), pod rzędem startu */
+  #navTopBar #navOriginRow{ position:relative; }
+  #navTopBar #navOriginWrap{ position:static; }
+  #navTopBar #navOriginWrap #navOriginSuggestions{ left:0; right:0; width:auto; box-sizing:border-box; }
+  body.origin-gps #navTopBar #navOrigin::placeholder{ color:var(--fieldAccent); font-weight:600; opacity:1; }
   /* „Włącz GPS” w polu startu — tylko gdy nie ma pozycji GPS */
   #navOriginGpsOn{ display:none; flex:0 0 62px; align-self:stretch; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2px 4px;
     border:none; border-left:1.5px solid var(--fieldBorder); background: color-mix(in srgb, var(--fieldAccent) 16%, transparent); color:var(--fieldAccent);
@@ -1056,7 +1061,7 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   /* przycisk „ciężarówka z naczepą” z wysokością pojazdu (js/25) */
   #pickMid{ display:flex; align-items:center; gap:4px; }
   #pickMid #pickChecks{ flex:1 1 auto; min-width:0; }
-  #pickTruckBtn{ display:none; flex:0 0 auto; width:112px; padding:0; margin-right:18px; border:none; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  #pickTruckBtn{ display:none; flex:0 0 auto; width:132px; padding:0; margin-right:18px; border:none; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   #pickTruckBtn svg{ display:block; width:100%; height:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.30)); }
   #pickTruckBtn:active{ transform:scale(.95); }
   #navPanel[data-navstate="picker"] #pickTruckBtn{ display:block; }
@@ -2474,30 +2479,50 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
         <label id="pickMbRow"><input type="checkbox" id="pickMbTraffic"><svg class="pickChkIco" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="1.8" width="10" height="20.4" rx="4" fill="#2b333b" stroke="#dfe5ea" stroke-width="1"/><circle cx="12" cy="6.8" r="2.3" fill="#e5392f"/><circle cx="12" cy="12" r="2.3" fill="#ffb020"/><circle cx="12" cy="17.2" r="2.3" fill="#2fbf71"/></svg><span>Korki na trasie</span></label>
         <label id="pickNHRow"><input type="checkbox" id="pickNH"><span>Remonty dróg (National Highways)</span></label>
       </div>
-      <button id="pickTruckBtn" type="button" aria-label="Zmień parametry pojazdu"><svg viewBox="0 -45 780 357" aria-hidden="true">
-<defs><linearGradient id="ptWs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2a3a"/><stop offset="1" stop-color="#0c1722"/></linearGradient></defs>
-<rect id="ptTrailer" x="260" y="25" width="495" height="195" rx="10" fill="#f4f7fa" stroke="#c9d3dd" stroke-width="2"/>
-<rect x="276" y="206" width="463" height="4" rx="2" fill="#00c8f0"/>
-<rect x="250" y="222" width="500" height="12" rx="3" fill="#1c2733"/>
-<rect x="60" y="232" width="200" height="16" rx="4" fill="#1c2733"/>
-<path d="M200 66 L236 30 Q244 24 256 24 L258 24 L258 70 Z" fill="#dfe6ed"/>
-<path d="M50 238 L42 122 Q41 86 66 78 L196 64 Q232 62 248 70 L254 238 Z" fill="#f4f7fa" stroke="#c9d3dd" stroke-width="2" stroke-linejoin="round"/>
-<path d="M60 98 L132 92 L129 152 L53 152 Z" fill="url(#ptWs)"/>
-<path d="M142 91 L226 86 Q238 86 240 96 L242 152 L142 152 Z" fill="url(#ptWs)"/>
-<path d="M60 98 L132 92 L130 112 L58 118 Z" fill="#ffffff" fill-opacity=".10"/>
-<rect x="136" y="96" width="4" height="56" fill="#f4f7fa"/>
-<rect x="44" y="160" width="7" height="44" rx="3.5" fill="#00c8f0"/>
-<rect x="44" y="160" width="40" height="7" rx="3.5" fill="#00c8f0"/>
-<rect x="58" y="176" width="42" height="46" rx="5" fill="#1c2733"/>
-<path d="M63 186H95M63 196H95M63 206H95" stroke="#4b5b6b" stroke-width="3" stroke-linecap="round"/>
-<rect x="40" y="224" width="76" height="14" rx="5" fill="#2a3746"/>
-<path d="M146 158 H214 V216" fill="none" stroke="#c9d3dd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="200" y="176" width="16" height="4" rx="2" fill="#9aa8b6"/>
-<path d="M118 272 a26 26 0 0 1 52 0 Z M264 272 a26 26 0 0 1 52 0 Z" fill="#0c1722"/>
-<g fill="#1c2733"><circle cx="144" cy="271" r="25"/><circle cx="290" cy="271" r="25"/><circle cx="573" cy="271" r="23"/><circle cx="637" cy="271" r="23"/><circle cx="701" cy="271" r="23"/></g>
-<g fill="#e6ecf2"><circle cx="144" cy="271" r="13"/><circle cx="290" cy="271" r="13"/><circle cx="573" cy="271" r="12"/><circle cx="637" cy="271" r="12"/><circle cx="701" cy="271" r="12"/></g>
-<g fill="#00c8f0"><circle cx="144" cy="271" r="4"/><circle cx="290" cy="271" r="4"/><circle cx="573" cy="271" r="4"/><circle cx="637" cy="271" r="4"/><circle cx="701" cy="271" r="4"/></g>
-<text id="pickTruckTxt" x="507" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
+      <button id="pickTruckBtn" type="button" aria-label="Zmień parametry pojazdu"><svg viewBox="0 -45 930 357" aria-hidden="true">
+<defs>
+<linearGradient id="ptCab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d5a86"/><stop offset=".55" stop-color="#1c3f64"/><stop offset="1" stop-color="#12283f"/></linearGradient>
+<linearGradient id="ptTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6ecf2"/></linearGradient>
+<linearGradient id="ptGl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b5870"/><stop offset=".5" stop-color="#16242f"/><stop offset="1" stop-color="#0a1219"/></linearGradient>
+<radialGradient id="ptTire"><stop offset=".6" stop-color="#2a3541"/><stop offset="1" stop-color="#0c1218"/></radialGradient>
+<radialGradient id="ptRim"><stop offset="0" stop-color="#f7fafc"/><stop offset=".7" stop-color="#c5d0da"/><stop offset="1" stop-color="#7f8d9b"/></radialGradient>
+</defs>
+<rect id="ptTrailer" x="268" y="25" width="627" height="195" rx="9" fill="url(#ptTr)" stroke="#c6d1dc" stroke-width="2"/>
+<rect x="268" y="196" width="627" height="24" fill="#1b3550"/><rect x="268" y="192" width="627" height="4" fill="#19c3ee"/>
+<rect x="268" y="220" width="627" height="13" rx="3" fill="#18232e"/>
+<rect x="340" y="233" width="300" height="16" rx="5" fill="#d3dce5"/>
+<rect x="296" y="233" width="22" height="30" rx="3" fill="#8e9baa"/><rect x="288" y="262" width="38" height="6" rx="2" fill="#6c7a89"/>
+<rect x="890" y="150" width="9" height="30" rx="3" fill="#e0342b"/><rect x="890" y="183" width="9" height="12" rx="3" fill="#f5a623"/>
+<rect x="878" y="236" width="20" height="9" rx="2" fill="#18232e"/>
+<rect x="52" y="232" width="224" height="17" rx="4" fill="#18232e"/>
+<rect x="196" y="236" width="56" height="28" rx="9" fill="#b4c0cc"/><rect x="196" y="246" width="56" height="3" fill="#8e9baa"/>
+<rect x="236" y="-10" width="8" height="84" rx="4" fill="#b4c0cc"/><rect x="236" y="-10" width="8" height="8" rx="3" fill="#6c7a89"/>
+<path d="M206 60 L248 34 Q256 30 266 30 L266 62 Z" fill="#c9d4de"/>
+<path d="M46 234 L40 134 Q40 118 49 108 L92 66 Q98 60 108 60 L232 58 Q252 58 254 74 L258 234 Z" fill="url(#ptCab)"/>
+<path d="M92 66 Q98 60 108 60 L232 58" fill="none" stroke="#5b8fbf" stroke-width="2.5" stroke-linecap="round"/>
+<rect x="104" y="48" width="14" height="8" rx="3" fill="#19c3ee"/><rect x="124" y="47" width="14" height="8" rx="3" fill="#19c3ee"/><rect x="144" y="47" width="14" height="8" rx="3" fill="#19c3ee"/>
+<path d="M56 118 L96 76 L140 74 L140 130 L60 130 Z" fill="url(#ptGl)"/>
+<path d="M62 118 L98 80 L116 79 L88 128 L62 128 Z" fill="#fff" fill-opacity=".14"/>
+<path d="M148 74 L232 70 Q242 70 243 82 L246 130 L148 130 Z" fill="url(#ptGl)"/>
+<path d="M153 78 L190 76 L176 128 L153 128 Z" fill="#fff" fill-opacity=".10"/>
+<rect x="140" y="74" width="8" height="56" fill="#1a3a5c"/>
+<path d="M148 138 H238 V214 H148 Z" fill="none" stroke="#4d7ba8" stroke-width="2" stroke-linejoin="round"/>
+<rect x="156" y="152" width="28" height="5" rx="2.5" fill="#a9c3dc"/>
+<rect x="148" y="214" width="106" height="4" fill="#19c3ee"/>
+<rect x="18" y="98" width="22" height="48" rx="7" fill="#18232e"/><rect x="22" y="103" width="6" height="38" rx="3" fill="#4d5d6d"/>
+<path d="M40 112 L56 118 M40 136 L56 130" stroke="#18232e" stroke-width="4" stroke-linecap="round"/>
+<path d="M45 150 L45 196 Q45 204 53 204 L96 204" fill="none" stroke="#19c3ee" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="60" y="148" width="54" height="64" rx="7" fill="#12202d"/>
+<path d="M66 160H108M66 171H108M66 182H108M66 193H108" stroke="#4d6378" stroke-width="3.5" stroke-linecap="round"/>
+<circle cx="87" cy="154" r="4.5" fill="#d7e3ee"/>
+<rect x="38" y="222" width="94" height="14" rx="6" fill="#0f1a24"/><rect x="48" y="226" width="26" height="6" rx="3" fill="#d7e3ee"/><circle cx="116" cy="229" r="4" fill="#19c3ee"/>
+<rect x="224" y="204" width="34" height="14" rx="3" fill="#0f1a24"/>
+<path d="M118 262 a38 38 0 0 1 76 0 Z M254 262 a38 38 0 0 1 76 0 Z" fill="#090f14"/>
+<g fill="url(#ptTire)" stroke="#090f14" stroke-width="3"><circle cx="156" cy="262" r="34"/><circle cx="292" cy="262" r="34"/><circle cx="705" cy="265" r="31"/><circle cx="777" cy="265" r="31"/><circle cx="849" cy="265" r="31"/></g>
+<g fill="url(#ptRim)" stroke="#7f8d9b" stroke-width="2"><circle cx="156" cy="262" r="20"/><circle cx="292" cy="262" r="20"/><circle cx="705" cy="265" r="18"/><circle cx="777" cy="265" r="18"/><circle cx="849" cy="265" r="18"/></g>
+<g fill="#1b3550"><circle cx="156" cy="262" r="8"/><circle cx="292" cy="262" r="8"/><circle cx="705" cy="265" r="7"/><circle cx="777" cy="265" r="7"/><circle cx="849" cy="265" r="7"/></g>
+<g fill="#19c3ee"><circle cx="156" cy="262" r="3.5"/><circle cx="292" cy="262" r="3.5"/><circle cx="705" cy="265" r="3"/><circle cx="777" cy="265" r="3"/><circle cx="849" cy="265" r="3"/></g>
+<text id="pickTruckTxt" x="580" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
 </svg></button>
       </div>
       <div id="pickNHWarn" style="display:none"><span id="pickNHWarnTxt"></span><button id="pickNHDetourBtn" type="button" style="display:none">🔀 Użyj objazdu</button></div>
@@ -10062,15 +10087,15 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     const q = query.toLowerCase();
     if(q.length < NAV_SUGGEST_MIN_CHARS) return [];
     const out = [];
-    const add = (name, lat, lon) => {
+    const add = (name, lat, lon, addr) => {
       if(!name || typeof lat !== "number" || typeof lon !== "number") return;
       if(!(name.toLowerCase().includes(q) || namesMatch(query, name))) return;
       if(out.some(o => o.poi.name.toLowerCase() === name.toLowerCase() && _dM(o.position.lat, o.position.lon, lat, lon) < 100)) return;
-      out.push({ local: true, poi: { name }, address: { freeformAddress: name }, position: { lat, lon },
+      out.push({ local: true, poi: { name }, address: { freeformAddress: name }, position: { lat, lon }, _addrTxt: addr || "",
         _d: bias ? _dM(bias.lat, bias.lon, lat, lon) : 0 });
     };
-    placeNames.forEach(p => add(p.name, p.lat, p.lon));
-    hgvCompaniesCache.forEach(f => { const c = f.geometry && f.geometry.coordinates; if(c) add(f.properties && f.properties.name, c[1], c[0]); });
+    placeNames.forEach(p => add(p.name, p.lat, p.lon, p.address));
+    hgvCompaniesCache.forEach(f => { const c = f.geometry && f.geometry.coordinates; if(c) add(f.properties && f.properties.name, c[1], c[0], f.properties && f.properties.address); });
     return out.sort((a, b) => a._d - b._d).slice(0, 3);
   }
 
@@ -10103,6 +10128,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
   }
   function localSubLabel(r){
     const a = r.address || {};
+    if(r._addrTxt) return r._addrTxt + " · baza kierowców";
     const parts = [a.municipality, a.postalCode].filter(Boolean).join(" ");
     return parts ? parts + " · baza kierowców" : "Z bazy kierowców";
   }
@@ -10194,8 +10220,17 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     // pusty obrys pola: ulubione + ostatnie cele
     function renderSaved(){
       const favs = favorites.slice(), hist = destHistory.slice(0, HIST_SHOWN * 2);
-      if(!favs.length && !hist.length){ clear(); return; }
+      const gpsRow = !!(opts.gpsRow && opts.gpsRow());      // pole startu przy działającym GPS: na górze „Moja obecna lokalizacja”
+      if(!favs.length && !hist.length && !gpsRow){ clear(); return; }
       box.innerHTML = "";
+      if(gpsRow){
+        const g = document.createElement("div");
+        g.className = "navSuggestion navSaved";
+        g.innerHTML = '<div class="savedMain"><div class="addr1">📍 Moja obecna lokalizacja</div><div class="addr2">Start z pozycji GPS</div></div>';
+        g.addEventListener("click", () => { clear(); if(opts.onGps) opts.onGps(); });
+        box.appendChild(g);
+      }
+      if(!favs.length && !hist.length){ box.classList.add("open", "saved"); return; }
       const tabs = document.createElement("div");
       tabs.className = "navSavedTabs";
       [["hist", "🕘 Historia (" + destHistory.length + ")"], ["fav", "⭐ Ulubione (" + favs.length + ")"]].forEach(([id, txt]) => {
@@ -10296,6 +10331,19 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
           ed.addEventListener("click", ev => { ev.stopPropagation(); smartEditOpen(r._sid, () => input.dispatchEvent(new Event("input"))); });
           item.appendChild(ed);
         }
+        if((r.local || r._fromDb) && !r.smart && isAdmin() && typeof dbEntryEdit === "function"){   // administrator: poprawia / usuwa wpis z bazy kierowców (js/44)
+          const ed2 = document.createElement("button");
+          ed2.type = "button"; ed2.className = "svBtn"; ed2.title = "Edytuj nazwę i adres"; ed2.textContent = "✎";
+          ed2.addEventListener("click", async ev => { ev.stopPropagation();
+            const ok = await dbEntryEdit(r);
+            if(ok){ item.querySelector(".addr1").textContent = r.poi.name;
+              item.querySelector(".addr2").textContent = (r._addrTxt ? r._addrTxt + " · " : "") + "baza kierowców"; } });
+          item.appendChild(ed2);
+          const del = document.createElement("button");
+          del.type = "button"; del.className = "svBtn"; del.title = "Usuń z bazy"; del.textContent = "🗑";
+          del.addEventListener("click", async ev => { ev.stopPropagation(); if(await dbEntryDelete(r)) item.remove(); });
+          item.appendChild(del);
+        }
         const star = document.createElement("button");
         star.type = "button"; star.className = "svBtn"; star.title = "Dodaj do ulubionych";
         star.textContent = findFav(pl) ? "⭐" : "☆";
@@ -10386,6 +10434,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       if(sm.length){ suggestionsFor = q; render(sm); }   // lokalne od razu, wyniki z sieci dołożą się pod spodem
       timer = setTimeout(() => fetchSuggestions(q), NAV_SUGGEST_DEBOUNCE_MS);
     });
+    if(opts.gpsRow) input.addEventListener("click", () => { if(!input.value.trim() && !box.classList.contains("open")) renderSaved(); });   // dotknięcie już aktywnego pola też otwiera listę
     input.addEventListener("focus", () => {
       if(opts.localSuggest && !(opts.hasSelection && opts.hasSelection())){
         const loc = opts.localSuggest(input.value.trim());
@@ -10536,18 +10585,18 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
         }
         const list = (nd.results || []).filter(r => r.poi && r.poi.name && r.position);
         // firmy z bazy kierowców i HGV w promieniu
-        const addLocal = (name, lat, lon) => {
+        const addLocal = (name, lat, lon, addr) => {
           if(!name || typeof lat !== "number" || typeof lon !== "number") return;
           const d = _dM(c.lat, c.lon, lat, lon);
           if(d > R) return;
           const same = list.find(r => r.poi && namesMatch(r.poi.name, name) && _dM(r.position.lat, r.position.lon, lat, lon) < 150);
           if(same){ same._hgv = true; return; }
-          list.push({ poi: { name }, address: { freeformAddress: name }, position: { lat, lon }, _hgv: true, _fromDb: true });
+          list.push({ poi: { name }, address: { freeformAddress: name }, position: { lat, lon }, _hgv: true, _fromDb: true, _addrTxt: addr || "" });
         };
-        placeNames.forEach(p => addLocal(p.name, p.lat, p.lon));
-        hgvCompaniesCache.forEach(f => { const q = f.geometry && f.geometry.coordinates; if(q) addLocal(f.properties && f.properties.name, q[1], q[0]); });
+        placeNames.forEach(p => addLocal(p.name, p.lat, p.lon, p.address));
+        hgvCompaniesCache.forEach(f => { const q = f.geometry && f.geometry.coordinates; if(q) addLocal(f.properties && f.properties.name, q[1], q[0], f.properties && f.properties.address); });
         list.forEach(r => { r._d = _dM(c.lat, c.lon, r.position.lat, r.position.lon); r._pop = popularity(r);
-          r._sub = distLabel(r._d) + " · " + (r._fromDb ? "baza kierowców" : ((r.address && r.address.freeformAddress) || "")); });
+          r._sub = distLabel(r._d) + " · " + (r._fromDb ? (r._addrTxt ? r._addrTxt + " · baza kierowców" : "baza kierowców") : ((r.address && r.address.freeformAddress) || "")); });
         // kolejność: 1) ten sam kod pocztowy, 2) ten sam sektor (np. CV3 4P…), 3) brak kodu (baza kierowców), 4) inne kody;
         // w obrębie grupy: bliżej wpisanego kodu, przy remisie popularniejsze
         const normPc = t => String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -10668,6 +10717,10 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     document.getElementById("navOriginSuggestions"),
     {
       onTyping: () => { navSelectedOrigin = null; },
+      gpsRow: () => !!(lastPos && !gpsLost),
+      onGps: () => { navSelectedOrigin = null; document.getElementById("navOrigin").value = ""; refreshOriginGpsChip();
+        showBanner("START Z GPS", "Trasa ruszy z Twojej aktualnej pozycji", false);
+        if(typeof runPendingRoute === "function") runPendingRoute(); },
       onSelect: (r) => {
         const label = navResultLabel(r);
         const pos = r.position;
@@ -10740,6 +10793,10 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
   // ＋ i ⇅ tylko, gdy ustawione są oba punkty (puste pole startu przy działającym GPS = start ustawiony)
   function refreshRouteEnds(){
     const el = document.getElementById("navOrigin");
+    const gpsOn = !!(lastPos && !gpsLost);
+    document.body.classList.toggle("origin-gps", gpsOn);
+    const ph = gpsOn ? "📍 Twoja obecna lokalizacja" : "Start";
+    if(el.placeholder !== ph) el.placeholder = ph;
     document.body.classList.toggle("route-ends", !!navSelectedDest && !!(navSelectedOrigin || (lastPos && !gpsLost && !(el.value || "").trim())));
   }
   addTick(refreshRouteEnds, 700);
@@ -16321,6 +16378,66 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
   $e("poiEditHide").addEventListener("click", () => saveEdit("hide"));
   $e("poiEditInput").addEventListener("keydown", e => { if(e.key === "Enter") saveEdit("save"); });
   $e("poiEditAddr").addEventListener("keydown", e => { if(e.key === "Enter") saveEdit("save"); });
+
+
+  /* ---------- lista podpowiedzi celu: wpisy „baza kierowców” — administrator poprawia nazwę/adres lub usuwa (js/24) ---------- */
+  function dbEntryFind(r){      // → { kind: "place", item } | { kind: "company", feat, id } | null
+    const lat = r.position.lat, lon = r.position.lon, nm = r.poi.name;
+    const item = placeNames.find(p => p.name === nm && _dM(p.lat, p.lon, lat, lon) < 5);
+    if(item) return { kind: "place", item };
+    const feat = (hgvCompaniesCache || []).find(f => { const c = f.geometry && f.geometry.coordinates; return c && f.properties && f.properties.name === nm && _dM(c[1], c[0], lat, lon) < 5; });
+    if(feat && feat.properties.osm_id != null) return { kind: "company", feat, id: Number(feat.properties.osm_id), osmName: feat.properties.osm_name || nm };
+    return null;
+  }
+  async function dbEntryEdit(r){
+    if(!isAdmin()) return false;
+    const f = dbEntryFind(r);
+    const nn = prompt("Nazwa:", r.poi.name); if(nn === null) return false;
+    const na = prompt("Adres (ulica, miasto, kod pocztowy):", r._addrTxt || ""); if(na === null) return false;
+    const newName = nn.trim().replace(/\s+/g, " "), newAddr = na.trim().replace(/\s+/g, " ");
+    if(newName.length < 2){ showBanner("NAZWA ZA KRÓTKA", "Min. 2 znaki", false); return false; }
+    let warn = "";
+    try{
+      if(f && f.kind === "company"){
+        const post = wa => supaAdminRequest("POST", "hgv_company_overrides?on_conflict=osm_id",
+          [Object.assign({ osm_id: f.id, name: newName, hidden: false, set_by: adminEmail(), updated_at: new Date().toISOString() }, wa ? { address: newAddr || null } : {})], "resolution=merge-duplicates,return=minimal");
+        try{ await post(true); }catch(e1){ try{ await post(false); warn = ADDR_WARN; }catch(e2){ warn = " (tylko na tym urządzeniu — baza: " + (e2.message || e2) + ")"; } }
+        companyOverrides.set(f.id, { name: newName, hidden: false, address: newAddr });
+        saveCompanyOverridesLocal(); reapplyCompanyOverrides();
+      }else if(f && f.kind === "place"){
+        if(f.item.id != null){
+          const patch = wa => supaAdminRequest("PATCH", "place_names?id=eq." + f.item.id, Object.assign({ name: newName }, wa ? { address: newAddr || null } : {}), "return=minimal");
+          try{ await patch(true); }catch(e1){ try{ await patch(false); warn = ADDR_WARN; }catch(e2){ warn = " (tylko na tym urządzeniu — baza: " + (e2.message || e2) + ")"; } }
+        } else warn = " (wpis tylko na tym urządzeniu)";
+        renamePlaceLocal(f.item.name, f.item.lat, f.item.lon, newName, newAddr);
+        f.item.name = newName; f.item.address = newAddr; renderPlaceNames();
+      } else warn = " (nie znaleziono wpisu w bazie — zmiana tylko w pamięci podpowiedzi)";
+      if(typeof smartSetAddress === "function") smartSetAddress({ name: newName, lat: r.position.lat, lon: r.position.lon, address: newAddr || newName });
+    }catch(err){ showBanner("NIE ZAPISANO", String(err.message || err), false); return false; }
+    r.poi.name = newName; r._addrTxt = newAddr;
+    showBanner("ZAPISANO", newName + warn, false);
+    return true;
+  }
+  async function dbEntryDelete(r){
+    if(!isAdmin()) return false;
+    if(!confirm("Usunąć „" + r.poi.name + "” z bazy kierowców?")) return false;
+    const f = dbEntryFind(r); let warn = "";
+    try{
+      if(f && f.kind === "company"){
+        try{ await supaAdminRequest("POST", "hgv_company_overrides?on_conflict=osm_id",
+          [{ osm_id: f.id, name: f.osmName, hidden: true, set_by: adminEmail(), updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); }
+        catch(e){ warn = " (tylko na tym urządzeniu — baza: " + (e.message || e) + ")"; }
+        companyOverrides.set(f.id, { name: f.osmName, hidden: true, address: "" });
+        saveCompanyOverridesLocal(); reapplyCompanyOverrides();
+      }else if(f && f.kind === "place"){
+        if(f.item.id != null){ try{ await supaAdminRequest("DELETE", "place_names?id=eq." + f.item.id); }catch(e){ warn = " (tylko na tym urządzeniu — baza: " + (e.message || e) + ")"; } }
+        renamePlaceLocal(f.item.name, f.item.lat, f.item.lon, null, null);
+        placeNames.splice(placeNames.indexOf(f.item), 1); renderPlaceNames();
+      } else { showBanner("NIE ZNALEZIONO", "Wpisu nie ma już w bazie", false); return true; }
+    }catch(err){ showBanner("NIE USUNIĘTO", String(err.message || err), false); return false; }
+    showBanner("USUNIĘTO", r.poi.name + warn, false);
+    return true;
+  }
 </script>
 <script>
 /* ===== js/45-road-tiles.js — Własny bufor danych dróg (kafelki) =====
