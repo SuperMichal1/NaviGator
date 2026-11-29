@@ -512,6 +512,9 @@
   .dest-pin{ transition: opacity .2s; }
   .dest-pin.locked{ opacity:.6; cursor:default; }
   .dest-pin.locked:active{ cursor:default; }
+  .dest-pin .flagSvg{ display:none !important; }
+  .dest-pin.finish .pinSvg{ display:none !important; }
+  .dest-pin.finish .flagSvg{ display:block !important; }
   .dest-pin svg{ display:block; overflow:visible; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
   #navDestWrap{ position:relative; }
   .navStopWrap{ position:relative; }
@@ -828,6 +831,17 @@
     border:none; border-left:1.5px solid var(--fieldBorder); background: color-mix(in srgb, var(--fieldAccent) 16%, transparent); color:var(--fieldAccent);
     font:700 11px/1.15 'Inter',sans-serif; cursor:pointer; }
   #navOriginGpsOn .si{ width:20px; height:20px; margin:0; }
+  #navOriginGpsOn .hg{ display:none; width:26px; height:26px; color:var(--fieldAccent); }
+  #navOriginGpsOn.waiting .sat, #navOriginGpsOn.waiting .gpsTxt{ display:none; }
+  #navOriginGpsOn.waiting .hg{ display:block; animation:hgFlip 1.6s ease-in-out infinite; }
+  @keyframes hgFlip{ 0%,35%{ transform:rotate(0); } 50%,85%{ transform:rotate(180deg); } 100%{ transform:rotate(180deg); } }
+  #pickAddWrap{ position:relative; }
+  #pickAddWrap #pickAddInput{ padding-right:112px; box-sizing:border-box; }
+  #pickAddMapBtn{ position:absolute; right:6px; top:6px; bottom:6px; display:flex; align-items:center; gap:5px; padding:0 11px; border:none; border-radius:10px;
+    background:color-mix(in srgb, var(--accent, #0b7a6d) 16%, transparent); color:var(--accent, #0b7a6d); font-size:13px; font-weight:700; cursor:pointer; }
+  #pickAddMapBtn svg{ width:16px; height:16px; }
+  #pickAddMapBtn.on{ background:var(--accent, #0b7a6d); color:#fff; }
+  body.pick-map-point #map{ cursor:crosshair; }
   #navOriginGpsOn:active{ background: color-mix(in srgb, var(--fieldAccent) 32%, transparent); }
   body.no-gps #navOriginGpsOn, body.gps-lost #navOriginGpsOn{ display:flex; }
   /* X do szybkiego czyszczenia pól (widoczny tylko gdy w polu jest tekst) */
@@ -2417,7 +2431,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
           <span class="navComboSep" aria-hidden="true"></span>
           <input type="text" id="navOriginPc" class="navStopInput" placeholder="Kod pocztowy" maxlength="8" enterkeyhint="go" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kod pocztowy punktu początkowego">
           <button id="navOriginPcClear" class="navClearBtn" type="button" aria-label="Wyczyść kod pocztowy startu">✕</button>
-          <button id="navOriginGpsOn" type="button" title="Włącz GPS i startuj z mojej pozycji"><svg class="si" aria-hidden="true"><use href="#si-sat"/></svg>Włącz GPS</button>
+          <button id="navOriginGpsOn" type="button" title="Włącz GPS i startuj z mojej pozycji"><svg class="si sat" aria-hidden="true"><use href="#si-sat"/></svg><span class="gpsTxt">Włącz GPS</span><svg class="hg" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h12v4.2c0 2.2-1.6 3.7-3.4 5 1.8 1.3 3.4 2.800 3.4 5V22H6v-5.800c0-2.200 1.600-3.700 3.400-5C7.600 9.900 6 8.400 6 6.200z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.500 5.500h7L12 9.500z M12 14l-3.500 4h7z" fill="currentColor"/></svg></button>
         </div>
         <div id="navOriginSuggestions" class="navSuggestions"></div>
       </div>
@@ -2498,6 +2512,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       <div id="pickStops"></div>
       <div id="pickAddWrap" class="navStopWrap" style="display:none">
         <input type="text" id="pickAddInput" class="navStopInput" placeholder="Dodaj przystanek…" autocomplete="off">
+        <button id="pickAddMapBtn" type="button" title="Wskaż miejsce na mapie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.200 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.600" fill="#fff"/></svg>Na mapie</button>
         <div id="pickAddSuggestions" class="navSuggestions"></div>
       </div>
       <div id="pickMid">
@@ -11107,6 +11122,29 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     document.getElementById("pickAddBtn").addEventListener("click", () => {
       addWrap.style.display = ""; addInput.focus();
     });
+    // przycisk „Na mapie” w polu przystanku: dotknięcie mapy dodaje przystanek w tym miejscu
+    const mapBtn = document.getElementById("pickAddMapBtn");
+    const endMapPick = () => { window.pickMapPicking = false; mapBtn.classList.remove("on"); document.body.classList.remove("pick-map-point"); };
+    mapBtn.addEventListener("click", () => {
+      if(window.pickMapPicking){ endMapPick(); return; }
+      if(pickWraps().length >= NAV_MAX_WAYPOINTS) return;
+      window.pickMapPicking = true; mapBtn.classList.add("on"); document.body.classList.add("pick-map-point");
+      addInput.blur(); document.getElementById("pickAddSuggestions").classList.remove("open", "saved");
+      showBanner("WSKAŻ MIEJSCE", "Dotknij punktu na mapie", false);
+      map.once("click", e => {
+        if(!window.pickMapPicking) return;
+        endMapPick();
+        if(navUiState !== "picker" || pickWraps().length >= NAV_MAX_WAYPOINTS) return;
+        const lat = e.lngLat.lat, lon = e.lngLat.lng;
+        addWaypointRow();
+        const w = pickWraps().pop();
+        w._navPoint = { lat, lon, label: "Punkt na mapie" };
+        w.querySelector("input").value = "Punkt na mapie";
+        addInput.value = ""; addWrap.style.display = "none";
+        renderPickStops(); schedulePickReplan();
+        try{ nominatimReverse(lat, lon).then(addr => { if(addr && w._navPoint){ w._navPoint.label = addr; w.querySelector("input").value = addr; renderPickStops(); } }).catch(() => {}); }catch(err){}
+      });
+    });
     // Jedziemy: zaakceptowana (zaznaczona na mapie) trasa → od razu nawigacja
     document.getElementById("pickGoBtn").addEventListener("click", () => {
       if(pickDirty){ clearTimeout(pickReplanTimer); replanCurrent(); return; }   // punkty się zmieniły → najpierw świeże trasy
@@ -11200,6 +11238,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     if(destMarkerEl){
       destMarkerEl.style.cursor = editable ? "" : "default";
       destMarkerEl.classList.toggle("locked", destPinPhase() && !editable);   // przygaszona = zablokowana
+      destMarkerEl.classList.toggle("finish", !!navSelectedDest && (navUiState === "picker" || navUiState === "nav"));   // trasa ma start i koniec → flaga mety zamiast pinezki
     }
     // dwuklik/dwuklik-dotyk przesuwa pinezkę, więc w tym czasie nie może przybliżać mapy
     // (przy oddaleniu pinezka jest zablokowana, więc dwuklik normalnie przybliża mapę)
@@ -11213,11 +11252,11 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     destMarkerEl = document.createElement("div");
     destMarkerEl.className = "dest-pin";
     destMarkerEl.innerHTML = `
-      <svg width="36" height="48" viewBox="0 0 36 48">
+      <svg class="pinSvg" width="36" height="48" viewBox="0 0 36 48">
         <path d="M18 48 C18 48 3 31 3 18 A15 15 0 0 1 33 18 C33 31 18 48 18 48 Z"
               fill="#e5484d" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
         <circle cx="18" cy="18" r="5.5" fill="#ffffff"/>
-      </svg>`;
+      </svg><svg class="flagSvg" width="36" height="48" viewBox="0 0 36 48"><rect x="9.5" y="6" width="22" height="15" fill="#fff"/><rect x="9.5" y="6" width="5.5" height="5" fill="#111"/><rect x="20.5" y="6" width="5.5" height="5" fill="#111"/><rect x="15.0" y="11" width="5.5" height="5" fill="#111"/><rect x="26.0" y="11" width="5.5" height="5" fill="#111"/><rect x="9.5" y="16" width="5.5" height="5" fill="#111"/><rect x="20.5" y="16" width="5.5" height="5" fill="#111"/><rect x="9.5" y="6" width="22" height="15" fill="none" stroke="#111" stroke-width="1.2"/><rect x="6.5" y="3" width="3" height="43" rx="1.5" fill="#fff" stroke="#111" stroke-width="1.2"/><circle cx="8" cy="3.5" r="2.4" fill="#fff" stroke="#111" stroke-width="1.2"/><ellipse cx="8" cy="46" rx="4" ry="1.8" fill="#111" opacity=".45"/></svg>`;
     // ostrze pinezki (dół elementu) wskazuje dokładny punkt celu
     destMarker = new maplibregl.Marker({
       element: destMarkerEl, anchor: "bottom", draggable: true,
@@ -14962,7 +15001,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
   function ensureViaTapHandler(){
     if(viaHandlerBound || !map) return;
     viaHandlerBound = true;
-    map.on("click", e => { if(Date.now() - viaHoldDone < 700) return; onViaMapClick(e); });   // po przytrzymaniu puszczenie palca nie liczy się jako dotknięcie
+    map.on("click", e => { if(window.pickMapPicking || Date.now() - viaHoldDone < 700) return; onViaMapClick(e); });   // po przytrzymaniu puszczenie palca nie liczy się jako dotknięcie
     map.on("touchstart", viaHoldStart); map.on("mousedown", viaHoldStart);
     map.on("touchmove", viaHoldMove); map.on("mousemove", viaHoldMove);
     ["touchend", "touchcancel", "mouseup", "dragstart", "zoomstart", "rotatestart", "pitchstart"].forEach(ev => map.on(ev, viaHoldCancel));
@@ -15410,7 +15449,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     const el = document.documentElement;
     const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
     if(req){
-      try{ const r = req.call(el, { navigationUI: "show" }); if(r && r.catch) r.catch(() => {}); }catch(e){ /* np. iOS Safari nie wspiera pełnego ekranu strony */ }
+      try{ const r = req.call(el, { navigationUI: "hide" }); if(r && r.catch) r.catch(() => {}); }catch(e){ /* np. iOS Safari nie wspiera pełnego ekranu strony */ }
     }
   }
 
@@ -15730,12 +15769,13 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     ["focus", "input"].forEach(ev => d.addEventListener(ev, gpsPrecheck));
   });
   // brak sygnału: komunikat i przejście do pola punktu początkowego (cel zostaje wybrany)
+  let gpsNoSignalSpokenAt = 0;
   function gpsNoSignal(){
     if(lastPos) setGpsLost(true);
     showNavStatus("");
     if(navUiState === "nav"){ showBanner("BRAK SYGNAŁU GPS", "", false); try{ startGps(); }catch(e){} return; }   // w trakcie jazdy tylko informacja
-    showNavError("Brak sygnału GPS — wpisz punkt początkowy");
-    showBanner("BRAK SYGNAŁU GPS", "Wpisz punkt początkowy albo włącz GPS", false);
+    showNavError("");
+    if(Date.now() - gpsNoSignalSpokenAt > 8000){ gpsNoSignalSpokenAt = Date.now(); try{ guideSay("Brak sygnału GPS"); }catch(e){} }   // tylko komunikat głosowy, bez tekstu na ekranie
     try{ startGps(); }catch(e){}
     if(!navSelectedDest || navSelectedOrigin || !["search", "confirm", "picker"].includes(navUiState)) return;
     hidePoiAsk();
@@ -15763,19 +15803,22 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
 
   // „Włącz GPS” w polu startu: po złapaniu pozycji start = GPS, a gdy cel jest wybrany — od razu trasa
   safeInit("włącz GPS", () => {
-    document.getElementById("navOriginGpsOn").addEventListener("click", () => {
-      retryGps();
-      if(!navigator.geolocation) return;
+    const gpsBtn = document.getElementById("navOriginGpsOn");
+    gpsBtn.addEventListener("click", () => {
+      if(gpsBtn.classList.contains("waiting")) return;
+      gpsBtn.classList.add("waiting");                        // klepsydra z animacją zamiast komunikatów
+      const stopWait = () => gpsBtn.classList.remove("waiting");
+      try{ startGps(); }catch(e){}
+      if(!navigator.geolocation){ stopWait(); return; }
       navigator.geolocation.getCurrentPosition(pos => {
+        stopWait();
         gpsOkAt = Date.now(); onPosition(pos); setGpsLost(false);
         navSelectedOrigin = null; pendingRouteMode = null;
         ["navOrigin", "navOriginPc"].forEach(id => { const el = document.getElementById(id); el.value = ""; el.blur(); });
         document.getElementById("navOriginSuggestions").classList.remove("open", "saved");
         updateAddWaypointVisibility();
         if(navSelectedDest && navUiState === "search") runAutoPlan();
-      }, err => {
-        showBanner("GPS WYŁĄCZONY", err && err.code === 1 ? "Zezwól na lokalizację w ustawieniach przeglądarki / telefonu" : "Włącz lokalizację w telefonie i spróbuj ponownie", false);
-      }, { enableHighAccuracy:true, timeout:10000, maximumAge:0 });
+      }, err => { stopWait(); }, { enableHighAccuracy:true, timeout:12000, maximumAge:0 });
     });
   });
 
@@ -21273,7 +21316,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
       add("icon", PWA_ICON_192, { type: "image/png" });
       const base = location.href.split("#")[0].split("?")[0];
       const mf = { name: "HGV NaviGator", short_name: "HGV NaviGator", description: "Nawigacja dla kierowców HGV w UK", start_url: base, scope: base.replace(/[^/]*$/, ""),
-        display: "standalone", orientation: "any", background_color: "#06241b", theme_color: "#000000",
+        display: "fullscreen", display_override: ["fullscreen", "standalone"], orientation: "any", background_color: "#06241b", theme_color: "#000000",
         icons: [ { src: PWA_ICON_192, sizes: "192x192", type: "image/png", purpose: "any" }, { src: PWA_ICON_512, sizes: "512x512", type: "image/png", purpose: "any" },
                  { src: PWA_ICON_MASK, sizes: "512x512", type: "image/png", purpose: "maskable" } ] };
       add("manifest", "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(mf)));
