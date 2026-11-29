@@ -809,6 +809,20 @@
   .navSaved .favMenu button:disabled{ opacity:.35; }
   .navSaved .favMenu button:active:not(:disabled){ background:rgba(0,0,0,.08); }
   .navSaved:has(.favMenu){ flex-wrap:wrap; }
+  /* pole punktu pośredniego: pełny segment panelu (ramka, tło, ✕ w środku), lista podpowiedzi jak przy starcie */
+  #navTopBar .navWaypointWrap{ position:static; display:flex; align-items:center; gap:0; min-height:48px; box-sizing:border-box; background:var(--fieldBg);
+    border:1.5px solid var(--fieldBorder); border-bottom:none; border-radius:0; padding-right:8px; }
+  #navTopBar .navWaypointWrap:focus-within{ border-color:var(--fieldAccent); }
+  #navTopBar .navWaypointWrap .navStopInput{ flex:1 1 auto; width:auto; height:46px; padding:0 8px 0 14px; background:transparent !important; border:none !important; border-radius:0 !important; outline:none; font-size:16px; color:#14181c; caret-color:#14181c; }
+  body.night #navTopBar .navWaypointWrap .navStopInput{ color:#f5e6d0; caret-color:#f5e6d0; }
+  #navTopBar .navWaypointRemove{ flex:0 0 32px; width:32px; height:32px; border-radius:50%; background:color-mix(in srgb, var(--fieldAccent) 16%, transparent); color:var(--fieldAccent); font-size:14px; }
+  body:not(.show-origin) #navTopBar #navWaypointsList .navWaypointWrap:first-child{ border-radius:14px 14px 0 0; }
+  #navTopBar .navWaypointWrap .navSuggestions{ left:0; right:0; top:100%; width:auto; box-sizing:border-box; margin-top:-1.5px; background:var(--fieldBg);
+    border:1.5px solid var(--fieldBorder); border-top:1px solid color-mix(in srgb, var(--fieldBorder) 45%, transparent); border-radius:0 0 14px 14px;
+    max-height: calc(var(--vvh, 100vh) - env(safe-area-inset-top, 0px) - 190px); }
+  body.show-origin #navTopBar #navWaypointsList{ margin-right:56px; }   /* ta sama szerokość co pola start i cel (kolumna przycisków ＋ / ⇅ po prawej) */
+  /* lista podpowiedzi startu / punktu pośredniego otwarta → panel celu chowa się, żeby jej nie zasłaniał */
+  body:has(#navOriginSuggestions.open) #navTopBar #navDestRow, body:has(.navWaypointWrap .navSuggestions.open) #navTopBar #navDestRow{ display:none; }
   /* „Włącz GPS” w polu startu — tylko gdy nie ma pozycji GPS */
   #navOriginGpsOn{ display:none; flex:0 0 62px; align-self:stretch; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2px 4px;
     border:none; border-left:1.5px solid var(--fieldBorder); background: color-mix(in srgb, var(--fieldAccent) 16%, transparent); color:var(--fieldAccent);
@@ -2510,24 +2524,29 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
 <rect x="50" y="232" width="196" height="17" rx="4" fill="#18232e"/>
 <rect x="170" y="238" width="46" height="26" rx="9" fill="#b4c0cc"/><rect x="170" y="247" width="46" height="3" fill="#8e9baa"/>
 <rect x="222" y="6" width="7" height="68" rx="3.5" fill="#b4c0cc"/><rect x="222" y="6" width="7" height="7" rx="3" fill="#6c7a89"/>
-<path d="M46 234 L40 134 Q40 118 49 108 L88 68 Q94 62 104 62 L196 60 Q214 60 217 76 L222 234 Z" fill="url(#ptCab)"/>
-<path d="M88 68 Q94 62 104 62 L196 60" fill="none" stroke="#5b8fbf" stroke-width="2.5" stroke-linecap="round"/>
-<rect x="100" y="49" width="14" height="8" rx="3" fill="#19c3ee"/><rect x="120" y="48" width="14" height="8" rx="3" fill="#19c3ee"/><rect x="140" y="48" width="14" height="8" rx="3" fill="#19c3ee"/>
-<path d="M56 118 L92 78 L132 76 L132 130 L60 130 Z" fill="url(#ptGl)"/>
-<path d="M62 118 L94 82 L110 81 L84 128 L62 128 Z" fill="#fff" fill-opacity=".14"/>
-<path d="M140 76 L198 73 Q207 73 208 83 L210 130 L140 130 Z" fill="url(#ptGl)"/>
-<path d="M145 80 L174 78 L162 128 L145 128 Z" fill="#fff" fill-opacity=".10"/>
-<rect x="132" y="76" width="8" height="54" fill="#1a3a5c"/>
-<path d="M140 138 H210 V214 H140 Z" fill="none" stroke="#4d7ba8" stroke-width="2" stroke-linejoin="round"/>
-<rect x="148" y="152" width="26" height="5" rx="2.5" fill="#a9c3dc"/>
-<rect x="140" y="214" width="82" height="4" fill="#19c3ee"/>
-<rect x="18" y="98" width="22" height="48" rx="7" fill="#18232e"/><rect x="22" y="103" width="6" height="38" rx="3" fill="#4d5d6d"/>
-<path d="M40 112 L56 118 M40 136 L56 130" stroke="#18232e" stroke-width="4" stroke-linecap="round"/>
-<path d="M45 150 L45 196 Q45 204 53 204 L96 204" fill="none" stroke="#19c3ee" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="60" y="148" width="54" height="64" rx="7" fill="#12202d"/>
-<path d="M66 160H108M66 171H108M66 182H108M66 193H108" stroke="#4d6378" stroke-width="3.5" stroke-linecap="round"/>
-<circle cx="87" cy="154" r="4.5" fill="#d7e3ee"/>
-<rect x="38" y="222" width="94" height="14" rx="6" fill="#0f1a24"/><rect x="48" y="226" width="26" height="6" rx="3" fill="#d7e3ee"/><circle cx="116" cy="229" r="4" fill="#19c3ee"/>
+<path d="M44 236 L38 140 Q37 122 47 110 L82 64 Q89 54 102 54 L198 52 Q217 52 220 72 L225 236 Z" fill="url(#ptCab)"/>
+<path d="M146 52 L206 41 Q216 40 219 52 Z" fill="#3f6f9e"/><path d="M146 52 L206 41" stroke="#8fb8de" stroke-width="2" stroke-linecap="round"/>
+<rect x="96" y="40" width="12" height="7" rx="3" fill="#19c3ee"/><rect x="113" y="39" width="12" height="7" rx="3" fill="#19c3ee"/><rect x="130" y="38" width="12" height="7" rx="3" fill="#19c3ee"/>
+<path d="M50 126 L84 70 L137 67 L137 130 L54 130 Z" fill="url(#ptGl)"/>
+<path d="M57 124 L88 75 L108 73 L80 128 L57 128 Z" fill="#fff" fill-opacity=".16"/>
+<path d="M146 67 L199 65 Q209 65 210 77 L212 130 L146 130 Z" fill="url(#ptGl)"/>
+<path d="M151 71 L180 70 L168 128 L151 128 Z" fill="#fff" fill-opacity=".11"/>
+<rect x="137" y="67" width="9" height="63" fill="#173654"/>
+<path d="M50 133 L224 133" stroke="#6fa3d4" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+<path d="M146 140 H214 V212 H146 Z" fill="#17375a" stroke="#5b8fbf" stroke-width="2" stroke-linejoin="round"/>
+<rect x="153" y="153" width="28" height="6" rx="3" fill="#b9d3ea"/>
+<rect x="188" y="146" width="20" height="3" rx="1.5" fill="#5b8fbf"/>
+<rect x="146" y="214" width="78" height="6" fill="#0f1a24"/><rect x="146" y="214" width="78" height="2.5" fill="#19c3ee"/>
+<rect x="150" y="222" width="70" height="12" rx="3" fill="#0f1a24"/><path d="M156 228H214" stroke="#4d6378" stroke-width="2" stroke-dasharray="6 4"/>
+<rect x="14" y="88" width="26" height="54" rx="8" fill="#18232e"/><rect x="18" y="93" width="7" height="44" rx="3.5" fill="#566a7d"/>
+<rect x="20" y="146" width="18" height="16" rx="5" fill="#18232e"/>
+<path d="M40 104 L54 112 M40 132 L56 126" stroke="#18232e" stroke-width="4.5" stroke-linecap="round"/>
+<rect x="39" y="148" width="30" height="30" rx="12" fill="#f1f8fc"/><rect x="43" y="157" width="22" height="8" rx="4" fill="#19c3ee"/>
+<rect x="71" y="146" width="48" height="66" rx="7" fill="#101c28"/>
+<path d="M76 158H114M76 169H114M76 180H114M76 191H114" stroke="#8da2b6" stroke-width="3.5" stroke-linecap="round"/>
+<circle cx="95" cy="152" r="4.5" fill="#d7e3ee"/><rect x="71" y="204" width="48" height="3" fill="#19c3ee"/>
+<path d="M44 182 L44 206 Q44 213 51 213 L68 213" fill="none" stroke="#19c3ee" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36" y="222" width="100" height="15" rx="6" fill="#0f1a24"/><rect x="46" y="226" width="22" height="6" rx="3" fill="#d7e3ee"/><circle cx="118" cy="229" r="4.5" fill="#f5c542"/><circle cx="104" cy="229" r="2.5" fill="#7d8b99"/>
 <path d="M96 262 a38 38 0 0 1 76 0 Z M226 262 a38 38 0 0 1 76 0 Z" fill="#090f14"/>
 <g fill="url(#ptTire)" stroke="#090f14" stroke-width="3"><circle cx="134" cy="262" r="34"/><circle cx="264" cy="262" r="34"/><circle cx="765" cy="265" r="31"/><circle cx="837" cy="265" r="31"/><circle cx="909" cy="265" r="31"/></g>
 <g fill="url(#ptRim)" stroke="#7f8d9b" stroke-width="2"><circle cx="134" cy="262" r="20"/><circle cx="264" cy="262" r="20"/><circle cx="765" cy="265" r="18"/><circle cx="837" cy="265" r="18"/><circle cx="909" cy="265" r="18"/></g>
@@ -10842,7 +10861,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     wrap.className = "navStopWrap navWaypointWrap";
     wrap._navPoint = null;
     wrap.innerHTML = `
-      <input type="text" class="navStopInput navWaypointInput" placeholder="Punkt pośredni…" autocomplete="off">
+      <input type="text" class="navStopInput navWaypointInput" placeholder="Punkt pośredni — miejsce lub kod" autocomplete="off">
       <div class="navSuggestions"></div>
       <div class="navWaypointRemove" title="Usuń ten punkt" role="button">✕</div>
     `;
