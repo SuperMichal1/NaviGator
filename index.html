@@ -1057,7 +1057,7 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   #pickMid{ display:flex; align-items:center; gap:4px; }
   #pickMid #pickChecks{ flex:1 1 auto; min-width:0; }
   #pickTruckBtn{ display:none; flex:0 0 auto; width:112px; padding:0; margin-right:18px; border:none; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-  #pickTruckBtn svg{ display:block; width:100%; height:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  #pickTruckBtn svg{ display:block; width:100%; height:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.30)); }
   #pickTruckBtn:active{ transform:scale(.95); }
   #navPanel[data-navstate="picker"] #pickTruckBtn{ display:block; }
   /* ---------- Animacja aligatora: ogon i łapy ruszają się tylko w trakcie jazdy (CSS, kilka elementów — lekkie) ---------- */
@@ -2475,38 +2475,29 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
         <label id="pickNHRow"><input type="checkbox" id="pickNH"><span>Remonty dróg (National Highways)</span></label>
       </div>
       <button id="pickTruckBtn" type="button" aria-label="Zmień parametry pojazdu"><svg viewBox="0 -45 780 357" aria-hidden="true">
-<defs>
-<linearGradient id="ptTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".85" stop-color="#e6ebf1"/><stop offset="1" stop-color="#cfd8e3"/></linearGradient>
-<linearGradient id="ptCb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef2f6"/><stop offset="1" stop-color="#d5dde6"/></linearGradient>
-<linearGradient id="ptWs" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset=".6" stop-color="#334155"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
-<linearGradient id="ptSw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
-<linearGradient id="ptGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
-<linearGradient id="ptSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8e0e8"/><stop offset="1" stop-color="#b8c4d0"/></linearGradient>
-<linearGradient id="ptCh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/></linearGradient>
-<radialGradient id="ptTire"><stop offset=".3" stop-color="#334155"/><stop offset=".7" stop-color="#0f172a"/></radialGradient>
-<radialGradient id="ptRim"><stop offset="0" stop-color="#f8fafc"/><stop offset=".55" stop-color="#cbd5e1"/><stop offset="1" stop-color="#475569"/></radialGradient>
-<filter id="ptGlow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="ptBlur" x="-10%" y="-100%" width="120%" height="300%"><feGaussianBlur stdDeviation="8"/></filter>
-</defs>
-<ellipse cx="390" cy="287" rx="370" ry="12" fill="#0f172a" fill-opacity=".35" filter="url(#ptBlur)"/>
-<rect id="ptTrailer" x="250" y="25" width="505" height="195" rx="9" fill="url(#ptTr)" stroke="#d0d7e2" stroke-width="1.500"/>
-<rect x="260" y="204" width="485" height="4" rx="2" fill="#00d2ff" filter="url(#ptGlow)"/>
-<polygon points="315,220 530,220 517,248 328,248" fill="url(#ptSk)"/><path d="M328 247H517" stroke="#00d2ff" stroke-width="2"/>
-<polygon points="235,240.600 350,234 350,278 235,278" fill="url(#ptCh)"/><path d="M235 276.500H350" stroke="#00d2ff" stroke-width="3"/>
-<polygon points="75.500,32 251,32 260,178.200 226.300,236.300 174.500,236.300 62,236.300 39.500,195.400 48.500,122.300" fill="url(#ptCb)"/>
-<g transform="translate(59,40) skewX(-18)"><rect width="55" height="7" rx="3.500" fill="#1e293b"/><rect x="4" y="2" width="45" height="3" fill="#00d2ff" filter="url(#ptGlow)"/></g>
-<polygon points="64.600,56 136,56 129.200,118 51,114.300" fill="url(#ptWs)"/>
-<polygon points="143,58 211.600,58 221,120 168,120 143,102.600" fill="url(#ptSw)"/>
-<polygon points="43,128 99,128 83.200,198 58.800,198" fill="#00d2ff" filter="url(#ptGlow)"/>
-<polygon points="45,130 97,130 82.400,196 59.600,196" fill="url(#ptGr)"/><rect x="45" y="130" width="52" height="3" fill="#00d2ff"/>
-<polygon points="101,194.500 135,190 129.900,208 106.100,208" fill="#0f172a"/><path d="M106 206.500H130" stroke="#00d2ff" stroke-width="3" filter="url(#ptGlow)"/>
-<ellipse cx="111" cy="198.500" rx="4" ry="2.500" fill="#fff"/><ellipse cx="123" cy="198.500" rx="4" ry="2.500" fill="#fff"/>
-<g transform="translate(207,151) skewX(-22) translate(-34,-29)" filter="url(#ptGlow)"><path d="M68 0V58H0" fill="none" stroke="#00d2ff" stroke-width="3"/></g>
-<rect x="133" y="70" width="12" height="34" rx="4" fill="#0f172a"/><rect x="133" y="72" width="2" height="30" fill="#00d2ff"/>
-<text id="pickTruckTxt" x="502" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
-<g stroke="#1e293b" stroke-width="4" fill="url(#ptTire)"><circle cx="189" cy="269" r="25"/><circle cx="375" cy="269" r="25"/><circle cx="573" cy="271" r="23"/><circle cx="637" cy="271" r="23"/><circle cx="701" cy="271" r="23"/></g>
-<g stroke="#94a3b8" stroke-width="2" fill="url(#ptRim)"><circle cx="189" cy="269" r="15"/><circle cx="375" cy="269" r="15"/><circle cx="573" cy="271" r="15"/><circle cx="637" cy="271" r="15"/><circle cx="701" cy="271" r="15"/></g>
-<g fill="#00d2ff" filter="url(#ptGlow)"><circle cx="189" cy="269" r="5"/><circle cx="375" cy="269" r="5"/><circle cx="573" cy="271" r="5"/><circle cx="637" cy="271" r="5"/><circle cx="701" cy="271" r="5"/></g>
+<defs><linearGradient id="ptWs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2a3a"/><stop offset="1" stop-color="#0c1722"/></linearGradient></defs>
+<rect id="ptTrailer" x="260" y="25" width="495" height="195" rx="10" fill="#f4f7fa" stroke="#c9d3dd" stroke-width="2"/>
+<rect x="276" y="206" width="463" height="4" rx="2" fill="#00c8f0"/>
+<rect x="250" y="222" width="500" height="12" rx="3" fill="#1c2733"/>
+<rect x="60" y="232" width="200" height="16" rx="4" fill="#1c2733"/>
+<path d="M200 66 L236 30 Q244 24 256 24 L258 24 L258 70 Z" fill="#dfe6ed"/>
+<path d="M50 238 L42 122 Q41 86 66 78 L196 64 Q232 62 248 70 L254 238 Z" fill="#f4f7fa" stroke="#c9d3dd" stroke-width="2" stroke-linejoin="round"/>
+<path d="M60 98 L132 92 L129 152 L53 152 Z" fill="url(#ptWs)"/>
+<path d="M142 91 L226 86 Q238 86 240 96 L242 152 L142 152 Z" fill="url(#ptWs)"/>
+<path d="M60 98 L132 92 L130 112 L58 118 Z" fill="#ffffff" fill-opacity=".10"/>
+<rect x="136" y="96" width="4" height="56" fill="#f4f7fa"/>
+<rect x="44" y="160" width="7" height="44" rx="3.5" fill="#00c8f0"/>
+<rect x="44" y="160" width="40" height="7" rx="3.5" fill="#00c8f0"/>
+<rect x="58" y="176" width="42" height="46" rx="5" fill="#1c2733"/>
+<path d="M63 186H95M63 196H95M63 206H95" stroke="#4b5b6b" stroke-width="3" stroke-linecap="round"/>
+<rect x="40" y="224" width="76" height="14" rx="5" fill="#2a3746"/>
+<path d="M146 158 H214 V216" fill="none" stroke="#c9d3dd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="200" y="176" width="16" height="4" rx="2" fill="#9aa8b6"/>
+<path d="M118 272 a26 26 0 0 1 52 0 Z M264 272 a26 26 0 0 1 52 0 Z" fill="#0c1722"/>
+<g fill="#1c2733"><circle cx="144" cy="271" r="25"/><circle cx="290" cy="271" r="25"/><circle cx="573" cy="271" r="23"/><circle cx="637" cy="271" r="23"/><circle cx="701" cy="271" r="23"/></g>
+<g fill="#e6ecf2"><circle cx="144" cy="271" r="13"/><circle cx="290" cy="271" r="13"/><circle cx="573" cy="271" r="12"/><circle cx="637" cy="271" r="12"/><circle cx="701" cy="271" r="12"/></g>
+<g fill="#00c8f0"><circle cx="144" cy="271" r="4"/><circle cx="290" cy="271" r="4"/><circle cx="573" cy="271" r="4"/><circle cx="637" cy="271" r="4"/><circle cx="701" cy="271" r="4"/></g>
+<text id="pickTruckTxt" x="507" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
 </svg></button>
       </div>
       <div id="pickNHWarn" style="display:none"><span id="pickNHWarnTxt"></span><button id="pickNHDetourBtn" type="button" style="display:none">🔀 Użyj objazdu</button></div>
@@ -18010,7 +18001,7 @@ body:not(.night) #navSettingsCard .setPane:is([data-pane="reports"],[data-pane="
     if(!map || !map.getStyle()) return;
     const show = !isRoutePlanningUi() && (!!window.cvPicking || (isAdmin()
       ? (navIsDriving() || prefShowCamsMap || map.getZoom() >= CAMS_MIN_ZOOM)
-      : (navIsDriving() && is3D)));      // zwykły kierowca: kamery i fotoradary tylko w widoku 3D podczas jazdy
+      : is3D));      // zwykły kierowca: kamery i fotoradary w widoku 3D (także bez wyznaczonej trasy — sam GPS w 3D)
     const hide = !show;
     (map.getStyle().layers || []).forEach(l => {
       if(!MBT_CAM_RE.test(l.id)) return;
