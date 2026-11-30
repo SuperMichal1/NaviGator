@@ -1839,6 +1839,11 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
 .psHrsRow{ grid-template-columns:64px minmax(0,1fr) 10px minmax(0,1fr) auto; }
 .psHrsGrid:not(.expanded) .psHrsRow:is([data-d="1"],[data-d="2"],[data-d="3"],[data-d="4"]){ display:none; }
 .psHrsRow b button.psHrsExp{ padding:0; background:transparent; border:none; color:inherit; font:inherit; font-weight:700; text-decoration:underline dotted; text-underline-offset:3px; }
+
+#psPublish{ display:none !important; }
+.psH{ align-items:center; }
+.psHdAct{ margin-left:auto; display:flex; gap:6px; }
+.psHdAct .psAddBtn{ height:28px; padding:0 10px; font-size:12px; border-style:solid; border-color:rgba(128,128,128,.4); opacity:.7; }
 /* ---------- ostrzeżenia pogodowe na trasie (js/55) ---------- */
   #wxChip{ position:absolute; left:10px; top:calc(max(10px, env(safe-area-inset-top)) + var(--guidance-h, 0px) + 8px); z-index:48; display:none; max-width:min(78vw, 380px);
     padding:7px 12px; border-radius:12px; background:#b45309; color:#fff; font:700 13px/1.3 'Inter',system-ui,sans-serif; box-shadow:0 4px 14px rgba(0,0,0,.4); border:1.5px solid rgba(255,255,255,.55); }
@@ -2257,6 +2262,7 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     </div>
     <div class="poiAddr" id="poiEditMsg"></div>
   </div>
+        <label class="psLbl" id="psfNameWrap">Nazwa firmy<input id="psfName" type="text" maxlength="80" autocomplete="off"></label>
         <label class="psLbl">Telefon<input id="psfPhone" type="tel" maxlength="40" autocomplete="off"></label>
         <label class="psLbl">Strona www<input id="psfUrl" type="text" maxlength="200" autocomplete="off" placeholder="np. firma.co.uk"></label>
         <div class="psLbl">Godziny otwarcia
@@ -2273,11 +2279,11 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
       </div>
     </div>
     <div class="psSect">
-      <div class="psH">Zdjęcia</div>
+      <div class="psH">Zdjęcia<span class="psHdAct"><button class="psAddBtn" data-add="ph" type="button">＋ Dodaj zdjęcie</button></span></div>
       <div id="psPhotos" class="psPhotos"></div>
     </div>
     <div class="psSect">
-      <div class="psH">Opinie <small id="psAvg"></small></div>
+      <div class="psH">Opinie <small id="psAvg"></small><span class="psHdAct"><button class="psAddBtn" data-add="rev" type="button">＋ Dodaj opinię</button></span></div>
       <div class="psForm" id="psReviewForm">
         <div class="psStars" id="psStars" role="radiogroup" aria-label="Ocena">
           <button type="button" data-n="1">★</button><button type="button" data-n="2">★</button><button type="button" data-n="3">★</button><button type="button" data-n="4">★</button><button type="button" data-n="5">★</button>
@@ -11824,6 +11830,7 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     document.getElementById("poiStreetInput").value = sp.street;
     document.getElementById("poiPostInput").value = sp.post;
     document.getElementById("poiAddStatus").textContent = "";
+    document.getElementById("poiAddSave").textContent = isAdmin() ? "Zapisz nazwę" : "Wyślij do administratora";
     document.getElementById("poiNameInput").focus();
   }
   function finishPlaceSave(name, verified, source, movedFrom){
@@ -11880,6 +11887,12 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
       status.textContent = "Nazwa nie może zawierać linków, adresów e-mail ani znaków < > { } |.";
       return;
     }
+    if(!isAdmin()){      // zwykły kierowca nie dodaje nazw sam — wysyła propozycję, o której decyduje administrator
+      const tg = placeAddTarget, addr = [document.getElementById("poiStreetInput").value.trim(), document.getElementById("poiPostInput").value.trim().toUpperCase()].filter(Boolean).join(", ");
+      save.disabled = true;
+      psProposeNewPlace(name, tg.lat, tg.lon, addr).then(ok => { save.disabled = false; if(ok) hidePlaceAdd(); });
+      return;
+    }
     const dup = findSameNameNear(name, placeAddTarget.lat, placeAddTarget.lon);
     if(dup && dup.dist > PLACE_SAME_SPOT_M){
       // ta sama firma jest już na mapie, ale w innym miejscu niż zaznaczony budynek → zapytaj, czy przenieść nazwę na ten budynek
@@ -11911,7 +11924,7 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
   document.getElementById("poiAddSave").addEventListener("click", submitPlaceName);
   document.getElementById("poiAddCancel").addEventListener("click", hidePlaceAdd);
   document.getElementById("poiNameInput").addEventListener("input", () => {
-    placeAddForce = false; const sv = document.getElementById("poiAddSave"); sv.textContent = "Zapisz nazwę"; sv.disabled = false;
+    placeAddForce = false; const sv = document.getElementById("poiAddSave"); sv.textContent = isAdmin() ? "Zapisz nazwę" : "Wyślij do administratora"; sv.disabled = false;
   });
   ["poiStreetInput","poiPostInput"].forEach(id => document.getElementById(id).addEventListener("keydown", e => { if(e.key === "Enter") submitPlaceName(); }));
   document.getElementById("poiNameInput").addEventListener("keydown", e => { if(e.key === "Enter") submitPlaceName(); });
@@ -18884,15 +18897,15 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     let html = base;
     if(info){
       const h = info.byDate ? psHoursHtml(info.byDate) : (info.hoursRaw ? `<div class="psRow"><span class="ic">🕒</span><div>${psEsc(info.hoursRaw)}</div></div>` : "");
-      html += h || `<div class="psRow psMuted"><span class="ic">🕒</span><div><button type="button" class="psEditMini" data-f="hours" aria-label="Dodaj godziny otwarcia">✎</button></div></div>`;
+      html += h || `<div class="psRow psMuted"><span class="ic">🕒</span><div>Brak informacji <button type="button" class="psEditMini" data-f="hours" aria-label="Dodaj godziny otwarcia">＋</button></div></div>`;
       html += info.phone ? `<div class="psRow"><span class="ic">📞</span><div><a href="tel:${psEsc(info.phone.replace(/[^+0-9]/g, ""))}">${psEsc(info.phone)}</a> <button type="button" class="psEditMini" data-f="phone" aria-label="Edytuj dane">✎</button></div></div>`
-                         : `<div class="psRow psMuted"><span class="ic">📞</span><div><button type="button" class="psEditMini" data-f="phone" aria-label="Dodaj numer telefonu">✎</button></div></div>`;
+                         : `<div class="psRow psMuted"><span class="ic">📞</span><div>Brak informacji <button type="button" class="psEditMini" data-f="phone" aria-label="Dodaj numer telefonu">＋</button></div></div>`;
       if(info.url){ const u = /^https?:\/\//i.test(info.url) ? info.url : "https://" + info.url; html += `<div class="psRow"><span class="ic">🌐</span><div><a href="${psEsc(u)}" target="_blank" rel="noopener">${psEsc(info.url.replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a></div></div>`; }
       if(info.note) html += `<div class="psRow"><span class="ic">📝</span><div>${psEsc(info.note)}</div></div>`;
       const srcs = [info.src.admin ? "dane administratora" : "", info.src.osm ? "© autorzy OpenStreetMap" : "", info.src.tomtom ? "TomTom" : ""].filter(Boolean).join(" · ");
       if(srcs) html += `<div class="psMuted" style="margin:6px 0 0 32px;font-size:11px">Źródło: ${srcs}</div>`;
     }
-    if(!info) html += `<div class="psRow psMuted"><span class="ic">🕒</span><div><button type="button" class="psEditMini" data-f="hours" aria-label="Dodaj godziny otwarcia">✎</button></div></div><div class="psRow psMuted"><span class="ic">📞</span><div><button type="button" class="psEditMini" data-f="phone" aria-label="Dodaj numer telefonu">✎</button></div></div>`;
+    if(!info) html += `<div class="psRow psMuted"><span class="ic">🕒</span><div>Brak informacji <button type="button" class="psEditMini" data-f="hours" aria-label="Dodaj godziny otwarcia">＋</button></div></div><div class="psRow psMuted"><span class="ic">📞</span><div>Brak informacji <button type="button" class="psEditMini" data-f="phone" aria-label="Dodaj numer telefonu">＋</button></div></div>`;
     box.innerHTML = html;
     const cb = $p("psInfoConfirmBtn"), fr = (info && info.from) || {};      // „Potwierdź” tylko dla admina, gdy są dane z OSM jeszcze niepotwierdzone
     if(cb) cb.style.display = (isAdmin() && info && !info.ov && (fr.phone === "osm" || fr.url === "osm" || fr.hours === "osm")) ? "" : "none";
@@ -18916,7 +18929,7 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     if(seq !== PS.seq) return;
     const box = $p("psReviews");
     $p("psAvg").textContent = items.length ? `★ ${(items.reduce((s, r) => s + r.rating, 0) / items.length).toFixed(1)} (${items.length})` : "";
-    if(!items.length){ box.innerHTML = `<div class="psAddRow"><button class="psAddBtn" data-add="rev" type="button">⭐ Dodaj opinię</button></div>`; PS.noRev = true; psNoUgc(); return; }
+    if(!items.length){ box.innerHTML = ""; PS.noRev = true; psNoUgc(); return; }
     PS.noRev = false; psNoUgc();
     const adm = isAdmin();
     PS.reviewList = items;
@@ -18931,7 +18944,7 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     if(seq !== PS.seq) return;
     const box = $p("psPhotos"), adm = isAdmin();
     PS.photoList = items;
-    if(!items.length){ box.innerHTML = `<div class="psAddRow"><button class="psAddBtn" data-add="ph" type="button">📷 Dodaj zdjęcie</button></div>`; PS.noPh = true; psNoUgc(); return; }
+    if(!items.length){ box.innerHTML = ""; PS.noPh = true; psNoUgc(); return; }
     PS.noPh = false; psNoUgc();
     box.innerHTML = items.map((p, i) => `<button class="psThumb" type="button" data-i="${i}"><img src="${psEsc(p.data)}" alt="Zdjęcie firmy">` +
       ((adm && !String(p.id).startsWith("L")) || psIsMine("photos", p.id) ? `<span class="del" data-del="${p.id}" data-adm="${adm && !psIsMine("photos", p.id) ? 1 : 0}">🗑</span>` : "") + `</button>`).join("");
@@ -19101,6 +19114,7 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     const adm = isAdmin();
     const i = PS.curInfo || {}, ov = i.ov || {}, f = i.from || {};
     const own = (k, ovv, val) => ovv || val || "";      // dane z TomTom są tylko podpowiedzią w polach — do bazy trafią dopiero po „Zapisz”
+    $p("psfName").value = poiAskTarget.name || ""; $p("psfNameWrap").style.display = adm ? "none" : "";
     $p("psfPhone").value = own("phone", ov.phone, i.phone);
     $p("psfUrl").value = own("url", ov.url, i.url);
     psHrsLoad(ov.hours || (f.hours === "tt" && i.byDate ? psByDateToOsm(i.byDate) : (i.hoursRaw || "")));
@@ -19147,7 +19161,12 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     const t = poiAskTarget; if(!t) return;
     const v = id => $p(id).value.trim();
     const vals = { phone: v("psfPhone").slice(0, 40), url: v("psfUrl").slice(0, 200), hours: v("psfHours").slice(0, 300), note: v("psfNote").slice(0, 500) };
-    if(!vals.phone && !vals.url && !vals.hours && !vals.note){ $p("psfMsg").textContent = "Wpisz przynajmniej jedną informację."; return; }
+    const nn = v("psfName").replace(/\s+/g, " ").slice(0, 80);
+    if(nn && nn !== t.name){
+      if(nn.length < 2 || /https?:|www\.|@|[<>{}|]/i.test(nn) || !/[\p{L}\p{N}]/u.test(nn)){ $p("psfMsg").textContent = "Nazwa nie może zawierać linków ani znaków < > { } |."; return; }
+      vals.new_name = nn; vals.kind = "rename";
+    }
+    if(!vals.phone && !vals.url && !vals.hours && !vals.note && !vals.new_name){ $p("psfMsg").textContent = "Wpisz przynajmniej jedną informację."; return; }
     if(!psSuggRateOk()){ showBanner("LIMIT POPRAWEK", "Dziś wysłano już 10 poprawek — spróbuj jutro", false); return; }
     const btn = $p("psfSave"); btn.disabled = true;
     const row = Object.assign({ name: t.name, lat: t.lat, lon: t.lon, status: "pending", device: getDeviceId() }, vals);
@@ -19159,6 +19178,14 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
       showBanner("ZAPISANO LOKALNIE", "Brak połączenia z bazą — poprawka została tylko na tym urządzeniu.", false);
     }
     btn.disabled = false; psInfoFormClose();
+  }
+  // nowa nazwa budynku od zwykłego kierowcy: tylko propozycja do administratora (bez dodawania na mapę)
+  async function psProposeNewPlace(name, lat, lon, address){
+    if(!psSuggRateOk()){ showBanner("LIMIT ZGŁOSZEŃ", "Dziś wysłano już 10 zgłoszeń — spróbuj jutro", false); return false; }
+    const row = { name, lat, lon, new_name: name, kind: "new_place", status: "pending", device: getDeviceId() };
+    if(address) row.address = address;
+    try{ await psRest("POST", "poi_suggestions", [row], "return=minimal"); showBanner("WYSŁANO", "Dziękujemy! Administrator sprawdzi zgłoszenie.", false); return true; }
+    catch(e){ showBanner("NIE WYSŁANO", "Brak połączenia z bazą albo brak aktualizacji bazy — spróbuj później", false); return false; }
   }
   async function psInfoConfirm(){          // administrator potwierdza dane z OSM jako sprawdzone (stają się naszymi danymi)
     const t = poiAskTarget, i = PS.curInfo; if(!t || !i || !isAdmin()) return;
@@ -19357,11 +19384,11 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     $p("psAskCancel2").addEventListener("click", () => { psSheet().classList.remove("asking"); $p("psAsking").classList.remove("photo"); });
     $p("psScroll").addEventListener("click", e => {
       const b = e.target.closest && e.target.closest(".psAddBtn"); if(!b) return;
-      const row = b.closest(".psAddRow"), phBtn = `<button class="psAddBtn" data-add="ph" type="button">📷 Dodaj zdjęcie</button>`;
+      const row = b.closest(".psAddRow, .psHdAct"), phBtn = `<button class="psAddBtn" data-add="ph" type="button">＋ Dodaj zdjęcie</button>`;
       if(b.dataset.act){ const a = b.dataset.act; if(row) row.innerHTML = phBtn; if(a === "cam") psPickFile(true); else if(a === "gal") psPickFile(false); return; }
       if(accNeedLogin("dodać komentarz lub zdjęcie", poiAskTarget ? { type: "poi", step: "publish", name: poiAskTarget.name, lat: poiAskTarget.lat, lon: poiAskTarget.lon, placeId: poiAskTarget.placeId, ref: poiAskTarget.ref } : null)) return;
       if(b.dataset.add === "rev") $p("psAskReview").click();
-      else if(row) row.innerHTML = `<button class="psAddBtn" data-act="cam" type="button">📷 Zrób zdjęcie</button><button class="psAddBtn" data-act="gal" type="button">🖼 Z galerii</button><button class="psAddBtn" data-act="x" type="button">Anuluj</button>`;
+      else if(row) row.innerHTML = `<button class="psAddBtn" data-act="cam" type="button">📷 Zrób zdjęcie</button><button class="psAddBtn" data-act="gal" type="button">🖼 Z galerii</button>`;
       else $p("psAsking").classList.add("photo"), psSheet().classList.add("asking");
     });
     $p("psShare").addEventListener("click", async () => {
@@ -19634,7 +19661,7 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
       </div></div>`;
   }
   function sugItemHtml(r){
-    const rows = [["Tel.:", r.phone], ["WWW:", r.url], ["Godziny:", r.hours], ["Notatka:", r.note]].filter(x => x[1]).map(x => `<div class="rpNote">${x[0]} ${hgvEsc(x[1])}</div>`).join("");
+    const rows = [[r.kind === "new_place" ? "Nowa nazwa budynku:" : "Nowa nazwa:", r.new_name], ["Adres:", r.address], ["Tel.:", r.phone], ["WWW:", r.url], ["Godziny:", r.hours], ["Notatka:", r.note]].filter(x => x[1]).map(x => `<div class="rpNote">${x[0]} ${hgvEsc(x[1])}</div>`).join("");
     return `<div class="rpItem" data-id="${hgvEsc(r.id)}">
       <div class="rpHead"><span class="rpKind">${hgvEsc(r.name)}</span></div>
       <div class="psMuted">${Number(r.lat).toFixed(5)}, ${Number(r.lon).toFixed(5)} · ${hgvEsc(hgvDate(r.created_at))} · kierowca</div>
@@ -19674,7 +19701,9 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     }
     HGVC.pending = pend;
     let sug = [];
-    try{ sug = await hgvAdminGet("poi_suggestions?select=id,name,lat,lon,phone,url,hours,note,created_at&status=eq.pending&order=created_at.desc&limit=100"); }catch(e){}
+    try{ sug = await hgvAdminGet("poi_suggestions?select=id,name,lat,lon,phone,url,hours,note,new_name,kind,address,created_at&status=eq.pending&order=created_at.desc&limit=100"); }catch(e){
+      try{ sug = await hgvAdminGet("poi_suggestions?select=id,name,lat,lon,phone,url,hours,note,created_at&status=eq.pending&order=created_at.desc&limit=100"); }catch(e2){}
+    }
     HGVC.sugg = sug;
     hgvEl("rpSug").innerHTML = sug.length ? sug.map(sugItemHtml).join("") : `<div class="psMuted">Brak propozycji poprawek.</div>`;
     hgvEl("rpSugCount").textContent = sug.length ? "(" + sug.length + ")" : "";
@@ -19760,10 +19789,27 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
       try{
         if(act === "sok"){
           const t = { name: sg.name, lat: sg.lat, lon: sg.lon };
+          if(sg.kind === "new_place"){                        // nowa nazwa budynku: trafia na mapę dopiero po zatwierdzeniu
+            const body = { name: sg.new_name || sg.name, lat: sg.lat, lon: sg.lon, verified: true };
+            if(sg.address) body.address = sg.address;
+            try{ await supaAdminRequest("POST", "place_names", body, "return=minimal"); }
+            catch(e1){
+              try{ delete body.address; await supaAdminRequest("POST", "place_names", body, "return=minimal"); }
+              catch(e2){ await supaRpc("add_place_name", { p_name: body.name, p_lat: sg.lat, p_lon: sg.lon, p_device: getDeviceId(), p_verified: true, p_verified_by: "admin" }); }
+            }
+            try{ loadPlaceNames(); }catch(e){}
+          } else if(sg.kind === "rename" && sg.new_name){      // zmiana nazwy istniejącego miejsca
+            const pn = (typeof placeNames !== "undefined" ? placeNames : []).find(q => q.id != null && q.name === sg.name && _dM(q.lat, q.lon, sg.lat, sg.lon) < 60);
+            if(pn){ await supaAdminRequest("PATCH", "place_names?id=eq." + pn.id, { name: sg.new_name }, "return=minimal"); pn.name = sg.new_name; try{ renderPlaceNames(); }catch(e){} }
+            else { const o0 = await psOverrideGet(t); const w = await psOverrideWrite(t, { phone: (o0 && o0.phone) || "", url: (o0 && o0.url) || "", hours: (o0 && o0.hours) || "", note: (o0 && o0.note) || "", newName: sg.new_name }, o0);
+              if(w !== "remote"){ showBanner("NIE ZAPISANO W BAZIE", "Zmiana nazwy zostałaby tylko na tym urządzeniu", false); return; } }
+          }
+          if(sg.kind !== "new_place" && (sg.phone || sg.url || sg.hours || sg.note || sg.kind !== "rename")){
           const old = await psOverrideGet(t);                 // dotychczasowe nasze dane łączymy z propozycją (puste pola nie kasują starych)
           const vals = { phone: sg.phone || (old && old.phone) || "", url: sg.url || (old && old.url) || "", hours: sg.hours || (old && old.hours) || "", note: sg.note || (old && old.note) || "" };
           const how = await psOverrideWrite(t, vals, old);
           if(how !== "remote"){ showBanner("NIE ZAPISANO W BAZIE", "Poprawka zostałaby tylko na tym urządzeniu — sprawdź połączenie i sql/poi_sheet.sql", false); return; }
+          }
         }
         await supaAdminRequest("PATCH", `poi_suggestions?id=eq.${encodeURIComponent(id)}`, { status: act === "sok" ? "approved" : "rejected", reviewed_at: new Date().toISOString(), reviewed_by: (typeof adminEmail === "function" && adminEmail()) || null }, "return=minimal");
         if(act === "sok") showBanner("ZATWIERDZONE", "Dane firmy zapisane — widzą je wszyscy kierowcy", false);
