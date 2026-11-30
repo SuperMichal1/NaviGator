@@ -1100,7 +1100,7 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   /* przycisk „ciężarówka z naczepą” z wysokością pojazdu (js/25) */
   #pickMid{ display:flex; align-items:center; gap:4px; }
   #pickMid #pickChecks{ flex:1 1 auto; min-width:0; }
-  #pickTruckBtn{ display:none; flex:0 0 auto; width:140px; padding:0; margin-right:18px; border:none; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  #pickTruckBtn{ display:none; flex:0 0 auto; width:150px; padding:0; margin-right:18px; border:none; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   #pickTruckBtn svg{ display:block; width:100%; height:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.30)); }
   #pickTruckBtn:active{ transform:scale(.95); }
   #navPanel[data-navstate="picker"] #pickTruckBtn{ display:block; }
@@ -2577,7 +2577,7 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
         <label id="pickMbRow"><input type="checkbox" id="pickMbTraffic"><svg class="pickChkIco" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="1.8" width="10" height="20.4" rx="4" fill="#2b333b" stroke="#dfe5ea" stroke-width="1"/><circle cx="12" cy="6.8" r="2.3" fill="#e5392f"/><circle cx="12" cy="12" r="2.3" fill="#ffb020"/><circle cx="12" cy="17.2" r="2.3" fill="#2fbf71"/></svg><span>Korki na trasie</span></label>
         <label id="pickNHRow"><input type="checkbox" id="pickNH"><span>Remonty dróg (National Highways)</span></label>
       </div>
-      <button id="pickTruckBtn" type="button" aria-label="Zmień parametry pojazdu"><svg viewBox="0 -45 1000 357" aria-hidden="true">
+      <button id="pickTruckBtn" type="button" aria-label="Zmień parametry pojazdu"><svg viewBox="0 -45 1150 357" aria-hidden="true">
 <defs>
 <linearGradient id="ptCab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d5a86"/><stop offset=".55" stop-color="#1c3f64"/><stop offset="1" stop-color="#12283f"/></linearGradient>
 <linearGradient id="ptTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6ecf2"/></linearGradient>
@@ -2585,13 +2585,13 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
 <radialGradient id="ptTire"><stop offset=".6" stop-color="#2a3541"/><stop offset="1" stop-color="#0c1218"/></radialGradient>
 <radialGradient id="ptRim"><stop offset="0" stop-color="#f7fafc"/><stop offset=".7" stop-color="#c5d0da"/><stop offset="1" stop-color="#7f8d9b"/></radialGradient>
 </defs>
-<rect id="ptTrailer" x="236" y="25" width="729" height="195" rx="9" fill="url(#ptTr)" stroke="#c6d1dc" stroke-width="2"/>
-<rect x="236" y="196" width="729" height="24" fill="#1b3550"/><rect x="236" y="192" width="729" height="4" fill="#19c3ee"/>
-<rect x="236" y="220" width="729" height="13" rx="3" fill="#18232e"/>
-<rect x="330" y="233" width="330" height="16" rx="5" fill="#d3dce5"/>
+<rect id="ptTrailer" x="236" y="25" width="877" height="195" rx="9" fill="url(#ptTr)" stroke="#c6d1dc" stroke-width="2"/>
+<rect x="236" y="196" width="877" height="24" fill="#1b3550"/><rect x="236" y="192" width="877" height="4" fill="#19c3ee"/>
+<rect x="236" y="220" width="877" height="13" rx="3" fill="#18232e"/>
+<rect x="330" y="233" width="480" height="16" rx="5" fill="#d3dce5"/>
 <rect x="282" y="233" width="20" height="30" rx="3" fill="#8e9baa"/><rect x="274" y="262" width="36" height="6" rx="2" fill="#6c7a89"/>
-<rect x="960" y="150" width="9" height="30" rx="3" fill="#e0342b"/><rect x="960" y="183" width="9" height="12" rx="3" fill="#f5a623"/>
-<rect x="944" y="236" width="24" height="9" rx="2" fill="#18232e"/>
+<rect x="1108" y="150" width="9" height="30" rx="3" fill="#e0342b"/><rect x="1108" y="183" width="9" height="12" rx="3" fill="#f5a623"/>
+<rect x="1092" y="236" width="24" height="9" rx="2" fill="#18232e"/>
 <rect x="50" y="232" width="196" height="17" rx="4" fill="#18232e"/>
 <rect x="170" y="238" width="46" height="26" rx="9" fill="#b4c0cc"/><rect x="170" y="247" width="46" height="3" fill="#8e9baa"/>
 <rect x="222" y="6" width="7" height="68" rx="3.5" fill="#b4c0cc"/><rect x="222" y="6" width="7" height="7" rx="3" fill="#6c7a89"/>
@@ -2619,11 +2619,11 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
 <path d="M44 182 L44 206 Q44 213 51 213 L68 213" fill="none" stroke="#19c3ee" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="36" y="222" width="100" height="15" rx="6" fill="#0f1a24"/><rect x="46" y="226" width="22" height="6" rx="3" fill="#d7e3ee"/><circle cx="118" cy="229" r="4.5" fill="#f5c542"/><circle cx="104" cy="229" r="2.5" fill="#7d8b99"/>
 <path d="M96 262 a38 38 0 0 1 76 0 Z M226 262 a38 38 0 0 1 76 0 Z" fill="#090f14"/>
-<g fill="url(#ptTire)" stroke="#090f14" stroke-width="3"><circle cx="134" cy="262" r="34"/><circle cx="264" cy="262" r="34"/><circle cx="765" cy="265" r="31"/><circle cx="837" cy="265" r="31"/><circle cx="909" cy="265" r="31"/></g>
-<g fill="url(#ptRim)" stroke="#7f8d9b" stroke-width="2"><circle cx="134" cy="262" r="20"/><circle cx="264" cy="262" r="20"/><circle cx="765" cy="265" r="18"/><circle cx="837" cy="265" r="18"/><circle cx="909" cy="265" r="18"/></g>
-<g fill="#1b3550"><circle cx="134" cy="262" r="8"/><circle cx="264" cy="262" r="8"/><circle cx="765" cy="265" r="7"/><circle cx="837" cy="265" r="7"/><circle cx="909" cy="265" r="7"/></g>
-<g fill="#19c3ee"><circle cx="134" cy="262" r="3.5"/><circle cx="264" cy="262" r="3.5"/><circle cx="765" cy="265" r="3"/><circle cx="837" cy="265" r="3"/><circle cx="909" cy="265" r="3"/></g>
-<text id="pickTruckTxt" x="600" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
+<g fill="url(#ptTire)" stroke="#090f14" stroke-width="3"><circle cx="134" cy="262" r="34"/><circle cx="264" cy="262" r="34"/><circle cx="913" cy="265" r="31"/><circle cx="985" cy="265" r="31"/><circle cx="1057" cy="265" r="31"/></g>
+<g fill="url(#ptRim)" stroke="#7f8d9b" stroke-width="2"><circle cx="134" cy="262" r="20"/><circle cx="264" cy="262" r="20"/><circle cx="913" cy="265" r="18"/><circle cx="985" cy="265" r="18"/><circle cx="1057" cy="265" r="18"/></g>
+<g fill="#1b3550"><circle cx="134" cy="262" r="8"/><circle cx="264" cy="262" r="8"/><circle cx="913" cy="265" r="7"/><circle cx="985" cy="265" r="7"/><circle cx="1057" cy="265" r="7"/></g>
+<g fill="#19c3ee"><circle cx="134" cy="262" r="3.5"/><circle cx="264" cy="262" r="3.5"/><circle cx="913" cy="265" r="3"/><circle cx="985" cy="265" r="3"/><circle cx="1057" cy="265" r="3"/></g>
+<text id="pickTruckTxt" x="674" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
 </svg></button>
       </div>
       <div id="pickNHWarn" style="display:none"><span id="pickNHWarnTxt"></span><button id="pickNHDetourBtn" type="button" style="display:none">🔀 Użyj objazdu</button></div>
@@ -2840,6 +2840,10 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
         <details class="rpSec rpSub">
           <summary>Zatwierdzone zmiany fotoradarów <span class="rpCnt" id="rpCamOutCount"></span></summary>
           <div id="rpCamOut"></div>
+        </details>
+        <details class="rpSec rpSub">
+          <summary>Poprawki danych firm <span class="rpCnt" id="rpSugOutCount"></span></summary>
+          <div id="rpSugOut"></div>
         </details>
         <details class="rpSec rpSub">
           <summary>Usunięte z listy „Po drodze” <span class="rpCnt" id="rpAlOutCount"></span></summary>
@@ -11113,7 +11117,7 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     if(sum){
       if(S){      // czas · dystans · godzina przyjazdu (teraz + czas jazdy, bez postojów i przerw kierowcy)
         const eta = new Date(Date.now() + S.timeS * 1000).toLocaleTimeString("pl-PL", { hour:"2-digit", minute:"2-digit" });
-        sum.textContent = `${secondsToTimeLabel(S.timeS)} · ${metersToDistanceLabel(S.distanceM)} · Przyjazd ${eta}`;
+        sum.textContent = `${secondsToTimeLabel(S.timeS)} · ${metersToDistanceLabel(S.distanceM)} · ${eta}`;
       } else sum.textContent = "";
     }
     if(fit){
@@ -14036,11 +14040,16 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     // w oknie wyboru trasy ✕ leży na wysokości podsumowania (czas · dystans), po prawej
     const ps = document.getElementById("pickSummary");
     if(ps && panel.dataset.navstate === "picker" && ps.offsetHeight){
-      panel.style.setProperty("--pick-x-top", Math.max(0, ps.offsetTop + (ps.offsetHeight - 30) / 2) + "px");
+      const pr = panel.getBoundingClientRect(), sr = ps.getBoundingClientRect();
+      panel.style.setProperty("--pick-x-top", Math.max(0, sr.top - pr.top + (sr.height - 30) / 2) + "px");
     }
     const panelH = panel.offsetHeight; // transform nie zmienia offsetHeight, więc to zawsze "pełna" wysokość
     const peekH = (handle ? handle.offsetHeight : 0) + (header ? header.offsetHeight : 0);
     panel.style.setProperty("--nav-collapsed-shift", Math.max(panelH - peekH, 40) + "px");
+  }
+  if(typeof ResizeObserver !== "undefined"){      // dodanie/usunięcie punktów trasy zmienia układ — ✕ ma zostać na wysokości czasów
+    const roPick = new ResizeObserver(() => updateNavPanelPeek());
+    ["navPanel", "pickStops", "pickSummary"].forEach(id => { const e = document.getElementById(id); if(e) roPick.observe(e); });
   }
   function getNavCollapsedShiftPx(){
     const v = parseFloat(getComputedStyle(document.getElementById("navPanel")).getPropertyValue("--nav-collapsed-shift"));
@@ -19660,14 +19669,14 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
                   : `<button type="button" data-act="del">Usuń</button>`}
       </div></div>`;
   }
-  function sugItemHtml(r){
+  function sugItemHtml(r, out){
     const rows = [[r.kind === "new_place" ? "Nowa nazwa budynku:" : "Nowa nazwa:", r.new_name], ["Adres:", r.address], ["Tel.:", r.phone], ["WWW:", r.url], ["Godziny:", r.hours], ["Notatka:", r.note]].filter(x => x[1]).map(x => `<div class="rpNote">${x[0]} ${hgvEsc(x[1])}</div>`).join("");
     return `<div class="rpItem" data-id="${hgvEsc(r.id)}">
-      <div class="rpHead"><span class="rpKind">${hgvEsc(r.name)}</span></div>
-      <div class="psMuted">${Number(r.lat).toFixed(5)}, ${Number(r.lon).toFixed(5)} · ${hgvEsc(hgvDate(r.created_at))} · kierowca</div>
+      <div class="rpHead"><span class="rpKind">${hgvEsc(r.name)}</span>${out ? `<b class="rpVal">${r.status === "approved" ? "✔ Zatwierdzone" : "✖ Odrzucone"}</b>` : ""}</div>
+      <div class="psMuted">${Number(r.lat).toFixed(5)}, ${Number(r.lon).toFixed(5)} · ${hgvEsc(hgvDate(out && r.reviewed_at ? r.reviewed_at : r.created_at))} · kierowca</div>
       ${rows}
       <div class="rpAct"><button type="button" data-act="show" data-lat="${r.lat}" data-lon="${r.lon}">Pokaż na mapie</button>
-        <button type="button" data-act="sok" class="psPrimary">✔ Zatwierdź</button><button type="button" data-act="sno">✖ Odrzuć</button></div></div>`;
+        ${out ? "" : `<button type="button" data-act="sok" class="psPrimary">✔ Zatwierdź</button><button type="button" data-act="sno">✖ Odrzuć</button>`}</div></div>`;
   }
   function alFlagItemHtml(r, out){      // punkt „Po drodze” zgłoszony jako nieodpowiedni dla HGV (js/50, sql/along_flags.sql)
     return `<div class="rpItem" data-id="${hgvEsc(r.id)}">
@@ -19707,6 +19716,11 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     HGVC.sugg = sug;
     hgvEl("rpSug").innerHTML = sug.length ? sug.map(sugItemHtml).join("") : `<div class="psMuted">Brak propozycji poprawek.</div>`;
     hgvEl("rpSugCount").textContent = sug.length ? "(" + sug.length + ")" : "";
+    let sugOut = [];
+    try{ sugOut = await hgvAdminGet("poi_suggestions?select=id,name,lat,lon,phone,url,hours,note,new_name,kind,address,status,created_at,reviewed_at&status=in.(approved,rejected)&order=reviewed_at.desc.nullslast&limit=100"); }catch(e){
+      try{ sugOut = await hgvAdminGet("poi_suggestions?select=id,name,lat,lon,phone,url,hours,note,status,created_at,reviewed_at&status=in.(approved,rejected)&order=reviewed_at.desc.nullslast&limit=100"); }catch(e2){}
+    }
+    hgvEl("rpSugOut").innerHTML = sugOut.length ? sugOut.map(r => sugItemHtml(r, true)).join("") : `<div class="psMuted">Brak zatwierdzonych i odrzuconych poprawek.</div>`;
     let alp = [], alo = [];
     try{
       alp = await hgvAdminGet("along_flags?select=id,kind,name,lat,lon,created_at&status=eq.pending&order=created_at.desc&limit=200");
@@ -19725,7 +19739,7 @@ body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rg
     hgvEl("rpCamCount").textContent = cfp.length ? "(" + cfp.length + ")" : "";
     const setCnt = (id, n) => { const e = hgvEl(id); if(e) e.textContent = n ? "(" + n + ")" : ""; };
     setCnt("rpHgvCount", pend.length); setCnt("rpApprCount", ok.length); setCnt("rpCamOutCount", cfo.length); setCnt("rpAlOutCount", alo.length);
-    setCnt("rpArchCount", ok.length + cfo.length + alo.length);
+    setCnt("rpSugOutCount", sugOut.length); setCnt("rpArchCount", ok.length + cfo.length + alo.length + sugOut.length);
     hgvSetBadge(pend.length + sug.length + alp.length + cfp.length);
     list.innerHTML = pend.length ? pend.map(r => hgvItemHtml(r, true)).join("") : `<div class="psMuted">Brak nowych zgłoszeń.</div>`;
     appr.innerHTML = ok.length ? ok.map(r => hgvItemHtml(r, false)).join("") : `<div class="psMuted">Brak zatwierdzonych ograniczeń.</div>`;
