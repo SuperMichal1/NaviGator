@@ -2134,6 +2134,12 @@ body.acc-in #dpForm{ display:block; }
 #dpForm input{ width:100%; box-sizing:border-box; height:40px; padding:0 12px; border-radius:10px; font-size:15px; }
 #dpForm #dpSave{ margin-top:10px; width:100%; }
 #dpMsg{ font-size:13px; min-height:16px; margin-top:6px; }
+
+#dpAvatar{ display:block; width:72px; height:72px; margin:4px auto 6px; padding:0; border-radius:50%; overflow:hidden; border:2px solid rgba(128,128,128,.45); background:rgba(128,128,128,.15); font-size:26px; line-height:1; }
+#dpAvatar img{ width:100%; height:100%; object-fit:cover; display:block; }
+body.night #dpForm input{ background:rgba(255,255,255,.07); color:var(--text-main,#e6dcc6); border:1px solid var(--panel-border,rgba(255,255,255,.18)); color-scheme:dark; }
+body.night #dpForm input::placeholder{ color:rgba(230,220,198,.45); }
+body.night #dpForm #dpSave{ background:rgba(94,200,188,.14); border:1px solid rgba(94,200,188,.38); color:#9be6dc; }
 </style>
 </head>
 <body>
@@ -2782,6 +2788,8 @@ body.acc-in #dpForm{ display:block; }
     <div class="truckHead"><span><svg class="si" aria-hidden="true"><use href="#si-user"/></svg>Profil kierowcy</span></div>
     <button type="button" id="accSettingsBtn" class="navPrefBtn"><svg class="si" aria-hidden="true"><use href="#si-user"/></svg><i class="stDot off"></i><span id="accSettingsTxt">Zaloguj się / załóż konto</span></button>
     <div id="dpForm">
+      <button type="button" id="dpAvatar" aria-label="Zdjęcie profilu"><img id="dpAvatarImg" alt="" style="display:none"><span id="dpAvatarPh">📷</span></button>
+      <input type="file" id="dpAvatarFile" accept="image/*" style="display:none">
       <label class="dpLbl" for="dpNick">Pseudonim</label>
       <input type="text" id="dpNick" maxlength="24" autocomplete="nickname" autocapitalize="off" placeholder="Pseudonim">
       <label class="dpLbl" for="dpCompany">Firma, w której pracujesz</label>
@@ -2790,7 +2798,6 @@ body.acc-in #dpForm{ display:block; }
       <button type="button" id="dpSave" class="secondary">Zapisz profil</button>
       <div id="dpMsg" role="status"></div>
     </div>
-    <div class="tollHint" id="dpNote">Konto jest potrzebne tylko do dodawania komentarzy i punktów na mapie. Z nawigacji korzystasz bez logowania.</div>
   </div>
  </div>
     </div>
@@ -10201,6 +10208,27 @@ body.acc-in #dpForm{ display:block; }
       return out.sort((a, b) => a._d - b._d).slice(0, 3);
     }catch(e){ return []; }
   }
+  // oddział firmy kierowcy w wpisanej miejscowości: szukamy po nazwie firmy wokół środka miejscowości (klucz TomTom albo wspólny z serwera)
+  async function myCompanyRemote(center, signal){
+    try{
+      const co = (typeof accSess !== "undefined" && accSess && accSess.company || "").trim(); if(co.length < 2 || !center) return [];
+      const p = { lat: String(center.lat), lon: String(center.lon), radius: "15000", limit: "8", countrySet: NAV_DEFAULT_COUNTRY };
+      let j = null;
+      if(tomtomApiKey){
+        const r = await fetch("https://api.tomtom.com/search/2/poiSearch/" + encodeURIComponent(co) + ".json?" + new URLSearchParams(Object.assign({ key: tomtomApiKey }, p)), { signal });
+        if(r.ok) j = await r.json();
+      } else if(typeof supaConfigured === "function" && supaConfigured()){
+        const path = "/search/2/poiSearch/" + encodeURIComponent(co) + ".json?" + new URLSearchParams(p);
+        const r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: { "Accept": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal });
+        if(r.ok) j = await r.json();
+      }
+      if(!j) return [];
+      const cl = co.toLowerCase();
+      return (j.results || []).filter(x => x.position && x.poi && x.poi.name && (x.poi.name.toLowerCase().includes(cl) || namesMatch(co, x.poi.name)))
+        .map(x => ({ poi: x.poi, address: x.address || { freeformAddress: x.poi.name }, position: x.position, _mine: true, _d: _dM(center.lat, center.lon, x.position.lat, x.position.lon) }))
+        .sort((a, b) => a._d - b._d).slice(0, 2);
+    }catch(e){ if(e && e.name === "AbortError") throw e; return []; }
+  }
   // nazwy dodane przez kierowców + firmy HGV (Overpass/Supabase) pasujące do wpisanego tekstu
   function localNameMatches(query, bias){
     const q = query.toLowerCase();
@@ -10535,8 +10563,10 @@ body.acc-in #dpForm{ display:block; }
             .then(() => {
               const ranked = rank(results.concat(local));
               const first = ranked.find(r => r.position && !(r.poi && r.poi.name && r.type === "POI"));
-              const mine = (first && !/^\s*$/.test(query)) ? myCompanyNear(first.position, 8000).filter(m => !ranked.slice(0, 3).some(r => r.poi && namesMatch(r.poi.name, m.poi.name))) : [];
-              return mine.concat(ranked);
+              const hasQ = !/^\s*$/.test(query);
+              const mine = (first && hasQ) ? myCompanyNear(first.position, 8000).filter(m => !ranked.slice(0, 3).some(r => r.poi && namesMatch(r.poi.name, m.poi.name))) : [];
+              const remote = (first && hasQ && !mine.length) ? Promise.race([myCompanyRemote(first.position, signal), new Promise(res => setTimeout(() => res([]), 2500))]) : Promise.resolve([]);
+              return remote.then(rem => mine.concat(rem.filter(m => !ranked.slice(0, 3).some(r => r.poi && namesMatch(r.poi.name, m.poi.name)))).concat(ranked));
             });
         })
         .then(all => {
@@ -20940,9 +20970,34 @@ body.acc-in #dpForm{ display:block; }
       expires_at: c.exp || (Math.floor(Date.now() / 1000) + (parseInt(q.get("expires_in"), 10) || 3600)),
       id: c.sub || "", email: c.email || um.email || "",
       name: um.nick || um.full_name || um.name || String(c.email || "").split("@")[0] || "Kierowca" };
+    try{ const av = um.avatar_url || um.picture || ""; if(av) localStorage.setItem("nav_acc_gavatar", av); }catch(e){}
     accSave();
     if(q.get("type") === "recovery") accRecovery = true;     // kliknięty link „nowe hasło”: poprosimy o nowe hasło
     return true;
+  }
+
+  // ---------- zdjęcie profilu: własne z telefonu, a gdy go nie ma — z konta Google ----------
+  function accRenderAvatar(){
+    const img = document.getElementById("dpAvatarImg"), ph = document.getElementById("dpAvatarPh"); if(!img) return;
+    let src = ""; try{ src = localStorage.getItem("nav_acc_photo") || localStorage.getItem("nav_acc_gavatar") || ""; }catch(e){}
+    img.style.display = src ? "" : "none"; ph.style.display = src ? "none" : "";
+    if(src && img.getAttribute("src") !== src) img.src = src;
+  }
+  function accPickAvatar(file){
+    if(!file) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const S = 160, c = document.createElement("canvas"); c.width = c.height = S;
+        const m = Math.min(im.width, im.height), sx = (im.width - m) / 2, sy = (im.height - m) / 2;
+        c.getContext("2d").drawImage(im, sx, sy, m, m, 0, 0, S, S);
+        try{ localStorage.setItem("nav_acc_photo", c.toDataURL("image/jpeg", 0.85)); }catch(e){}
+        accRenderAvatar();
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
   }
 
   // ---------- Ustawienia: przycisk konta ----------
@@ -20954,6 +21009,7 @@ body.acc-in #dpForm{ display:block; }
     const dn = document.getElementById("dpNick"), dc = document.getElementById("dpCompany");
     if(dn && document.activeElement !== dn) dn.value = accNick();
     if(dc && document.activeElement !== dc) dc.value = (accSess && accSess.company) || "";
+    accRenderAvatar();
     if(txt) txt.textContent = accLoggedIn() ? (accBlocked() ? accNick() + " · konto zablokowane" : accNick() + " · konto") : "Zaloguj się / załóż konto";
   }
 
@@ -21322,6 +21378,8 @@ body.acc-in #dpForm{ display:block; }
       accEl(p + "Approve").addEventListener("click", () => accAdminSetStatus(p, "active"));
       accEl(p + "Reject").addEventListener("click", () => accAdminSetStatus(p, "hidden"));
     });
+    accEl("dpAvatar").addEventListener("click", () => { const f = accEl("dpAvatarFile"); f.value = ""; f.click(); });
+    accEl("dpAvatarFile").addEventListener("change", e => accPickAvatar(e.target.files && e.target.files[0]));
     accEl("dpSave").addEventListener("click", async () => {
       const m = accEl("dpMsg"); if(!accLoggedIn()){ m.textContent = "Najpierw się zaloguj."; return; }
       m.textContent = "Zapisuję…";
