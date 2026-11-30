@@ -1832,6 +1832,13 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
   .rpSec.usrItem > summary.usrHead .rpKind{ font-size:15px; }
   .usrBody{ padding:0 0 10px 2px; }
   .usrBody .rpSec.rpSub{ margin-top:6px; }
+
+#psInfoEditBtn{ display:none; }
+.psEditMini{ width:28px; height:28px; padding:0; border-radius:50%; background:transparent; border:1px solid rgba(128,128,128,.4); color:inherit; opacity:.6; font-size:14px; line-height:1; vertical-align:middle; }
+.psEditMini:active{ opacity:1; background:rgba(128,128,128,.2); }
+.psHrsRow{ grid-template-columns:64px minmax(0,1fr) 10px minmax(0,1fr) auto; }
+.psHrsGrid:not(.expanded) .psHrsRow:is([data-d="1"],[data-d="2"],[data-d="3"],[data-d="4"]){ display:none; }
+.psHrsRow b button.psHrsExp{ padding:0; background:transparent; border:none; color:inherit; font:inherit; font-weight:700; text-decoration:underline dotted; text-underline-offset:3px; }
 /* ---------- ostrzeżenia pogodowe na trasie (js/55) ---------- */
   #wxChip{ position:absolute; left:10px; top:calc(max(10px, env(safe-area-inset-top)) + var(--guidance-h, 0px) + 8px); z-index:48; display:none; max-width:min(78vw, 380px);
     padding:7px 12px; border-radius:12px; background:#b45309; color:#fff; font:700 13px/1.3 'Inter',system-ui,sans-serif; box-shadow:0 4px 14px rgba(0,0,0,.4); border:1.5px solid rgba(255,255,255,.55); }
@@ -2244,7 +2251,6 @@ body.acc-in #dpForm{ display:block; }
     </div>
     <div class="poiAddr" id="poiEditMsg"></div>
   </div>
-        <div class="psMuted" id="psfHint">Wpisz tylko to, co sam sprawdziłeś. Pola z danymi z TomTom zostają puste — nie kopiujemy ich. Administrator zatwierdzi zmianę.</div>
         <label class="psLbl">Telefon<input id="psfPhone" type="tel" maxlength="40" autocomplete="off"></label>
         <label class="psLbl">Strona www<input id="psfUrl" type="text" maxlength="200" autocomplete="off" placeholder="np. firma.co.uk"></label>
         <div class="psLbl">Godziny otwarcia
@@ -18705,8 +18711,14 @@ body.acc-in #dpForm{ display:block; }
   function psHrsRows(){ return [...$p("psfHoursGrid").querySelectorAll(".psHrsRow")]; }
   function psHrsBuild(){
     const g = $p("psfHoursGrid"); if(g.firstChild) return;
-    g.innerHTML = PS_DAYS_FORM.map((n, d) => `<div class="psHrsRow" data-d="${d}"><b>${n}</b><input type="time" class="a" step="60" aria-label="${n} od"><i>–</i><input type="time" class="b" step="60" aria-label="${n} do"><label class="cl"><input type="checkbox" class="x"> zamkn.</label></div>`).join("");
+    g.innerHTML = PS_DAYS_FORM.map((n, d) => `<div class="psHrsRow" data-d="${d}"><b>${d === 0 ? `<button type="button" class="psHrsExp">Pon–Pt ▾</button>` : n}</b><input type="time" class="a" step="60" aria-label="${n} od"><i>–</i><input type="time" class="b" step="60" aria-label="${n} do"><label class="cl"><input type="checkbox" class="x"> zamkn.</label></div>`).join("");
     g.addEventListener("input", e => { const row = e.target.closest(".psHrsRow"); if(row) psHrsEdit(+row.dataset.d); });
+    g.addEventListener("click", e => { if(e.target.closest(".psHrsExp")) psHrsExpand(true); });
+  }
+  function psHrsExpand(on){
+    const g = $p("psfHoursGrid"), b = g.querySelector(".psHrsRow b");
+    g.classList.toggle("expanded", !!on);
+    b.innerHTML = on ? "Pon." : `<button type="button" class="psHrsExp">Pon–Pt ▾</button>`;
   }
   const psHrsGet = row => ({ a: row.querySelector(".a").value, b: row.querySelector(".b").value, x: row.querySelector(".x").checked });
   function psHrsSet(row, v){
@@ -18727,7 +18739,7 @@ body.acc-in #dpForm{ display:block; }
     const rows = psHrsRows(), v = psHrsGet(rows[d]);
     psHrsSet(rows[d], v);
     if(d > 0) psHrsManual[d] = true;
-    const last = d === 0 ? 6 : d <= 4 ? 4 : d;
+    const last = d <= 4 ? 4 : d;
     for(let j = d + 1; j <= last; j++) if(!psHrsManual[j]) psHrsSet(rows[j], v);
     psHrsSync();
   }
@@ -18737,6 +18749,7 @@ body.acc-in #dpForm{ display:block; }
     const simple = !raw || (wk && wk.every(r => r.length <= 1));
     $p("psfHours").style.display = simple ? "none" : ""; $p("psfHoursGrid").style.display = simple ? "" : "none";
     $p("psfHours").value = raw;
+    psHrsExpand(false);
     if(!simple) return;
     const t = x => pad2(Math.floor(x / 60) % 24) + ":" + pad2(x % 60), rows = psHrsRows();
     rows.forEach((row, d) => {
@@ -18745,6 +18758,7 @@ body.acc-in #dpForm{ display:block; }
     });
     const m0 = JSON.stringify(psHrsGet(rows[0]));
     rows.forEach((row, d) => { psHrsManual[d] = d > 0 && !!wk && JSON.stringify(psHrsGet(row)) !== m0; });
+    psHrsExpand(rows.slice(1, 5).some(r => JSON.stringify(psHrsGet(r)) !== m0));
   }
   async function psOsmLookup(t){        // null = nie udało się zapytać (wtedy niczego nie zapisujemy)
     const q = `[out:json][timeout:12];nwr(around:90,${t.lat},${t.lon})["name"];out tags center 25;`;
@@ -18840,14 +18854,15 @@ body.acc-in #dpForm{ display:block; }
     let html = base;
     if(info){
       const h = info.byDate ? psHoursHtml(info.byDate) : (info.hoursRaw ? `<div class="psRow"><span class="ic">🕒</span><div>${psEsc(info.hoursRaw)}</div></div>` : "");
-      html += h || `<div class="psRow psMuted"><span class="ic">🕒</span><div>Brak godzin otwarcia w bazie.</div></div>`;
-      html += info.phone ? `<div class="psRow"><span class="ic">📞</span><div><a href="tel:${psEsc(info.phone.replace(/[^+0-9]/g, ""))}">${psEsc(info.phone)}</a></div></div>`
-                         : `<div class="psRow psMuted"><span class="ic">📞</span><div>Brak numeru telefonu w bazie.</div></div>`;
+      html += h || `<div class="psRow psMuted"><span class="ic">🕒</span><div><button type="button" class="psEditMini" data-f="hours" aria-label="Dodaj godziny otwarcia">✎</button></div></div>`;
+      html += info.phone ? `<div class="psRow"><span class="ic">📞</span><div><a href="tel:${psEsc(info.phone.replace(/[^+0-9]/g, ""))}">${psEsc(info.phone)}</a> <button type="button" class="psEditMini" data-f="phone" aria-label="Edytuj dane">✎</button></div></div>`
+                         : `<div class="psRow psMuted"><span class="ic">📞</span><div><button type="button" class="psEditMini" data-f="phone" aria-label="Dodaj numer telefonu">✎</button></div></div>`;
       if(info.url){ const u = /^https?:\/\//i.test(info.url) ? info.url : "https://" + info.url; html += `<div class="psRow"><span class="ic">🌐</span><div><a href="${psEsc(u)}" target="_blank" rel="noopener">${psEsc(info.url.replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a></div></div>`; }
       if(info.note) html += `<div class="psRow"><span class="ic">📝</span><div>${psEsc(info.note)}</div></div>`;
       const srcs = [info.src.admin ? "dane administratora" : "", info.src.osm ? "© autorzy OpenStreetMap" : "", info.src.tomtom ? "TomTom" : ""].filter(Boolean).join(" · ");
       if(srcs) html += `<div class="psMuted" style="margin:6px 0 0 32px;font-size:11px">Źródło: ${srcs}</div>`;
     }
+    if(!info) html += `<div class="psRow psMuted"><span class="ic">🕒</span><div><button type="button" class="psEditMini" data-f="hours" aria-label="Dodaj godziny otwarcia">✎</button></div></div><div class="psRow psMuted"><span class="ic">📞</span><div><button type="button" class="psEditMini" data-f="phone" aria-label="Dodaj numer telefonu">✎</button></div></div>`;
     box.innerHTML = html;
     const cb = $p("psInfoConfirmBtn"), fr = (info && info.from) || {};      // „Potwierdź” tylko dla admina, gdy są dane z OSM jeszcze niepotwierdzone
     if(cb) cb.style.display = (isAdmin() && info && !info.ov && (fr.phone === "osm" || fr.url === "osm" || fr.hours === "osm")) ? "" : "none";
@@ -19060,9 +19075,8 @@ body.acc-in #dpForm{ display:block; }
     $p("psfUrl").value = own("url", ov.url, i.url);
     psHrsLoad(ov.hours || (f.hours === "tt" && i.byDate ? psByDateToOsm(i.byDate) : (i.hoursRaw || "")));
     $p("psfNote").value = ov.note || i.note || "";
-    $p("psfMsg").textContent = (!ov.phone && f.phone === "tt") || (!ov.url && f.url === "tt") || (!ov.hours && f.hours === "tt") ? "Dane podpowiedziane z TomTom — sprawdź je; zapiszą się dopiero po „Zapisz”." : "";
+    $p("psfMsg").textContent = "";
     $p("psfReset").style.display = adm && i.ov ? "" : "none";
-    $p("psfHint").style.display = adm ? "none" : "";
     $p("psfSave").textContent = adm ? "Zapisz" : "Wyślij do sprawdzenia";
     $p("psInfoForm").classList.add("open"); $p("psInfoEditBtn").parentNode.style.display = "none";
     if(adm && typeof openEdit === "function") openEdit();       // administrator: nazwa i adres w tym samym formularzu (js/44)
@@ -19313,8 +19327,12 @@ body.acc-in #dpForm{ display:block; }
     $p("psAskCancel2").addEventListener("click", () => { psSheet().classList.remove("asking"); $p("psAsking").classList.remove("photo"); });
     $p("psScroll").addEventListener("click", e => {
       const b = e.target.closest && e.target.closest(".psAddBtn"); if(!b) return;
+      const row = b.closest(".psAddRow"), phBtn = `<button class="psAddBtn" data-add="ph" type="button">📷 Dodaj zdjęcie</button>`;
+      if(b.dataset.act){ const a = b.dataset.act; if(row) row.innerHTML = phBtn; if(a === "cam") psPickFile(true); else if(a === "gal") psPickFile(false); return; }
       if(accNeedLogin("dodać komentarz lub zdjęcie", poiAskTarget ? { type: "poi", step: "publish", name: poiAskTarget.name, lat: poiAskTarget.lat, lon: poiAskTarget.lon, placeId: poiAskTarget.placeId, ref: poiAskTarget.ref } : null)) return;
-      if(b.dataset.add === "rev") $p("psAskReview").click(); else $p("psAsking").classList.add("photo"), psSheet().classList.add("asking");
+      if(b.dataset.add === "rev") $p("psAskReview").click();
+      else if(row) row.innerHTML = `<button class="psAddBtn" data-act="cam" type="button">📷 Zrób zdjęcie</button><button class="psAddBtn" data-act="gal" type="button">🖼 Z galerii</button><button class="psAddBtn" data-act="x" type="button">Anuluj</button>`;
+      else $p("psAsking").classList.add("photo"), psSheet().classList.add("asking");
     });
     $p("psShare").addEventListener("click", async () => {
       const t = poiAskTarget; if(!t) return;
@@ -19389,6 +19407,7 @@ body.acc-in #dpForm{ display:block; }
 
     // administrator: edycja telefonu, godzin, strony i uwag
     $p("psInfoEditBtn").addEventListener("click", psInfoFormOpen);
+    $p("psInfo").addEventListener("click", e => { if(e.target.closest(".psEditMini")) psInfoFormOpen(); });
     $p("psInfoConfirmBtn").addEventListener("click", psInfoConfirm);
     $p("psfCancel").addEventListener("click", psInfoFormClose);
     $p("psfSave").addEventListener("click", () => psInfoSave(false));
