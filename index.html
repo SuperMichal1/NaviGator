@@ -2140,7 +2140,19 @@ body.acc-in #dpForm{ display:block; }
 #dpForm #dpSave{ margin-top:10px; width:100%; }
 #dpMsg{ font-size:13px; min-height:16px; margin-top:6px; }
 
-#dpAvatar{ display:block; width:72px; height:72px; margin:4px auto 6px; padding:0; border-radius:50%; overflow:hidden; border:2px solid rgba(128,128,128,.45); background:rgba(128,128,128,.15); font-size:26px; line-height:1; }
+#dpAvatar{ display:none; flex:none; width:64px; height:64px; margin:0; padding:0; border-radius:50%; overflow:hidden; border:2px solid rgba(128,128,128,.45); background:rgba(128,128,128,.15); font-size:26px; line-height:1; }
+body.acc-in #dpAvatar{ display:block; }
+#driverProfile .dpHead{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+/* zalogowany: bez przycisku „nick · konto” (zostaje tylko przy zablokowanym koncie) */
+body.acc-in:not(.acc-banned) #accSettingsBtn{ display:none; }
+#dpView{ display:none; width:100%; align-items:center; justify-content:space-between; gap:10px; min-height:52px; padding:4px 0; margin:0; background:none; border:0; box-shadow:none; color:inherit; text-align:left; font:inherit; cursor:pointer; }
+#dpView .dpTxt{ display:flex; flex-direction:column; gap:2px; min-width:0; overflow-wrap:anywhere; }
+#dpView strong{ font-size:18px; }
+#dpView #dpViewCompany{ font-size:15px; opacity:.8; }
+#dpView .dpPen{ flex:none; font-size:18px; opacity:.45; }
+#dpForm.view #dpView{ display:flex; }
+#dpForm.view #dpEdit{ display:none; }
+#dpAccount{ display:block; margin:6px auto 0; min-height:40px; padding:0 12px; background:none; border:0; color:inherit; opacity:.65; font-size:13px; text-decoration:underline; cursor:pointer; }
 #dpAvatar img{ width:100%; height:100%; object-fit:cover; display:block; }
 body.night #dpForm input{ background:rgba(255,255,255,.07); color:var(--text-main,#e6dcc6); border:1px solid var(--panel-border,rgba(255,255,255,.18)); color-scheme:dark; }
 body.night #dpForm input::placeholder{ color:rgba(230,220,198,.45); }
@@ -2802,10 +2814,13 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     </div></div>
   </div>
   <div id="driverProfile">
-    <div class="truckHead"><span><svg class="si" aria-hidden="true"><use href="#si-user"/></svg>Profil kierowcy</span></div>
+    <div class="truckHead dpHead"><span><svg class="si" aria-hidden="true"><use href="#si-user"/></svg>Profil kierowcy</span>
+      <button type="button" id="dpAvatar" aria-label="Zdjęcie profilu"><img id="dpAvatarImg" alt="" style="display:none"><span id="dpAvatarPh">📷</span></button>
+    </div>
     <button type="button" id="accSettingsBtn" class="navPrefBtn"><svg class="si" aria-hidden="true"><use href="#si-user"/></svg><i class="stDot off"></i><span id="accSettingsTxt">Zaloguj się / załóż konto</span></button>
     <div id="dpForm">
-      <button type="button" id="dpAvatar" aria-label="Zdjęcie profilu"><img id="dpAvatarImg" alt="" style="display:none"><span id="dpAvatarPh">📷</span></button>
+      <button type="button" id="dpView" aria-label="Edytuj profil"><span class="dpTxt"><strong id="dpViewNick"></strong><span id="dpViewCompany"></span></span><span class="dpPen" aria-hidden="true">✎</span></button>
+      <div id="dpEdit">
       <input type="file" id="dpAvatarFile" accept="image/*" style="display:none">
       <label class="dpLbl" for="dpNick">Pseudonim</label>
       <input type="text" id="dpNick" maxlength="24" autocomplete="nickname" autocapitalize="off" placeholder="Pseudonim">
@@ -2813,6 +2828,8 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
       <input type="text" id="dpCompany" maxlength="80" autocomplete="organization" placeholder="np. nazwa firmy transportowej">
       <div class="tollHint">Podanie firmy pomoże w wyszukiwaniu adresów: po wpisaniu samej miejscowości lub kodu pocztowego nawigacja podpowie na górze Twoją firmę, jeśli ją znajdzie w pobliżu.</div>
       <button type="button" id="dpSave" class="secondary">Zapisz profil</button>
+      <button type="button" id="dpAccount">Konto i wylogowanie</button>
+      </div>
       <div id="dpMsg" role="status"></div>
     </div>
   </div>
@@ -9840,11 +9857,6 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
       });
       hits.sort((a, b) => a.nmS - b.nmS || a.pcS - b.pcS || (b.e.own ? 1 : 0) - (a.e.own ? 1 : 0) || (b.e.count || 1) - (a.e.count || 1) || b.e.ts - a.e.ts);
       const out = hits.slice(0, SMART_SHOWN).map(h => smartToResult(h.e));
-      // dopasowania firmowe: nazwy dodane przez kierowców + firmy HGV (js/27 localNameMatches), tylko gdy wpisano nazwę
-      if(nameQ && !want && typeof localNameMatches === "function"){
-        const bias = (typeof pcCompanies !== "undefined" && pcCompanies && pcCompanies.c) ? { lat: pcCompanies.c.lat, lon: pcCompanies.c.lon } : null;
-        localNameMatches(raw, bias).forEach(r => { if(!out.some(o => _dM(o.position.lat, o.position.lon, r.position.lat, r.position.lon) < SMART_SAME_M)) out.push(r); });
-      }
       return out;
     }catch(err){ console.warn("smartSuggestFor:", err); return []; }
   }
@@ -10254,6 +10266,7 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
   function localNameMatches(query, bias){
     const q = query.toLowerCase();
     if(q.length < NAV_SUGGEST_MIN_CHARS) return [];
+    if(!bias) bias = searchBias();
     const out = [];
     const add = (name, lat, lon, addr) => {
       if(!name || typeof lat !== "number" || typeof lon !== "number") return;
@@ -10265,6 +10278,19 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     placeNames.forEach(p => add(p.name, p.lat, p.lon, p.address));
     hgvCompaniesCache.forEach(f => { const c = f.geometry && f.geometry.coordinates; if(c) add(f.properties && f.properties.name, c[1], c[0], f.properties && f.properties.address); });
     return out.sort((a, b) => a._d - b._d).slice(0, 3);
+  }
+
+  /* ---------- czy wszystkie słowa zapytania są w nazwie lub adresie ---------- */
+  const QUERY_SKIP_WORDS = ["ltd", "limited", "plc", "the", "and", "uk"];
+  function searchNorm(s){
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function hasAllQueryWords(query, r){
+    const words = searchNorm(query).split(" ").filter(w => w.length >= 2 && !QUERY_SKIP_WORDS.includes(w));
+    const a = r.address || {};
+    const text = searchNorm([r.poi && r.poi.name, a.municipality, a.postalCode, a.streetName,
+      r.local ? "" : a.localName, r.local ? "" : a.freeformAddress].filter(Boolean).join(" "));
+    return words.every(w => text.includes(w));
   }
 
   /* ---------- ranking podpowiedzi: pełny adres z geokodera > częściowy > wpis z bazy kierowców ---------- */
@@ -10579,10 +10605,17 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
           const pcBias = opts.bias && opts.bias();   // wpisany kod pocztowy: najbliżej jego środka na górze, wpisy z bazy kierowców wyżej
           const rank = pcBias
             ? (list => list.filter(r => r.position).map((r, i) => [_dM(pcBias.lat, pcBias.lon, r.position.lat, r.position.lon) - (r.local ? 2500 : 0), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]))
-            : (list => list.map((r, i) => [addrRank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]));
+            : (list => list.map((r, i) => {
+                // pełne dopasowanie słów: TomTom z pełnym adresem → baza kierowców (od najbliższej) → reszta pełnych; niżej częściowe jak dotąd
+                if(!hasAllQueryWords(query, r)) return [1, addrRank(r), 0, i, r];
+                const sub = r.local ? 1 : (addrRank(r) === 0 ? 0 : 2);
+                return [0, sub, (r.local && bias) ? _dM(bias.lat, bias.lon, r.position.lat, r.position.lon) : 0, i, r];
+              }).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]).map(x => x[4]));
           return Promise.race([enrichLocalAddresses(local, signal), new Promise(res => setTimeout(res, 1800))])
             .then(() => {
-              const ranked = rank(results.concat(local));
+              // wpisy z bazy kierowców: po uzupełnieniu miasta/kodu muszą pasować do wszystkich słów (przy kodzie pocztowym bez zmian)
+              const matched = pcBias ? local : local.filter(l => hasAllQueryWords(query, l));
+              const ranked = rank(results.concat(matched));
               const first = ranked.find(r => r.position && !(r.poi && r.poi.name && r.type === "POI"));
               const hasQ = !/^\s*$/.test(query);
               const mine = (first && hasQ) ? myCompanyNear(first.position, 8000).filter(m => !ranked.slice(0, 3).some(r => r.poi && namesMatch(r.poi.name, m.poi.name))) : [];
@@ -21071,6 +21104,17 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     fr.readAsDataURL(file);
   }
 
+  // ---------- profil: wypełniony = zwykły tekst, dotknięcie = edycja ----------
+  let dpEditing = false;
+  function accRenderProfile(){
+    const form = accEl("dpForm"); if(!form) return;
+    const nick = accLoggedIn() ? accNick() : "", company = (accSess && accSess.company) || "";
+    const typing = !!(document.activeElement && accEl("dpEdit").contains(document.activeElement));
+    form.classList.toggle("view", !dpEditing && !typing && !!nick && !!company);
+    accEl("dpViewNick").textContent = nick;
+    accEl("dpViewCompany").textContent = company;
+  }
+
   // ---------- Ustawienia: przycisk konta ----------
   function accRenderUi(){
     const b = accEl("accSettingsBtn"); if(!b) return;
@@ -21081,6 +21125,8 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     if(dn && document.activeElement !== dn) dn.value = accNick();
     if(dc && document.activeElement !== dc) dc.value = (accSess && accSess.company) || "";
     accRenderAvatar();
+    accRenderProfile();
+    document.body.classList.toggle("acc-banned", accLoggedIn() && !!accBlocked());
     if(txt) txt.textContent = accLoggedIn() ? (accBlocked() ? accNick() + " · konto zablokowane" : accNick() + " · konto") : "Zaloguj się / załóż konto";
   }
 
@@ -21455,8 +21501,12 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
       const m = accEl("dpMsg"); if(!accLoggedIn()){ m.textContent = "Najpierw się zaloguj."; return; }
       m.textContent = "Zapisuję…";
       const err = await accSaveNick(accEl("dpNick").value, accEl("dpCompany").value, false);
-      m.textContent = err || "Zapisano ✓"; if(!err) accRenderUi();
+      m.textContent = err || "Zapisano ✓";
+      if(!err){ dpEditing = false; if(document.activeElement) document.activeElement.blur(); accRenderUi(); }
     });
+    accEl("dpView").addEventListener("click", () => { dpEditing = true; accEl("dpMsg").textContent = ""; accRenderProfile(); });
+    accEl("dpAccount").addEventListener("click", () => accShow("account"));
+    document.addEventListener("navtab", () => { dpEditing = false; accEl("dpMsg").textContent = ""; accRenderUi(); });
     accEl("accSettingsBtn").addEventListener("click", () => { if(accLoggedIn()) accShow("account"); else accShow("login", "dodawać komentarze i punkty"); });
     accEl("usrRefresh").addEventListener("click", () => accAdminLoad(true));
     accEl("usrFilter").addEventListener("input", accRenderUsers);
