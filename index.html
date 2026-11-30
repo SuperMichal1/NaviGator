@@ -1779,7 +1779,10 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   .rpAct button{ flex:1 1 auto; }
   .rpAct button:active, #rpRefresh:active, #usrRefresh:active{ transform:scale(.97); }
   .rpAct button.psPrimary{ background:#3f5a24; border-color:#7c9a3a; color:#e9f5c9; }
-  .rpAct button[data-act="del"], .rpAct button[data-act="camback"], .rpAct button[data-act="alback"], .rpAct button.usrDanger{ background:transparent; color:var(--rp-danger); border-color:rgba(217,48,37,.5); }
+  .rpAct button[data-act="rdel"], .rpAct button[data-act="rdelall"], .rpAct button[data-act="camback"], .rpAct button[data-act="alback"], .rpAct button.usrDanger{ background:transparent; color:var(--rp-danger); border-color:rgba(217,48,37,.5); }
+  .rpTt{ margin-top:6px; font-size:13px; color:var(--text-dim); }
+  .rpTt.ok{ padding:7px 10px; border-radius:10px; border:1px solid var(--rp-btn-line); background:var(--rp-btn-bg); color:var(--text-main); }
+  .rpTt.ok b{ color:var(--rp-btn); }
   .rpInput{ color:var(--text-main); border-color:var(--rp-line); }
   .rpInput::placeholder{ color:var(--text-dim); opacity:.8; }
 
@@ -2175,6 +2178,10 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
 /* dolny panel: bez napisu „HGV NaviGator” i bez ⋮ (przeniesione na mapę); pusty nagłówek schowany */
 #navTabNav, #navSettingsBtn{ display:none !important; }
 #navPanel[data-navstate="search"] .navHeader{ display:none; }
+/* bez działającego GPS nie ma przycisków rozpoczynających jazdę (body.origin-gps = GPS działa, js/24) */
+body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !important; }
+/* ekran startowy: dolny panel nie ma tam treści (sam uchwyt) — widać go tylko, gdy pokazuje błąd lub stan */
+#navPanel[data-navstate="search"]:not(.truck-open):not(.billboard-open):not(:has(#navError.show, #navStatus.show, #navRetryBtn.show, #navRouteInfo.show)){ display:none; }
 </style>
 </head>
 <body>
@@ -2619,34 +2626,41 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
 <radialGradient id="ptTire"><stop offset=".6" stop-color="#2a3541"/><stop offset="1" stop-color="#0c1218"/></radialGradient>
 <radialGradient id="ptRim"><stop offset="0" stop-color="#f7fafc"/><stop offset=".7" stop-color="#c5d0da"/><stop offset="1" stop-color="#7f8d9b"/></radialGradient>
 </defs>
-<rect id="ptTrailer" x="300" y="25" width="729" height="195" rx="9" fill="url(#ptTr)" stroke="#c6d1dc" stroke-width="2"/>
-<rect x="300" y="196" width="729" height="24" fill="#1b3550"/><rect x="300" y="192" width="729" height="4" fill="#19c3ee"/>
-<rect x="300" y="220" width="729" height="13" rx="3" fill="#18232e"/>
-<rect x="400" y="233" width="330" height="16" rx="5" fill="#d3dce5"/>
-<rect x="346" y="233" width="20" height="30" rx="3" fill="#8e9baa"/><rect x="338" y="262" width="36" height="6" rx="2" fill="#6c7a89"/>
-<rect x="1024" y="150" width="9" height="30" rx="3" fill="#e0342b"/><rect x="1024" y="183" width="9" height="12" rx="3" fill="#f5a623"/>
-<rect x="1008" y="236" width="24" height="9" rx="2" fill="#18232e"/>
-<rect x="40" y="232" width="268" height="17" rx="4" fill="#18232e"/>
-<rect x="250" y="224" width="70" height="9" rx="3" fill="#6c7a89"/>
-<rect x="176" y="238" width="62" height="28" rx="9" fill="#b4c0cc"/><rect x="176" y="247" width="62" height="3" fill="#8e9baa"/>
-<rect x="176" y="12" width="7" height="190" rx="3.5" fill="#b4c0cc"/><rect x="176" y="12" width="7" height="7" rx="3" fill="#6c7a89"/>
-<path d="M22 236 L19 96 Q19 66 46 60 L134 56 Q166 56 168 88 L170 236 Z" fill="url(#ptCab)"/>
-<path d="M120 56 L160 45 Q169 44 169 56 Z" fill="#3f6f9e"/><path d="M120 56 L160 45" stroke="#8fb8de" stroke-width="2" stroke-linecap="round"/>
-<path d="M34 130 L36 88 Q37 74 52 72 L128 70 L130 130 Z" fill="url(#ptGl)"/>
-<path d="M40 124 L43 86 L72 85 L58 126 Z" fill="#fff" fill-opacity=".14"/>
-<path d="M34 133 L130 133" stroke="#6fa3d4" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
-<path d="M132 66 L134 232" stroke="#0c1a28" stroke-width="2.5" opacity=".6"/>
-<rect x="108" y="150" width="18" height="5" rx="2.5" fill="#d7e3ee"/>
-<rect x="19" y="150" width="9" height="24" rx="4" fill="#f1f8fc"/><rect x="19" y="180" width="9" height="8" rx="3" fill="#f5c542"/>
-<rect x="8" y="96" width="14" height="42" rx="6" fill="#18232e"/><rect x="11" y="100" width="4" height="34" rx="2" fill="#566a7d"/>
-<rect x="60" y="212" width="52" height="8" rx="3" fill="#0f1a24"/><rect x="60" y="212" width="52" height="2.5" fill="#19c3ee"/>
-<rect x="8" y="222" width="108" height="15" rx="6" fill="#0f1a24"/><rect x="18" y="226" width="22" height="6" rx="3" fill="#d7e3ee"/>
-<path d="M50 262 a38 38 0 0 1 76 0 Z M212 262 a38 38 0 0 1 76 0 Z" fill="#090f14"/>
-<g fill="url(#ptTire)" stroke="#090f14" stroke-width="3"><circle cx="88" cy="262" r="34"/><circle cx="250" cy="262" r="34"/><circle cx="829" cy="265" r="31"/><circle cx="901" cy="265" r="31"/><circle cx="973" cy="265" r="31"/></g>
-<g fill="url(#ptRim)" stroke="#7f8d9b" stroke-width="2"><circle cx="88" cy="262" r="20"/><circle cx="250" cy="262" r="20"/><circle cx="829" cy="265" r="18"/><circle cx="901" cy="265" r="18"/><circle cx="973" cy="265" r="18"/></g>
-<g fill="#1b3550"><circle cx="88" cy="262" r="8"/><circle cx="250" cy="262" r="8"/><circle cx="829" cy="265" r="7"/><circle cx="901" cy="265" r="7"/><circle cx="973" cy="265" r="7"/></g>
-<g fill="#19c3ee"><circle cx="88" cy="262" r="3.5"/><circle cx="250" cy="262" r="3.5"/><circle cx="829" cy="265" r="3"/><circle cx="901" cy="265" r="3"/><circle cx="973" cy="265" r="3"/></g>
-<text id="pickTruckTxt" x="664" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
+<rect id="ptTrailer" x="224" y="25" width="848" height="195" rx="9" fill="url(#ptTr)" stroke="#c6d1dc" stroke-width="2"/>
+<rect x="224" y="196" width="848" height="24" fill="#1b3550"/><rect x="224" y="192" width="848" height="4" fill="#19c3ee"/>
+<g fill="#8fa3b8"><rect x="420" y="214" width="7" height="9" rx="1.5"/><rect x="500" y="214" width="7" height="9" rx="1.5"/><rect x="580" y="214" width="7" height="9" rx="1.5"/><rect x="660" y="214" width="7" height="9" rx="1.5"/><rect x="740" y="214" width="7" height="9" rx="1.5"/><rect x="820" y="214" width="7" height="9" rx="1.5"/><rect x="900" y="214" width="7" height="9" rx="1.5"/><rect x="980" y="214" width="7" height="9" rx="1.5"/></g>
+<rect x="224" y="220" width="848" height="12" rx="3" fill="#18232e"/>
+<g fill="#d3dce5"><rect x="494" y="236" width="262" height="6" rx="3"/><rect x="494" y="250" width="262" height="6" rx="3"/></g>
+<g fill="#6c7a89"><rect x="520" y="232" width="5" height="26"/><rect x="725" y="232" width="5" height="26"/></g>
+<rect x="436" y="232" width="18" height="31" rx="3" fill="#8e9baa"/><rect x="428" y="262" width="34" height="7" rx="2" fill="#6c7a89"/>
+<g fill="#f5a623"><circle cx="470" cy="226" r="3"/><circle cx="620" cy="226" r="3"/><circle cx="770" cy="226" r="3"/></g>
+<rect x="1067" y="150" width="9" height="30" rx="3" fill="#e0342b"/><rect x="1067" y="183" width="9" height="12" rx="3" fill="#f5a623"/>
+<rect x="1046" y="236" width="30" height="9" rx="2" fill="#18232e"/><rect x="1032" y="236" width="9" height="46" rx="2" fill="#18232e"/>
+<rect x="110" y="232" width="288" height="16" rx="4" fill="#18232e"/>
+<path d="M256 229 L270 223 L356 223 L370 229 L370 236 L256 236 Z" fill="#6c7a89"/>
+<rect x="174" y="230" width="70" height="34" rx="12" fill="#b4c0cc"/><rect x="174" y="237" width="70" height="4" rx="2" fill="#e7edf3"/><g fill="#6c7a89"><rect x="189" y="230" width="5" height="34"/><rect x="224" y="230" width="5" height="34"/></g>
+<path d="M62 54 Q110 24 188 14 Q206 12 206 26 L206 52 Z" fill="url(#ptCab)"/><path d="M62 54 Q110 24 188 14" fill="none" stroke="#8fb8de" stroke-width="2.5" stroke-linecap="round"/>
+<rect x="204" y="56" width="10" height="168" rx="4" fill="#12283f"/>
+<path d="M18 236 L15 146 L24 82 Q28 58 56 54 L190 49 Q206 49 206 66 L206 236 Z" fill="url(#ptCab)"/>
+<path d="M24 82 L17 132 L28 132 L36 78 Z" fill="url(#ptGl)"/>
+<path d="M44 130 L51 85 Q53 74 66 73 L122 71 Q129 71 129 79 L129 130 Z" fill="url(#ptGl)"/>
+<path d="M51 124 L58 86 L84 85 L68 126 Z" fill="#fff" fill-opacity=".14"/>
+<path d="M44 134 L129 134" stroke="#6fa3d4" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+<path d="M38 218 L38 138 L45 76 Q46 64 60 64 L128 62 Q136 62 136 72 L136 230" fill="none" stroke="#0c1a28" stroke-width="2.5" opacity=".6"/>
+<rect x="152" y="78" width="38" height="24" rx="6" fill="url(#ptGl)"/>
+<rect x="148" y="150" width="46" height="62" rx="5" fill="none" stroke="#0c1a28" stroke-width="2" opacity=".45"/>
+<rect x="108" y="150" width="19" height="6" rx="3" fill="#d7e3ee"/>
+<path d="M15 186 L206 180" stroke="#19c3ee" stroke-width="3" opacity=".85"/>
+<rect x="15" y="150" width="9" height="22" rx="4" fill="#f5a623"/>
+<rect x="9" y="88" width="14" height="48" rx="6" fill="#18232e"/><rect x="12" y="93" width="4" height="36" rx="2" fill="#566a7d"/><path d="M22 92 L40 80" stroke="#18232e" stroke-width="4"/>
+<rect x="8" y="212" width="40" height="30" rx="8" fill="#0f1a24"/><rect x="13" y="218" width="22" height="9" rx="4" fill="#f1f8fc"/>
+<rect x="128" y="222" width="42" height="40" rx="6" fill="#0f1a24"/><g fill="#8e9baa"><rect x="133" y="232" width="32" height="4" rx="2"/><rect x="133" y="248" width="32" height="4" rx="2"/></g>
+<path d="M48 263 a40 40 0 0 1 80 0 Z M247 264 a39 34 0 0 1 78 0 Z M323 264 a39 34 0 0 1 78 0 Z" fill="#090f14"/>
+<g fill="url(#ptTire)" stroke="#090f14" stroke-width="3"><circle cx="88" cy="263" r="33"/><circle cx="286" cy="264" r="32"/><circle cx="362" cy="264" r="32"/><circle cx="829" cy="265" r="31"/><circle cx="901" cy="265" r="31"/><circle cx="973" cy="265" r="31"/></g>
+<g fill="url(#ptRim)" stroke="#7f8d9b" stroke-width="2"><circle cx="88" cy="263" r="19"/><circle cx="286" cy="264" r="18"/><circle cx="362" cy="264" r="18"/><circle cx="829" cy="265" r="18"/><circle cx="901" cy="265" r="18"/><circle cx="973" cy="265" r="18"/></g>
+<g fill="#1b3550"><circle cx="88" cy="263" r="8"/><circle cx="286" cy="264" r="7"/><circle cx="362" cy="264" r="7"/><circle cx="829" cy="265" r="7"/><circle cx="901" cy="265" r="7"/><circle cx="973" cy="265" r="7"/></g>
+<g fill="#c5d0da"><circle cx="88" cy="263" r="3.5"/><circle cx="286" cy="264" r="3"/><circle cx="362" cy="264" r="3"/><circle cx="829" cy="265" r="3"/><circle cx="901" cy="265" r="3"/><circle cx="973" cy="265" r="3"/></g>
+<text id="pickTruckTxt" x="648" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
 </svg></button>
       </div>
       <div id="pickNHWarn" style="display:none"><span id="pickNHWarnTxt"></span><button id="pickNHDetourBtn" type="button" style="display:none">🔀 Użyj objazdu</button></div>
@@ -2861,6 +2875,7 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
 
       <details class="rpSec rpArchive">
         <summary>Zatwierdzone i archiwum <span class="rpCnt" id="rpArchCount"></span></summary>
+        <div class="rpAct"><button type="button" data-act="rdelall">🗑 Usuń wszystkie zgłoszenia z archiwum</button></div>
         <details class="rpSec rpSub">
           <summary>Zatwierdzone ograniczenia <span class="rpCnt" id="rpApprCount"></span></summary>
           <div id="rpApproved"></div>
@@ -11017,7 +11032,7 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     const el = document.getElementById("navOrigin");
     const gpsOn = !!(lastPos && !gpsLost);
     document.body.classList.toggle("origin-gps", gpsOn);
-    document.body.classList.toggle("origin-wait", !gpsOn && !!navSelectedDest && !navSelectedOrigin && !(el.value || "").trim());   // miga, dopóki nie wybrano startu
+    document.body.classList.toggle("origin-wait", !gpsOn && !!navSelectedDest && !navSelectedOrigin && typeof pendingRouteMode !== "undefined" && !!pendingRouteMode && !(el.value || "").trim());   // miga, dopóki nie wybrano startu
     const ph = gpsOn ? "Twoja obecna lokalizacja" : "Start";
     if(el.placeholder !== ph) el.placeholder = ph;
     document.body.classList.toggle("route-ends", !!navSelectedDest && !!(navSelectedOrigin || (lastPos && !gpsLost && !(el.value || "").trim())));
@@ -12094,13 +12109,12 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     hidePoiAsk();
     updateAddWaypointVisibility();
     if(((noGpsMode && !lastPos) || gpsLost) && !navSelectedOrigin){      // bez GPS: cel trafia do pola „cel podróży”, a nad nim czeka pole punktu początkowego
-      pendingRouteMode = mode || null;
+      pendingRouteMode = mode || "plan";
       updateAddWaypointVisibility();            // dopiero teraz pojawia się pole punktu początkowego
       showDestPin();
-      showBanner("BRAK SYGNAŁU GPS", "Wpisz punkt początkowy albo włącz GPS", false);
       const o = document.getElementById("navOrigin");
       o.focus();                                // od razu, w tym samym dotknięciu — inaczej telefon nie otworzy klawiatury
-      setTimeout(() => { if(pendingRouteMode === (mode || null) && !navSelectedOrigin && document.activeElement !== o && document.activeElement !== document.getElementById("navOriginPc")) o.focus(); }, 120);
+      setTimeout(() => { if(pendingRouteMode === (mode || "plan") && !navSelectedOrigin && document.activeElement !== o && document.activeElement !== document.getElementById("navOriginPc")) o.focus(); }, 120);
       return;
     }
     confirmDestination();
@@ -12211,16 +12225,13 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     followUser = false;
     updateLocateBtnVisibility();
     showDestPin();
-    if(((noGpsMode && !lastPos) || gpsLost) && navUiState === "search"){   // brak GPS: komunikat i zamiast okna firmy od razu pole punktu początkowego
-      if(map) map.easeTo({ center: [d.lon, d.lat], zoom: 14, pitch: 0, bearing: 0, offset: [0, 0], duration: 600 });
-      gpsNoSignal();
-      return;
-    }
-    if(navUiState === "search" && !gpsFresh()) gpsCheck(() => {}, () => { if(navSelectedDest === d) gpsNoSignal(); });   // GPS mógł zostać wyłączony — sprawdzamy
+    // także bez GPS: najpierw pinezka i okno firmy; o punkt startowy pytamy dopiero po „Zaplanuj trasę” (acceptPoiAsk)
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();     // klawiatura nie zasłania pinezki
+    if(navUiState === "search" && !gpsFresh()) gpsCheck(() => {}, () => { if(lastPos) setGpsLost(true); });  // GPS mógł zostać wyłączony — wtedy znika „Jedź”
     const label = d.label || "";
     showPoiAsk(d.name || label.split(",")[0] || label, d.lat, d.lon, null, null, d.addr || null);
     if(typeof PS !== "undefined") PS.fromSearch = true;
-    if(map) map.easeTo({ center: [d.lon, d.lat], zoom: 14, pitch: 0, bearing: 0, offset: [0, 0], duration: 600 });
+    if(map) map.easeTo({ center: [d.lon, d.lat], zoom: 15, pitch: 0, bearing: 0, offset: [0, 0], duration: 600 });
   }
   // krok 1 (stary): użytkownik wybrał cel (Enter/podpowiedź) — pokaż go na mapie z pinezką, ale jeszcze nie licz trasy
   function confirmDestination(){
@@ -14186,6 +14197,7 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
   setNavPanelCollapsed(false);   // po starcie pole „Wpisz cel podróży” ma być od razu widoczne
   updateNavIconRowHeightVar();
   window.addEventListener("resize", updateNavIconRowHeightVar);
+  if(typeof ResizeObserver !== "undefined") new ResizeObserver(() => updateNavIconRowHeightVar()).observe(document.getElementById("navPanel"));   // panel znika/pojawia się → przyciski i prędkościomierz idą za nim
   setTimeout(updateNavIconRowHeightVar, 400); // po doładowaniu fontów wysokości bywają inne
 
   document.getElementById("navSettingsBtn").addEventListener("click", openNavSettings);
@@ -15988,7 +16000,7 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     try{ startGps(); }catch(e){}
     if(!navSelectedDest || navSelectedOrigin || !["search", "confirm", "picker"].includes(navUiState)) return;
     hidePoiAsk();
-    pendingRouteMode = null;
+    pendingRouteMode = "plan";                   // teraz czekamy na start: pole miga
     if(navUiState !== "search") setNavUiState("search");
     updateAddWaypointVisibility();
     showDestPin();
@@ -19710,8 +19722,78 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
         ${pending ? `<input class="rpInput" type="text" inputmode="decimal" placeholder="${r.kind === "weight" ? "limit, t" : "wys., np. 13'6\" lub 4.1"}" value="${hgvEsc(cur)}" aria-label="Limit">` : ""}
         <button type="button" data-act="show" data-lat="${r.lat}" data-lon="${r.lon}">Pokaż na mapie</button>
         ${pending ? `<button type="button" data-act="ok" class="psPrimary">✔ Zatwierdź</button><button type="button" data-act="no">✖ Odrzuć</button>`
-                  : `<button type="button" data-act="del">Usuń</button>`}
+                  : RP_DEL_BTN}
       </div></div>`;
+  }
+  /* ---------- archiwum: „usuń zgłoszenie” — znika tylko z listy, dane na mapie zostają ---------- */
+  const RP_GONE = "report_deleted";                       // znacznik w reviewed_by (wiersz musi zostać w bazie: to on jest wpisem na mapie)
+  const RP_KEPT = `&or=(reviewed_by.is.null,reviewed_by.neq.${RP_GONE})`;
+  const RP_ARCH = { rpApproved: ["hgv_reports", "status=eq.approved"], rpCamOut: ["camera_flags", "status=in.(removed,applied)"],
+    rpAlOut: ["along_flags", "status=eq.excluded"], rpSugOut: ["poi_suggestions", "status=in.(approved,rejected)"] };
+  const RP_DEL_BTN = `<button type="button" data-act="rdel">🗑 Usuń zgłoszenie</button>`;
+  async function rpArchDelete(table, filter){      // poprawki firm można skasować całkiem (zatwierdzone dane leżą w osobnych tabelach)
+    if(table === "poi_suggestions") await supaAdminRequest("DELETE", `${table}?${filter}`);
+    else await supaAdminRequest("PATCH", `${table}?${filter}`, { reviewed_by: RP_GONE }, "return=minimal");
+  }
+
+  /* ---------- sprawdzenie propozycji w TomTom (tylko na ekranie, nic nie trafia do bazy — licencja TomTom) ---------- */
+  const rpTtCache = new Map();
+  async function rpTtSearch(name, lat, lon){
+    const p = new URLSearchParams({ lat: String(lat), lon: String(lon), radius: "300", limit: "10", openingHours: "nextSevenDays", countrySet: NAV_DEFAULT_COUNTRY });
+    const path = "/search/2/poiSearch/" + encodeURIComponent(name) + ".json?" + p;
+    let r = null;
+    if(tomtomApiKey) r = await fetchWithTimeout("https://api.tomtom.com" + path + "&key=" + encodeURIComponent(tomtomApiKey), 8000).catch(() => null);
+    if(!r || !r.ok) r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey } });
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return ((await r.json()).results || []).filter(x => x.poi && x.poi.name && x.position && namesMatch(name, x.poi.name))
+      .sort((a, b) => _dM(lat, lon, a.position.lat, a.position.lon) - _dM(lat, lon, b.position.lat, b.position.lon));
+  }
+  const rpPhone = s => String(s || "").replace(/\(0\)/g, "").replace(/\D/g, "").replace(/^(00)?44/, "").replace(/^0/, "");
+  const rpHost = s => String(s || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];
+  const rpPc = s => { const m = String(s || "").toUpperCase().match(/[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}/); return m ? m[0].replace(/\s/g, "") : ""; };
+  function rpCompare(sg, hits){      // → { ok: [co się zgadza], no: [czego TomTom nie potwierdza] }
+    const ok = [], no = [], best = hits[0];
+    const mark = (label, good) => (good ? ok : no).push(label);
+    if(sg.new_name) mark("nazwa", hits.some(h => namesMatch(sg.new_name, h.poi.name)));
+    else if(best) ok.push("firma w tym miejscu");
+    if(sg.address && rpPc(sg.address)) mark("kod pocztowy", !!best && [best.address && best.address.extendedPostalCode, best.address && best.address.postalCode].some(x => String(x || "").split(",").some(y => rpPc(y) === rpPc(sg.address))));
+    if(sg.phone) mark("telefon", !!best && !!rpPhone(sg.phone) && rpPhone(best.poi.phone) === rpPhone(sg.phone));
+    if(sg.url) mark("strona WWW", !!best && !!rpHost(best.poi.url) && rpHost(best.poi.url) === rpHost(sg.url));
+    if(sg.hours){
+      const mine = psOsmHours(sg.hours), byDate = best ? psParseHours(best.poi.openingHours) : {};
+      let same = false;
+      if(mine && Object.keys(byDate).length){
+        const tt = [[], [], [], [], [], [], []];
+        Object.keys(byDate).forEach(ds => { tt[(new Date(ds + "T12:00:00").getDay() + 6) % 7] = byDate[ds].slice().sort((x, y) => x.a - y.a); });
+        same = psWeekToOsm(tt) === psWeekToOsm(mine.map(d => d.map(x => ({ a: x.a, b: Math.min(x.b, 1440) }))));
+      }
+      mark("godziny", same);
+    }
+    return { ok, no };
+  }
+  function rpTtShow(id, html, good){
+    const item = [...hgvEl("rpSug").querySelectorAll(".rpItem")].find(e => e.dataset.id === String(id));
+    const box = item && item.querySelector(".rpTt"); if(!box) return;
+    box.innerHTML = html; box.classList.toggle("ok", !!good);
+  }
+  let rpTtRun = 0;
+  async function rpTtCheck(list){
+    const run = ++rpTtRun;
+    for(const sg of list){
+      if(run !== rpTtRun) return;
+      let res = rpTtCache.get(String(sg.id));
+      if(!res){
+        try{
+          let hits = await rpTtSearch(sg.new_name || sg.name, sg.lat, sg.lon);
+          const nameFound = hits.length > 0;
+          if(!nameFound && sg.new_name && sg.new_name !== sg.name) hits = await rpTtSearch(sg.name, sg.lat, sg.lon);   // pozostałe dane sprawdzamy pod dotychczasową nazwą
+          res = rpCompare(sg, hits);
+          rpTtCache.set(String(sg.id), res);
+          await new Promise(w => setTimeout(w, 300));          // limit zapytań TomTom na sekundę
+        }catch(e){ rpTtShow(sg.id, "TomTom: nie udało się sprawdzić (↻ Odśwież listę)", false); continue; }
+      }
+      rpTtShow(sg.id, res.ok.length ? `<b>✔ Potwierdzone przez TomTom:</b> ${hgvEsc(res.ok.join(", "))}${res.no.length ? `<br><span>Bez potwierdzenia: ${hgvEsc(res.no.join(", "))}</span>` : ""}` : "TomTom: brak potwierdzenia", res.ok.length > 0);
+    }
   }
   function sugItemHtml(r, out){
     const rows = [[r.kind === "new_place" ? "Nowa nazwa budynku:" : "Nowa nazwa:", r.new_name], ["Adres:", r.address], ["Tel.:", r.phone], ["WWW:", r.url], ["Godziny:", r.hours], ["Notatka:", r.note]].filter(x => x[1]).map(x => `<div class="rpNote">${x[0]} ${hgvEsc(x[1])}</div>`).join("");
@@ -19719,15 +19801,16 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
       <div class="rpHead"><span class="rpKind">${hgvEsc(r.name)}</span>${out ? `<b class="rpVal">${r.status === "approved" ? "✔ Zatwierdzone" : "✖ Odrzucone"}</b>` : ""}</div>
       <div class="psMuted">${Number(r.lat).toFixed(5)}, ${Number(r.lon).toFixed(5)} · ${hgvEsc(hgvDate(out && r.reviewed_at ? r.reviewed_at : r.created_at))} · kierowca</div>
       ${rows}
+      ${out ? "" : `<div class="rpTt">TomTom: sprawdzam…</div>`}
       <div class="rpAct"><button type="button" data-act="show" data-lat="${r.lat}" data-lon="${r.lon}">Pokaż na mapie</button>
-        ${out ? "" : `<button type="button" data-act="sok" class="psPrimary">✔ Zatwierdź</button><button type="button" data-act="sno">✖ Odrzuć</button>`}</div></div>`;
+        ${out ? RP_DEL_BTN : `<button type="button" data-act="sok" class="psPrimary">✔ Zatwierdź</button><button type="button" data-act="sno">✖ Odrzuć</button>`}</div></div>`;
   }
   function alFlagItemHtml(r, out){      // punkt „Po drodze” zgłoszony jako nieodpowiedni dla HGV (js/50, sql/along_flags.sql)
     return `<div class="rpItem" data-id="${hgvEsc(r.id)}">
       <div class="rpHead"><span class="rpKind">${hgvEsc(r.name)}</span><b class="rpVal">${r.kind === "fuel" ? "Paliwo / serwis" : "Parking HGV"}</b></div>
       <div class="psMuted">${Number(r.lat).toFixed(5)}, ${Number(r.lon).toFixed(5)} · ${hgvEsc(hgvDate(r.created_at))}</div>
       <div class="rpAct"><button type="button" data-act="show" data-lat="${r.lat}" data-lon="${r.lon}">Pokaż na mapie</button>
-        ${out ? `<button type="button" data-act="alback">Przywróć na listę</button>` : `<button type="button" data-act="alok" class="psPrimary">✔ Usuń z listy</button><button type="button" data-act="alno">✖ Zostaw</button>`}</div></div>`;
+        ${out ? `<button type="button" data-act="alback">Przywróć na listę</button>${RP_DEL_BTN}` : `<button type="button" data-act="alok" class="psPrimary">✔ Usuń z listy</button><button type="button" data-act="alno">✖ Zostaw</button>`}</div></div>`;
   }
   function camFlagItemHtml(r, out){     // zmiany fotoradarów zgłoszone przez kierowców / wprowadzone przez administratora (js/64, sql/camera_flags.sql)
     const act = r.action || "remove";
@@ -19738,7 +19821,7 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
       <div class="rpHead"><span class="rpKind">${hgvEsc(r.name || "Fotoradar")}</span><b class="rpVal">${hgvEsc(k)}</b></div>
       <div class="psMuted">${Number(first[0]).toFixed(5)}, ${Number(first[1]).toFixed(5)} · ${hgvEsc(hgvDate(r.created_at))}</div>
       <div class="rpAct"><button type="button" data-act="show" data-lat="${first[0]}" data-lon="${first[1]}">Pokaż na mapie</button>
-        ${out ? `<button type="button" data-act="camback">Cofnij zmianę</button>` : `<button type="button" data-act="camok" data-ca="${hgvEsc(act)}" class="psPrimary">${okTxt}</button><button type="button" data-act="camno">✖ Odrzuć</button>`}</div></div>`;
+        ${out ? `<button type="button" data-act="camback">Cofnij zmianę</button>${RP_DEL_BTN}` : `<button type="button" data-act="camok" data-ca="${hgvEsc(act)}" class="psPrimary">${okTxt}</button><button type="button" data-act="camno">✖ Odrzuć</button>`}</div></div>`;
   }
   async function hgvPanelLoad(){
     const list = hgvEl("rpList"), appr = hgvEl("rpApproved");
@@ -19747,7 +19830,7 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     try{
       const cols = "id,kind,value,lat,lon,place,note,coords,status,source,created_at";
       pend = await hgvAdminGet(`hgv_reports?select=${cols}&status=eq.pending&order=created_at.desc&limit=200`);
-      ok = await hgvAdminGet(`hgv_reports?select=${cols}&status=eq.approved&order=created_at.desc&limit=100`);
+      ok = await hgvAdminGet(`hgv_reports?select=${cols}&status=eq.approved${RP_KEPT}&order=created_at.desc&limit=100`);
     }catch(e){
       list.innerHTML = `<div class="psMuted">Nie udało się pobrać zgłoszeń: ${hgvEsc(e.message || e)}. Czy uruchomiono sql/poi_sheet.sql (sekcja 7)?</div>`;
       return;
@@ -19760,6 +19843,7 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     HGVC.sugg = sug;
     hgvEl("rpSug").innerHTML = sug.length ? sug.map(sugItemHtml).join("") : `<div class="psMuted">Brak propozycji poprawek.</div>`;
     hgvEl("rpSugCount").textContent = sug.length ? "(" + sug.length + ")" : "";
+    rpTtCheck(sug);
     let sugOut = [];
     try{ sugOut = await hgvAdminGet("poi_suggestions?select=id,name,lat,lon,phone,url,hours,note,new_name,kind,address,status,created_at,reviewed_at&status=in.(approved,rejected)&order=reviewed_at.desc.nullslast&limit=100"); }catch(e){
       try{ sugOut = await hgvAdminGet("poi_suggestions?select=id,name,lat,lon,phone,url,hours,note,status,created_at,reviewed_at&status=in.(approved,rejected)&order=reviewed_at.desc.nullslast&limit=100"); }catch(e2){}
@@ -19768,7 +19852,7 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     let alp = [], alo = [];
     try{
       alp = await hgvAdminGet("along_flags?select=id,kind,name,lat,lon,created_at&status=eq.pending&order=created_at.desc&limit=200");
-      alo = await hgvAdminGet("along_flags?select=id,kind,name,lat,lon,created_at&status=eq.excluded&order=created_at.desc&limit=100");
+      alo = await hgvAdminGet("along_flags?select=id,kind,name,lat,lon,created_at&status=eq.excluded" + RP_KEPT + "&order=created_at.desc&limit=100");
     }catch(e){}
     hgvEl("rpAl").innerHTML = alp.length ? alp.map(r => alFlagItemHtml(r, false)).join("") : `<div class="psMuted">Brak zgłoszeń.</div>`;
     hgvEl("rpAlOut").innerHTML = alo.length ? alo.map(r => alFlagItemHtml(r, true)).join("") : `<div class="psMuted">Brak usuniętych punktów.</div>`;
@@ -19776,7 +19860,7 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     let cfp = [], cfo = [];
     try{
       cfp = await hgvAdminGet("camera_flags?select=id,kind,name,lat,lon,action,extra,created_at&status=eq.pending&order=created_at.desc&limit=200");
-      cfo = await hgvAdminGet("camera_flags?select=id,kind,name,lat,lon,action,extra,created_at&status=in.(removed,applied)&order=created_at.desc&limit=100");
+      cfo = await hgvAdminGet("camera_flags?select=id,kind,name,lat,lon,action,extra,created_at&status=in.(removed,applied)" + RP_KEPT + "&order=created_at.desc&limit=100");
     }catch(e){}
     hgvEl("rpCam").innerHTML = cfp.length ? cfp.map(r => camFlagItemHtml(r, false)).join("") : `<div class="psMuted">Brak zgłoszeń.</div>`;
     hgvEl("rpCamOut").innerHTML = cfo.length ? cfo.map(r => camFlagItemHtml(r, true)).join("") : `<div class="psMuted">Brak zatwierdzonych zmian.</div>`;
@@ -19815,8 +19899,23 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
     }catch(e){}
   }
   async function hgvPanelAct(btn){
+    if(btn.dataset.act === "rdelall"){
+      if(!window.confirm("Usunąć WSZYSTKIE zgłoszenia z archiwum? Zmiany na mapie zostają.")) return;
+      btn.disabled = true; let fail = "";
+      for(const [table, filter] of Object.values(RP_ARCH)){ try{ await rpArchDelete(table, filter); }catch(e){ fail = String(e.message || e).slice(0, 100); } }
+      btn.disabled = false;
+      showBanner(fail ? "NIE WSZYSTKO USUNIĘTE" : "ARCHIWUM WYCZYSZCZONE", fail || "Zmiany na mapie zostały", false);
+      hgvPanelLoad(); return;
+    }
     const item = btn.closest(".rpItem"); if(!item) return;
     const act = btn.dataset.act, id = item.dataset.id;
+    if(act === "rdel"){
+      const box = Object.keys(RP_ARCH).find(k => hgvEl(k).contains(item)); if(!box) return;
+      if(!window.confirm("Usunąć to zgłoszenie z listy? Zmiana na mapie zostaje.")) return;
+      try{ await rpArchDelete(RP_ARCH[box][0], "id=eq." + encodeURIComponent(id)); }
+      catch(e){ showBanner("NIE USUNIĘTO", String(e.message || e).slice(0, 100), false); return; }
+      hgvPanelLoad(); return;
+    }
     if(act === "show"){ hgvShowOnMap(Number(btn.dataset.lat), Number(btn.dataset.lon)); return; }
     const askTxt = act === "camback" ? "Cofnąć tę zmianę fotoradaru? Wróci stan sprzed zmiany."
       : act === "alok" ? "Usunąć ten punkt z listy „Po drodze” u wszystkich kierowców?"
@@ -19886,9 +19985,6 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
         showBanner("ZATWIERDZONE", "Ograniczenie widzą już wszyscy kierowcy", false);
       } else if(act === "no"){
         await supaAdminRequest("PATCH", `hgv_reports?id=eq.${encodeURIComponent(id)}`, { status: "rejected", reviewed_at: new Date().toISOString(), reviewed_by: (typeof adminEmail === "function" && adminEmail()) || null }, "return=minimal");
-      } else if(act === "del"){
-        if(!window.confirm("Usunąć to ograniczenie?")) return;
-        await supaAdminRequest("DELETE", `hgv_reports?id=eq.${encodeURIComponent(id)}`);
       }
     }catch(e){ showBanner("NIE ZAPISANO", String(e.message || e).slice(0, 100), false); return; }
     await hgvCustomLoad(); hgvPanelLoad();
