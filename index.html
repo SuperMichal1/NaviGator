@@ -839,6 +839,12 @@
   .navClearBtn:active{ background: rgba(0,0,0,0.22); }
   body.night .navClearBtn{ background: rgba(255,255,255,0.14); color:#eee; }
   #navDestCombo.has-dest #navDestClear, #navDestCombo.has-pc #navPostcodeClear, #navOriginCombo.has-dest #navOriginClear, #navOriginCombo.has-pc #navOriginPcClear{ display:block; }
+  /* pole celu: w trakcie wpisywania lupa (szukaj w okolicy), po wybraniu celu ✕ */
+  #navDestClear .x{ display:none; }
+  #navDestClear .lupa{ display:block; width:22px; height:22px; margin:auto; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
+  #navDestCombo #navDestClear{ flex-basis:42px; width:42px; height:42px; }
+  #navDestCombo.picked #navDestClear .x{ display:inline; }
+  #navDestCombo.picked #navDestClear .lupa{ display:none; }
   /* cel wybrany z listy: zamiast kodu pocztowego tylko ✕, które czyści cel */
   #navDestCombo.picked :is(#navPostcode, .navComboSep, #navPostcodeClear), #navOriginCombo.picked :is(#navOriginPc, .navComboSep, #navOriginPcClear){ display:none !important; }
   #navDestCombo #navPostcode, #navOriginCombo #navOriginPc{ flex:0 0 96px; width:96px; padding-left:6px; padding-right:4px; }
@@ -2180,6 +2186,34 @@ body:has(#btnFitRoute.visible):has(#btnCompass.visible) #reportFloat{ bottom:cal
 #navPanel[data-navstate="search"] .navHeader{ display:none; }
 /* bez działającego GPS nie ma przycisków rozpoczynających jazdę (body.origin-gps = GPS działa, js/24) */
 body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !important; }
+/* wyniki w okolicy jako pinezki (js/68) */
+.area-pin{ display:flex; flex-direction:column; align-items:center; gap:2px; min-width:48px; padding:0; margin:0; background:none; border:0; box-shadow:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.area-pin span{ max-width:130px; padding:2px 7px; border-radius:8px; background:rgba(13,28,36,.88); color:#fff; font:700 11px/1.3 'Inter',system-ui,sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.area-pin svg{ width:34px; height:45px; fill:#e8590c; stroke:#fff; stroke-width:1.6; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+.area-pin svg circle{ fill:#fff; stroke:none; }
+.area-pin.sel{ visibility:hidden; }
+body:not(.has-dest) .area-pin.sel{ visibility:visible; }
+#areaChip{ position:fixed; left:50%; transform:translateX(-50%); top:calc(env(safe-area-inset-top, 0px) + 128px); z-index:45; display:flex; align-items:center; gap:8px; max-width:88vw; padding:4px 4px 4px 14px; border-radius:999px; background:rgba(13,28,36,.92); color:#fff; font:700 14px 'Inter',system-ui,sans-serif; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+#areaChip span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#areaChip button{ flex:none; width:40px; height:40px; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.16); color:#fff; font-size:16px; cursor:pointer; }
+body:not(.has-dest) #areaChip{ top:calc(env(safe-area-inset-top, 0px) + 74px); }
+body.flag-placing #areaChip, body:has(#navSettingsPanel.open) #areaChip{ display:none; }
+/* podpis wybranej firmy pod pinezką + przycisk dodania nazwy (js/69) */
+.dest-pin .destName{ position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); width:max-content; max-width:200px; padding:3px 9px; border-radius:9px; background:rgba(13,28,36,.9); color:#fff; font:700 13px/1.3 'Inter',system-ui,sans-serif; text-align:center; overflow-wrap:anywhere; pointer-events:none; }
+.dest-pin .destName:empty, body:has(#navPanel[data-navstate="nav"]) .destName{ display:none; }
+#poiAsk #psAddName{ display:none; }
+#poiAsk #psAddName.show{ display:inline-block; }
+/* lista wyników pod paskiem (js/68) */
+#areaChip #areaListBtn[aria-expanded="true"]{ background:#26756d; }
+#areaList{ position:fixed; left:10px; right:10px; max-width:520px; margin:0 auto; top:calc(env(safe-area-inset-top, 0px) + 180px); max-height:52vh; overflow-y:auto; overscroll-behavior:contain; z-index:46; padding:6px; border-radius:16px; background:rgba(13,28,36,.96); color:#fff; box-shadow:0 8px 24px rgba(0,0,0,.45); font-family:'Inter',system-ui,sans-serif; }
+body:not(.has-dest) #areaList{ top:calc(env(safe-area-inset-top, 0px) + 126px); }
+#areaList .alsHead{ padding:4px 10px 6px; font-size:11px; opacity:.65; }
+#areaList .alsRow{ display:flex; width:100%; align-items:center; justify-content:space-between; gap:10px; min-height:56px; padding:8px 10px; margin:0; border:0; border-top:1px solid rgba(255,255,255,.12); border-radius:0; background:none; color:inherit; text-align:left; cursor:pointer; }
+#areaList .alsRow span{ display:flex; flex-direction:column; min-width:0; }
+#areaList .alsRow b{ font-size:15px; overflow-wrap:anywhere; }
+#areaList .alsRow small{ font-size:13px; opacity:.75; overflow-wrap:anywhere; }
+#areaList .alsRow em{ flex:none; font-style:normal; font-weight:700; font-size:14px; }
+body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display:none; }
 /* ekran startowy: dolny panel nie ma tam treści (sam uchwyt) — widać go tylko, gdy pokazuje błąd lub stan */
 #navPanel[data-navstate="search"]:not(.truck-open):not(.billboard-open):not(:has(#navError.show, #navStatus.show, #navRetryBtn.show, #navRouteInfo.show)){ display:none; }
 </style>
@@ -2267,6 +2301,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
       <button id="poiAskYes" type="button">➜ Zaplanuj trasę</button>
       <button id="psPublish" type="button">⬆ Opublikuj</button>
       <button id="psShare" type="button">📤 Udostępnij</button>
+      <button id="psAddName" type="button">＋ Dodaj nazwę na budynek</button>
     </div>
     <div class="psAsking" id="psAsking">
       <div class="psAskQ">Co chcesz dodać?</div>
@@ -2527,7 +2562,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
           <button id="navOriginClear" class="navClearBtn" type="button" aria-label="Wyczyść start">✕</button>
           <div id="navOriginGps" class="navOriginGps" role="button" title="Start z mojej pozycji GPS" aria-label="Start z mojej pozycji GPS"><svg class="si"><use href="#si-sat"/></svg></div>
           <span class="navComboSep" aria-hidden="true"></span>
-          <input type="text" id="navOriginPc" class="navStopInput" placeholder="Kod pocztowy" maxlength="8" enterkeyhint="go" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kod pocztowy punktu początkowego">
+          <input type="text" id="navOriginPc" class="navStopInput" placeholder="Kod pocztowy" maxlength="24" enterkeyhint="search" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kod pocztowy punktu początkowego">
           <button id="navOriginPcClear" class="navClearBtn" type="button" aria-label="Wyczyść kod pocztowy startu">✕</button>
         </div>
         <div id="navOriginSuggestions" class="navSuggestions"></div>
@@ -2539,10 +2574,10 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
     <div id="navDestWrap" class="navStopWrap">
       <div id="navDestCombo">
         <input type="text" id="navDest" class="navStopInput" placeholder="Gdzie chcesz jechać?" autocomplete="off">
-        <button id="navDestClear" class="navClearBtn" type="button" aria-label="Wyczyść cel">✕</button>
+        <button id="navDestClear" class="navClearBtn" type="button" aria-label="Szukaj w okolicy / wyczyść cel"><span class="x">✕</span><svg class="lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
         <button id="navDestFav" type="button" hidden aria-hidden="true" tabindex="-1">☆</button>
         <span class="navComboSep" aria-hidden="true"></span>
-        <input type="text" id="navPostcode" class="navStopInput" placeholder="Kod pocztowy" maxlength="8" enterkeyhint="go" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kod pocztowy — pokaż firmy w okolicy">
+        <input type="text" id="navPostcode" class="navStopInput" placeholder="Kod pocztowy" maxlength="24" enterkeyhint="search" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kod pocztowy — pokaż firmy w okolicy">
         <button id="navPostcodeClear" class="navClearBtn" type="button" aria-label="Wyczyść kod pocztowy">✕</button>
       </div>
       <div id="navSuggestions" class="navSuggestions"></div>
@@ -4631,7 +4666,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
   const COMPANY_LABEL_NIGHT = "#FFD27A";
   function applyCompanyLabelStyle(night){
     if(!map) return;
-    ["hgv-companies-icon", "place-names-icon"].forEach(id => {
+    ["hgv-companies-icon", "place-names-icon", "saved-points-icon"].forEach(id => {
       if(!map.getLayer(id)) return;
       try{
         map.setPaintProperty(id, "text-color", night ? COMPANY_LABEL_NIGHT : "#333");
@@ -9866,6 +9901,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
           else if((" " + full).includes(" " + nameQ)) nmS = 1;
           else if(toks.length > 1 && toks.every(t => (" " + full).includes(" " + t))) nmS = 1.5;
           else if(nameQ.length >= 3 && full.includes(nameQ)) nmS = 2;
+          else if(nameQ.length >= 4 && hasAllQueryWords(nameQ, { poi: { name: nameOnly }, address: { municipality: e.city, postalCode: e.pc, freeformAddress: e.label } })) nmS = 3;   // literówka / skrót
           else return;
         }
         hits.push({ e, nmS, pcS });
@@ -10082,6 +10118,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
       ? _freeUniq([p.name, p.district && p.district !== p.name ? p.district : "", p.county || p.state])
       : _freeUniq([isPoi ? p.name : "", line, muni, p.postcode]);
     const r = {
+      free: true,      // dane OpenStreetMap (można je trzymać na stałe, js/69)
       type: isPlace ? "Geography" : (isPoi ? "POI" : (street ? "Street" : "Geography")),
       position: { lat: c[1], lon: c[0] },
       address: { freeformAddress: parts.join(", ") || p.name || "Nieznany adres", streetName: street || undefined, streetNumber: p.housenumber || undefined,
@@ -10285,14 +10322,15 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
     const out = [];
     const add = (name, lat, lon, addr) => {
       if(!name || typeof lat !== "number" || typeof lon !== "number") return;
-      if(!(name.toLowerCase().includes(q) || namesMatch(query, name))) return;
+      if(!(name.toLowerCase().includes(q) || namesMatch(query, name) ||
+        (q.length >= 4 && (!bias || _dM(bias.lat, bias.lon, lat, lon) < 80000) && hasAllQueryWords(query, { local: true, poi: { name } })))) return;   // literówki i skróty — tylko w okolicy
       if(out.some(o => o.poi.name.toLowerCase() === name.toLowerCase() && _dM(o.position.lat, o.position.lon, lat, lon) < 100)) return;
       out.push({ local: true, poi: { name }, address: { freeformAddress: name }, position: { lat, lon }, _addrTxt: addr || "",
         _d: bias ? _dM(bias.lat, bias.lon, lat, lon) : 0 });
     };
     placeNames.forEach(p => add(p.name, p.lat, p.lon, p.address));
     hgvCompaniesCache.forEach(f => { const c = f.geometry && f.geometry.coordinates; if(c) add(f.properties && f.properties.name, c[1], c[0], f.properties && f.properties.address); });
-    return out.sort((a, b) => a._d - b._d).slice(0, 3);
+    return preferStrict(query, out).sort((a, b) => a._d - b._d).slice(0, 3);
   }
 
   /* ---------- czy wszystkie słowa zapytania są w nazwie lub adresie ---------- */
@@ -10300,12 +10338,47 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
   function searchNorm(s){
     return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, " ").trim();
   }
-  function hasAllQueryWords(query, r){
+  // skróty z adresów dostawczych → co mogą oznaczać (pierwsze znaczenie idzie też do wyszukiwarki w sieci)
+  const QUERY_ABBR = { rdc: ["distribution centre", "regional distribution", "distribution"], ndc: ["national distribution centre", "national distribution", "distribution"],
+    dc: ["distribution centre", "distribution"], dist: ["distribution"], whse: ["warehouse"], wh: ["warehouse"], ind: ["industrial"], est: ["estate"], centre: ["center"], center: ["centre"] };
+  function expandQuery(q){
+    return searchNorm(q).split(" ").map(w => (QUERY_ABBR[w] && w !== "centre" && w !== "center") ? QUERY_ABBR[w][0] : w).join(" ");
+  }
+  function wordDistance(a, b){      // liczba literówek (zamiana, brak, nadmiar, przestawienie sąsiednich liter)
+    let p2 = null, p = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for(let i = 1; i <= a.length; i++){
+      const c = [i];
+      for(let j = 1; j <= b.length; j++){
+        c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if(i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], p2[j - 2] + 1);
+      }
+      p2 = p; p = c;
+    }
+    return p[b.length];
+  }
+  function queryWordHit(w, text, tokens, strict){
+    if(text.includes(w)) return true;
+    const padded = " " + text + " ";
+    if((QUERY_ABBR[w] || []).some(x => padded.includes(" " + x))) return true;
+    if((w === "distribution") && /\b(r|n)?dc\b/.test(text)) return true;
+    if(/\d/.test(w)) return /[a-z]/.test(w) && text.replace(/ /g, "").includes(w);    // kody typu BHX4 („BHX 4”) — bez zgadywania
+    if(strict || w.length < 4) return false;
+    if(w.length === 4) return tokens.some(t => t.length === 4 && t[0] === w[0] && [...t].sort().join("") === [...w].sort().join("") && wordDistance(w, t) === 1);   // krótkie słowa: tylko przestawione litery (Ceva ≠ Cera)
+    const max = w.length >= 8 ? 2 : 1;
+    return tokens.some(t => (t[0] === w[0] || t[1] === w[0]) && Math.abs(t.length - w.length) <= max && wordDistance(w, t) <= max);
+  }
+  // gdy są trafienia bez poprawiania literówek, tylko one zostają (Bolton nie dokłada Boston)
+  function preferStrict(query, list){
+    const s = list.filter(r => hasAllQueryWords(query, r, true));
+    return s.length ? s : list;
+  }
+  function hasAllQueryWords(query, r, strict){
     const words = searchNorm(query).split(" ").filter(w => w.length >= 2 && !QUERY_SKIP_WORDS.includes(w));
     const a = r.address || {};
     const text = searchNorm([r.poi && r.poi.name, a.municipality, a.postalCode, a.streetName,
       r.local ? "" : a.localName, r.local ? "" : a.freeformAddress].filter(Boolean).join(" "));
-    return words.every(w => text.includes(w));
+    const tokens = text.split(" ");
+    return words.every(w => queryWordHit(w, text, tokens, strict));
   }
 
   /* ---------- ranking podpowiedzi: pełny adres z geokodera > częściowy > wpis z bazy kierowców ---------- */
@@ -10413,6 +10486,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
     if(!destHistory.length){ showBanner("HISTORIA PUSTA", "Nie ma czego czyścić", false); return; }
     if(!confirm("Wyczyścić historię celów? Ulubione zostaną.")) return;
     destHistory = []; writePlaceList(HIST_KEY, destHistory); smartClear();
+    if(typeof savedPointsClear === "function") savedPointsClear();
     showBanner("HISTORIA WYCZYSZCZONA", "Ulubione zostały", false);
   });
 
@@ -10612,6 +10686,11 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
           .catch(err => { if(err.message === "UNAUTHORIZED") return freeSrc(); throw err; });   // nieprawidłowy klucz → darmowa wyszukiwarka zamiast błędu
       }
       src
+        .then(results => {      // nic nie pasuje do wszystkich słów (skrót, literówka, kod oddziału) → druga, „wyrozumiała” próba
+          if(query.length < 4 || typeof asFallback !== "function" || results.some(r => hasAllQueryWords(query, r))) return results;
+          return Promise.race([asFallback(query, bias, 0, signal), new Promise(res => setTimeout(() => res([]), 3000))])
+            .then(extra => extra.concat(results)).catch(e => { if(e.name === "AbortError") throw e; return results; });
+        })
         .then(results => {
           // najpierw nazwy z bazy kierowców/firm HGV (darmowe, bez TomTom), potem wyniki TomTom
           const local = localNameMatches(query, bias).filter(l => !results.some(r =>
@@ -10629,7 +10708,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
           return Promise.race([enrichLocalAddresses(local, signal), new Promise(res => setTimeout(res, 1800))])
             .then(() => {
               // wpisy z bazy kierowców: po uzupełnieniu miasta/kodu muszą pasować do wszystkich słów (przy kodzie pocztowym bez zmian)
-              const matched = pcBias ? local : local.filter(l => hasAllQueryWords(query, l));
+              const matched = pcBias ? local : preferStrict(query, local.filter(l => hasAllQueryWords(query, l)));
               const ranked = rank(results.concat(matched));
               const first = ranked.find(r => r.position && !(r.poi && r.poi.name && r.type === "POI"));
               const hasQ = !/^\s*$/.test(query);
@@ -10684,6 +10763,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
       if(timer) clearTimeout(timer);
       if(opts.hasSelection && opts.hasSelection()){ if(opts.onEnterConfirm) opts.onEnterConfirm(); return; }
       const q = e.target.value.trim();
+      if(opts.onSearch){ opts.onSearch(); return; }          // pole celu: Enter / „Szukaj” = pinezki w okolicy (js/68)
       const first = box.querySelector(".navSuggestion");
       // podpowiedzi muszą pasować do wpisanego tekstu (inaczej są nieaktualne)
       if(first && suggestionsFor === q) first.click();
@@ -10744,24 +10824,27 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
       bias: () => (pcCompanies && pcCompanies.c) ? { lat: pcCompanies.c.lat, lon: pcCompanies.c.lon } : null,   // z wpisanym kodem szukaj firm wokół niego
       hasSelection: () => !!navSelectedDest,
       onEnterConfirm: () => openDestinationSheet(),
-      // Wybór wyniku: pinezka staje tam, dokąd GPS faktycznie ma doprowadzić — jeśli TomTom
-      // podaje punkt wjazdu/dojazdu ("main entry point"), używamy go, inaczej środka adresu.
-      onSelect: (r) => {
-        const label = navResultLabel(r);
-        const entry = (r.entryPoints || []).find(e => e.type === "main");
-        const pos = (entry && entry.position) || r.position;
-        const ad = r.address || {};
-        navSelectedDest = { lat: pos.lat, lon: pos.lon, label, name: (r.poi && r.poi.name) || null,
-          pc: ad.postalCode || "", city: ad.municipality || ad.localName || "",   // do cache podpowiedzi (js/23b)
-          orig: smartOrigFor(r, pos, label, ad) };   // pierwotny punkt wyniku — do późniejszej poprawki pozycji pinezki
-        navSelectedDest.addr = ad.freeformAddress || "";
-        document.getElementById("navDest").value = label;
-        updateAddWaypointVisibility();
-        openDestinationSheet();
-        if(typeof navSearchHistDrop === "function") navSearchHistDrop();
-      }
+      onSearch: () => areaSearch(),
+      onSelect: r => selectDestResult(r)
     }
   );
+  // Wybór wyniku (z listy albo z pinezki w okolicy, js/68): pinezka staje tam, dokąd GPS faktycznie ma doprowadzić — jeśli
+  // TomTom podaje punkt wjazdu/dojazdu ("main entry point"), używamy go, inaczej środka adresu.
+  function selectDestResult(r){
+    const label = navResultLabel(r);
+    const entry = (r.entryPoints || []).find(e => e.type === "main");
+    const pos = (entry && entry.position) || r.position;
+    const ad = r.address || {};
+    navSelectedDest = { lat: pos.lat, lon: pos.lon, label, name: (r.poi && r.poi.name) || null,
+      pc: ad.postalCode || "", city: ad.municipality || ad.localName || "",   // do cache podpowiedzi (js/23b)
+      orig: smartOrigFor(r, pos, label, ad) };   // pierwotny punkt wyniku — do późniejszej poprawki pozycji pinezki
+    navSelectedDest.addr = ad.freeformAddress || "";
+    document.getElementById("navDest").value = label;
+    updateAddWaypointVisibility();
+    if(typeof savedPointRemember === "function") savedPointRemember(r);   // firma zostaje na mapie (js/69)
+    openDestinationSheet();
+    if(typeof navSearchHistDrop === "function") navSearchHistDrop();
+  }
 
   // ---------- kod pocztowy obok celu: wpisz kod → poniżej lista firm w okolicy (najpopularniejsze na górze) ----------
   // TomTom nie podaje liczby odwiedzin, więc "popularność" to przybliżenie: sieci/marki, strona www i telefon w wizytówce,
@@ -10899,7 +10982,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
       e.preventDefault();
       const pr = parsePostcode(pcInput.value);
       if(pr){ if(pcTimer) clearTimeout(pcTimer); if(!pr.partial) pcInput.value = pr.v; pcInput.blur(); pinPostcode(pr.v); }
-      else showNavError("Wpisz kod pocztowy UK, np. M1 1AE albo sam początek: B66.");
+      else { if(pcTimer) clearTimeout(pcTimer); areaSearch(); }      // to nie kod pocztowy (np. miejscowość) → szukamy
     });
     pcInput.addEventListener("focus", () => { try{ pcInput.select(); }catch(e){} });
   })();
@@ -10920,7 +11003,10 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
     const dest = document.getElementById("navDest"), pc = document.getElementById("navPostcode");
     [dest, pc].forEach(i => i.addEventListener("input", navRefreshClearBtns));
     document.getElementById("navDestClear").addEventListener("click", e => {
-      e.preventDefault(); dest.value = "";
+      e.preventDefault();
+      const btn = e.currentTarget, wipe = !!navSelectedDest || btn.dataset.wipe === "1"; delete btn.dataset.wipe;
+      if(!wipe){ areaSearch(); return; }          // w trakcie wpisywania to jest lupa
+      dest.value = "";
       dest.dispatchEvent(new Event("input", { bubbles: true })); navRefreshClearBtns(); dest.focus();
     });
     document.getElementById("navPostcodeClear").addEventListener("click", e => {
@@ -10997,7 +11083,10 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
       e.preventDefault();
       const pr = parsePostcode(pcEl.value);
       if(pr && !pr.partial){ if(tmr) clearTimeout(tmr); pcEl.blur(); setOriginFromPc(pr.v); }
-      else showNavError("Wpisz pełny kod pocztowy UK, np. M1 1AE.");
+      else if(pcEl.value.trim()){      // to nie pełny kod → zwykłe wyszukiwanie tego tekstu jako punktu początkowego
+        const q = [oEl.value.trim(), pcEl.value.trim()].filter(Boolean).join(" ");
+        pcEl.value = ""; oEl.value = q; oEl.dispatchEvent(new Event("input", { bubbles: true })); oEl.focus();
+      }
     });
     oEl.addEventListener("input", () => { pcEl.value = ""; });
     pcEl.addEventListener("input", navRefreshClearBtns);
@@ -11484,6 +11573,9 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
   function showDestPin(){
     if(!map || !navSelectedDest) return;
     ensureDestMarker().setLngLat([navSelectedDest.lon, navSelectedDest.lat]).addTo(map);
+    let nm = destMarkerEl.querySelector(".destName");      // podpis przy pinezce: wiadomo, która firma jest wybrana, także gdy mapa jej nie zna
+    if(!nm){ nm = document.createElement("span"); nm.className = "destName"; destMarkerEl.appendChild(nm); }
+    nm.textContent = navSelectedDest.name || String(navSelectedDest.label || "").split(",")[0];
     updateDestPinInteractivity();
   }
 
@@ -12133,7 +12225,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
       const tgt = e.originalEvent && e.originalEvent.target;
       if(tgt && tgt.closest && tgt.closest(".dest-pin")) return;
       const poiLayers = map.getStyle().layers
-        .filter(l => l["source-layer"] === "poi" || l.source === "poi-renames" || l.id === "hgv-companies-icon" || l.id === "place-names-icon")     // poi-renames: punkty z własną nazwą (js/52)
+        .filter(l => l["source-layer"] === "poi" || l.source === "poi-renames" || l.id === "hgv-companies-icon" || l.id === "place-names-icon" || l.id === "saved-points-icon")     // poi-renames: punkty z własną nazwą (js/52)
         .map(l => l.id).filter(id => map.getLayer(id));
       if(typeof parkingClickAt === "function" && parkingClickAt(e)) return;   // parking HGV → karta z ocenami kierowców (js/56)
       // parking HGV zgłoszony przez kierowców → karta głosowania (potwierdzam / nie ma)
@@ -12231,6 +12323,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
     const label = d.label || "";
     showPoiAsk(d.name || label.split(",")[0] || label, d.lat, d.lon, null, null, d.addr || null);
     if(typeof PS !== "undefined") PS.fromSearch = true;
+    if(typeof psAddNameRefresh === "function") psAddNameRefresh();
     if(map) map.easeTo({ center: [d.lon, d.lat], zoom: 15, pitch: 0, bearing: 0, offset: [0, 0], duration: 600 });
   }
   // krok 1 (stary): użytkownik wybrał cel (Enter/podpowiedź) — pokaż go na mapie z pinezką, ale jeszcze nie licz trasy
@@ -18635,6 +18728,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
     if(!PS.ready) return;
     const sh = psSheet();
     sh.classList.remove("asking", "ps-away");
+    { const an = $p("psAddName"); if(an) an.classList.remove("show"); }
     PS.fromSearch = false;      // ustawia dopiero openDestinationSheet (js/28), gdy okno otwarto z wyszukiwarki
     $p("psReviewForm").classList.remove("open"); PS.editReviewId = null;
     $p("psInfoForm").classList.remove("open"); $p("psInfoEditBtn").parentNode.style.display = ""; PS.curInfo = null; $p("psInfoConfirmBtn").style.display = "none";
@@ -22903,6 +22997,7 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
 
   // okienka od najwyższego: [czy otwarte, jak zamknąć]
   const LAYERS = [
+    [() => !!document.querySelector("#areaList"), () => { asListClose(); return true; }],
     [() => hasCls("accModal", "show"), () => click("accClose")],
     [() => hasCls("psViewer", "show"), () => hide("psViewer")],
     [() => hasCls("camCard", "show"), () => click("camClose")],
@@ -23009,6 +23104,286 @@ body:not(.origin-gps) :is(#psDrive, #pickGoBtn, #navStartBtn){ display:none !imp
     window.addEventListener("pointerdown", once, true); window.addEventListener("keydown", once, true);
   }
 })();
+</script>
+<script>
+/* ===== js/68-area-search.js — „lupa” / Enter w polu celu: wszystkie wyniki w okolicy jako pinezki na mapie =====
+   Klasyczny <script> (bez IIFE). „ceva” → okolica widoczna na mapie; „manchester ceva” → okolica wpisanej miejscowości.
+   Dotknięcie pinezki = wybór celu (jak z listy). Pinezki znikają po ✕ na pasku wyników, nowym wpisywaniu albo planowaniu trasy. */
+"use strict";
+
+  const AS = { markers: [], chip: null, run: 0, abort: null };
+  const AS_MIN_R = 15000, AS_MAX_R = 50000, AS_TOWN_R = 25000, AS_MAX = 60;
+  const AS_BIG = ["london", "birmingham", "manchester", "liverpool", "leeds", "sheffield", "bristol", "nottingham", "leicester", "coventry", "bradford", "stoke", "derby", "southampton", "portsmouth", "newcastle", "sunderland", "hull", "plymouth", "wolverhampton", "reading", "northampton", "luton", "swindon", "milton keynes", "peterborough", "norwich", "ipswich", "cambridge", "oxford", "worcester", "gloucester", "exeter", "york", "preston", "blackburn", "bolton", "stockport", "warrington", "wigan", "doncaster", "rotherham", "wakefield", "middlesbrough", "carlisle", "lincoln", "cardiff", "swansea", "newport", "wrexham", "glasgow", "edinburgh", "aberdeen", "dundee", "belfast"];
+
+  function asClear(){
+    AS.run++; if(AS.abort) AS.abort.abort();
+    AS.markers.forEach(m => m.remove()); AS.markers = [];
+    if(AS.chip){ AS.chip.remove(); AS.chip = null; }
+    asListClose();
+  }
+  // zapytanie TomTom Search: własny klucz albo wspólny z serwera (tt-proxy); null = niedostępne
+  async function asTomTom(path, signal){
+    let r = null;
+    if(tomtomApiKey) r = await fetch("https://api.tomtom.com" + path + "&key=" + encodeURIComponent(tomtomApiKey), { signal }).catch(e => { if(e.name === "AbortError") throw e; return null; });
+    if((!r || !r.ok) && typeof supaConfigured === "function" && supaConfigured())
+      r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal }).catch(e => { if(e.name === "AbortError") throw e; return null; });
+    if(!r || !r.ok) return null;
+    return (await r.json()).results || [];
+  }
+  // miejscowość o dokładnie takiej nazwie → { lat, lon, name } albo null
+  async function asTown(name, signal){
+    const p = new URLSearchParams({ idxSet: "Geo", entityTypeSet: "Municipality", countrySet: NAV_DEFAULT_COUNTRY, limit: "5" });
+    const res = await asTomTom("/search/2/search/" + encodeURIComponent(name) + ".json?" + p, signal);
+    if(res){
+      const hit = res.find(x => x.position && searchNorm(x.address && x.address.municipality) === name);
+      return hit ? { lat: hit.position.lat, lon: hit.position.lon, name } : null;
+    }
+    const d = await _freeJson(`${FREE_PHOTON}/api/?${new URLSearchParams({ q: name, limit: "6", lang: "en", bbox: FREE_UK_BBOX })}&osm_tag=place:city&osm_tag=place:town`, signal).catch(e => { if(e.name === "AbortError") throw e; return null; });
+    const f = ((d && d.features) || []).find(x => searchNorm(x.properties && x.properties.name) === name);
+    return f ? { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], name } : null;
+  }
+  // „manchester ceva” / „ceva milton keynes” → { town, rest }; miejscowość tylko na początku albo na końcu, duże miasta mają pierwszeństwo
+  async function asSplit(query, signal){
+    const w = searchNorm(query).split(" ").filter(Boolean);
+    const c = [];
+    [2, 1].forEach(n => { if(w.length > n){ c.push({ t: w.slice(-n).join(" "), rest: w.slice(0, -n).join(" ") }); c.push({ t: w.slice(0, n).join(" "), rest: w.slice(n).join(" ") }); } });
+    const big = c.find(x => AS_BIG.includes(x.t));
+    for(const x of (big ? [big] : c)){
+      if(x.t.length < 3) continue;
+      const town = await asTown(x.t, signal);
+      if(town) return { town, rest: x.rest };
+    }
+    return null;
+  }
+  // druga próba, gdy zwykłe wyszukiwanie nie trafiło: rozwinięty skrót → wyszukiwanie z literówkami → sama nazwa bez kodu oddziału
+  async function asFallback(query, center, radius, signal){
+    const geo = () => { const p = new URLSearchParams({ countrySet: NAV_DEFAULT_COUNTRY, limit: "20" }); if(center){ p.set("lat", center.lat.toFixed(5)); p.set("lon", center.lon.toFixed(5)); if(radius) p.set("radius", String(Math.round(radius))); } return p; };
+    const tries = [], long = expandQuery(query);
+    if(long !== searchNorm(query)) tries.push({ path: "poiSearch", q: long, p: {} });
+    tries.push({ path: "search", q: long, p: { idxSet: "POI", maxFuzzyLevel: "3" } });
+    for(const t of tries){
+      const p = geo(); Object.keys(t.p).forEach(k => p.set(k, t.p[k]));
+      const res = await asTomTom("/search/2/" + t.path + "/" + encodeURIComponent(t.q) + ".json?" + p, signal);
+      if(!res) return [];
+      const ok = res.filter(r => hasAllQueryWords(query, r) || hasAllQueryWords(t.q, r));
+      if(ok.length) return ok;
+    }
+    const brand = long.split(" ").filter(w => !/\d/.test(w)).join(" ");
+    if(brand.length >= 3 && brand !== long){      // „Amazon BHX4” bez takiej nazwy w mapach → wszystkie Amazony w okolicy
+      const res = await asTomTom("/search/2/poiSearch/" + encodeURIComponent(brand) + ".json?" + geo(), signal);
+      return (res || []).filter(r => hasAllQueryWords(brand, r));
+    }
+    return [];
+  }
+  async function asFind(words, center, radius, signal){
+    const out = [];
+    const add = r => {
+      const p = r.position; if(!p || typeof p.lat !== "number") return;
+      if(_dM(center.lat, center.lon, p.lat, p.lon) > radius) return;
+      const nm = r.poi && r.poi.name;
+      if(out.some(o => _dM(o.position.lat, o.position.lon, p.lat, p.lon) < 150 && (!nm || !o.poi || !o.poi.name || namesMatch(nm, o.poi.name)))) return;
+      out.push(r);
+    };
+    // 1) nasze: historia i firmy z bazy kierowców
+    smartSuggestFor(words, "").forEach(add);
+    const local = (name, lat, lon, addr) => {
+      if(!name || typeof lat !== "number") return;
+      const r = { local: true, poi: { name }, address: { freeformAddress: addr || name }, position: { lat, lon } };
+      if(hasAllQueryWords(words, r)) add(r);
+    };
+    placeNames.forEach(p => local(p.name, p.lat, p.lon, p.address));
+    hgvCompaniesCache.forEach(f => { const c = f.geometry && f.geometry.coordinates; if(c) local(f.properties && f.properties.name, c[1], c[0], f.properties && f.properties.address); });
+    // 2) TomTom (firmy w promieniu), bez niego darmowa wyszukiwarka
+    const p = new URLSearchParams({ lat: center.lat.toFixed(5), lon: center.lon.toFixed(5), radius: String(Math.round(radius)), limit: "50", countrySet: NAV_DEFAULT_COUNTRY });
+    let res = await asTomTom("/search/2/poiSearch/" + encodeURIComponent(words) + ".json?" + p, signal);
+    if(!res) res = await freeSearch(words, { bias: center, signal, limit: 30 }).catch(e => { if(e.name === "AbortError") throw e; return []; });
+    const exact = preferStrict(words, res.filter(r => hasAllQueryWords(words, r)));
+    if(exact.length) exact.forEach(add);
+    else {
+      const extra = await asFallback(words, center, radius < 1e6 ? radius : 0, signal);
+      extra.forEach(add);
+      if(!out.length) res.forEach(add);
+    }
+    return preferStrict(words, out).sort((a, b) => _dM(center.lat, center.lon, a.position.lat, a.position.lon) - _dM(center.lat, center.lon, b.position.lat, b.position.lon)).slice(0, AS_MAX);
+  }
+  function asShow(list, label, center){
+    list.forEach(r => {
+      const el = document.createElement("button"); el.type = "button"; el.className = "area-pin";
+      const name = (r.poi && r.poi.name) || navResultLabel(r);
+      el.setAttribute("aria-label", name);
+      el.innerHTML = `<span></span><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31S2 19.500 2 11.500a10 10 0 0 1 20 0C22 19.500 12 31 12 31z"/><circle cx="12" cy="11.500" r="4"/></svg>`;
+      el.querySelector("span").textContent = name;
+      el.addEventListener("click", e => {
+        e.stopPropagation(); e.preventDefault();
+        asListClose();
+        AS.markers.forEach(m => m.getElement().classList.toggle("sel", m.getElement() === el));
+        selectDestResult(r);
+      });
+      const mk = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([r.position.lon, r.position.lat]).addTo(map);
+      mk._r = r; AS.markers.push(mk);
+    });
+    const chip = document.createElement("div"); chip.id = "areaChip";
+    chip.innerHTML = `<span></span><button type="button" id="areaListBtn" aria-label="Lista wyników" aria-expanded="false">☰</button><button type="button" id="areaClose" aria-label="Usuń wyniki z mapy">✕</button>`;
+    chip.querySelector("#areaListBtn").addEventListener("click", () => asListToggle(list, center));
+    chip.querySelector("span").textContent = label + " · " + list.length;
+    chip.querySelector("#areaClose").addEventListener("click", () => { asClear(); if(typeof dismissPoiAsk === "function") dismissPoiAsk(); document.getElementById("navDestClear").dataset.wipe = "1"; document.getElementById("navDestClear").click(); document.activeElement.blur(); });
+    document.body.appendChild(chip); AS.chip = chip;
+  }
+  // subtelny przycisk na pasku wyników rozwija listę: nazwa, ulica, odległość (od pojazdu, bez GPS od środka szukania)
+  function asListClose(){
+    const l = document.querySelector("#areaList"); if(l) l.remove();
+    const b = document.querySelector("#areaListBtn"); if(b) b.setAttribute("aria-expanded", "false");
+  }
+  function asListToggle(list, center){
+    if(document.querySelector("#areaList")){ asListClose(); return; }
+    const gps = !!(lastPos && !gpsLost), from = gps ? lastPos : center;
+    const box = document.createElement("div"); box.id = "areaList";
+    const head = document.createElement("div"); head.className = "alsHead";
+    head.textContent = gps ? "W linii prostej od Ciebie" : "W linii prostej od środka szukania";
+    box.appendChild(head);
+    list.map(r => ({ r, d: _dM(from.lat, from.lon, r.position.lat, r.position.lon) })).sort((a, b) => a.d - b.d).forEach(({ r, d }) => {
+      const a = r.address || {}, name = (r.poi && r.poi.name) || navResultLabel(r);
+      const street = [[a.streetNumber, a.streetName].filter(Boolean).join(" "), a.municipality || a.localName].filter(Boolean).join(", ")
+        || r._addrTxt || (a.freeformAddress !== name ? a.freeformAddress : "") || "";
+      const row = document.createElement("button"); row.type = "button"; row.className = "alsRow";
+      row.innerHTML = "<span><b></b><small></small></span><em></em>";
+      row.querySelector("b").textContent = name; row.querySelector("small").textContent = street;
+      const mi = d / 1609.344; row.querySelector("em").textContent = (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + " mi";
+      row.addEventListener("click", () => {
+        asListClose();
+        AS.markers.forEach(m => m.getElement().classList.toggle("sel", m._r === r));
+        selectDestResult(r);
+      });
+      box.appendChild(row);
+    });
+    document.body.appendChild(box);
+    document.querySelector("#areaListBtn").setAttribute("aria-expanded", "true");
+    if(typeof dismissPoiAsk === "function" && document.getElementById("poiAsk").classList.contains("show")) dismissPoiAsk();
+  }
+  // placeText: opcjonalna miejscowość wpisana w polu obok (zamiast kodu pocztowego)
+  async function areaSearch(placeText){
+    const input = document.getElementById("navDest"), pcEl = document.getElementById("navPostcode");
+    const typed = input.value.trim();
+    const pr = parsePostcode(pcEl.value), prDest = parsePostcode(typed);
+    if(prDest && !prDest.partial){ pcEl.value = prDest.v; input.value = ""; pcEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); return; }
+    const place = String(placeText || (pr ? "" : pcEl.value)).trim();
+    const query = [typed, place].filter(Boolean).join(" ");
+    if(query.length < 2 || !map) return;
+    asClear();
+    const run = AS.run; AS.abort = new AbortController(); const signal = AS.abort.signal;
+    destSearch.clear(); input.blur(); pcEl.blur(); showNavError("");
+    if(typeof navSearchHistDrop === "function") navSearchHistDrop();
+    showNavStatus("Szukam w okolicy…");
+    try{
+      let words = query, center = null, radius = 0, where = "";
+      if(pr && typed){
+        const hit = await window.navGeocodePc(pr.v, signal);
+        if(hit && hit.position){ center = { lat: hit.position.lat, lon: hit.position.lon }; radius = AS_TOWN_R; words = typed; where = pr.v; }
+      }
+      if(!center){
+        const s = await asSplit(query, signal);
+        if(s){ center = s.town; radius = AS_TOWN_R; words = s.rest; where = s.town.name.replace(/\b\w/g, c => c.toUpperCase()); }
+      }
+      if(!center){
+        const c = map.getCenter(), ne = map.getBounds().getNorthEast();
+        center = { lat: c.lat, lon: c.lng };
+        radius = Math.max(AS_MIN_R, Math.min(AS_MAX_R, _dM(c.lat, c.lng, ne.lat, ne.lng)));
+      }
+      let list = await asFind(words, center, radius, signal);
+      if(!list.length && words !== query){ words = query; where = ""; list = await asFind(words, center, AS_MAX_R, signal); }
+      if(!list.length) list = await asFind(words, center, 1e7, signal);
+      if(run !== AS.run) return;
+      showNavStatus("");
+      if(!list.length){ showBanner("BRAK WYNIKÓW", "Nie znaleziono: " + query, false); return; }
+      pcEl.value = ""; navRefreshClearBtns();
+      asShow(list, words + (where ? " · " + where : ""), center);
+      followUser = false; updateLocateBtnVisibility();
+      const b = new maplibregl.LngLatBounds();
+      list.forEach(r => b.extend([r.position.lon, r.position.lat]));
+      map.fitBounds(b, { padding: { top: 190, bottom: 90, left: 50, right: 70 }, maxZoom: 14, pitch: 0, bearing: 0, duration: 700 });
+    }catch(e){
+      if(e && e.name === "AbortError") return;
+      console.warn("Szukanie w okolicy:", e);
+      showNavStatus(""); showBanner("BRAK POŁĄCZENIA", "Nie udało się wyszukać — spróbuj ponownie", false);
+    }
+  }
+  safeInit("szukanie w okolicy", () => {
+    document.getElementById("navDest").addEventListener("input", e => { if(e.isTrusted) asClear(); });   // tylko pisanie; zamknięcie okna firmy zostawia pinezki
+    addTick(() => { if(AS.markers.length && navUiState !== "search") asClear(); }, 700);
+  });
+</script>
+<script>
+/* ===== js/69-saved-points.js — firmy z wyszukiwarki zapisują się same na mapie (na tym telefonie) + podpis przy pinezce =====
+   Klasyczny <script> (bez IIFE). Zapis: nazwa, adres, pozycja (localStorage). Wyniki z darmowej wyszukiwarki (OSM) zostają na stałe,
+   pozostałe (TomTom, historia) 30 dni od ostatniego wyboru. NIC stąd nie trafia do wspólnej bazy (licencja TomTom) — dla wszystkich
+   nazwę dodaje się przyciskiem „Dodaj nazwę na budynek” w oknie firmy (ręczny wpis; kierowca = propozycja). */
+"use strict";
+
+  const SP_KEY = "nawigator_map_points_v1", SP_TTL = 30 * 86400000, SP_MAX = 500, SP_SAME_M = 80, SP_LAYER = "saved-points-icon";
+  let spSig = "";
+  function spLoad(){
+    try{ return (JSON.parse(localStorage.getItem(SP_KEY)) || []).filter(p => p && p.name && (p.keep || Date.now() - p.t < SP_TTL)); }catch(e){ return []; }
+  }
+  function spStore(list){ try{ localStorage.setItem(SP_KEY, JSON.stringify(list.slice(0, SP_MAX))); }catch(e){} }
+  function savedPointsClear(){ spStore([]); spRefresh(); }
+  // wybór wyniku wyszukiwania (js/24 selectDestResult)
+  function savedPointRemember(r){
+    const d = navSelectedDest, name = r && r.poi && r.poi.name;
+    if(!d || !name) return;
+    const known = findKnownNameNear(d.lat, d.lon, SP_SAME_M);
+    if(known && namesMatch(name, known.name)) return;          // ta firma jest już w naszej bazie na mapie
+    const list = spLoad();
+    const i = list.findIndex(p => _dM(p.lat, p.lon, d.lat, d.lon) < SP_SAME_M && namesMatch(name, p.name));
+    const old = i >= 0 ? list.splice(i, 1)[0] : null;
+    list.unshift({ name, address: (r.address && r.address.freeformAddress) || (old && old.address) || "", lat: d.lat, lon: d.lon, keep: !!(r.free || (old && old.keep)), t: Date.now() });
+    spStore(list); spRefresh();
+  }
+  // nie dublujemy napisu, który mapa już pokazuje w tym miejscu
+  function spShownByMap(p){
+    try{
+      if(map.getZoom() < 14 || !map.getBounds().contains([p.lon, p.lat])) return false;
+      const layers = map.getStyle().layers.filter(l => l["source-layer"] === "poi" || l.source === "poi-renames" || l.id === "hgv-companies-icon" || l.id === "place-names-icon").map(l => l.id);
+      const c = map.project([p.lon, p.lat]), R = 70;
+      return map.queryRenderedFeatures([[c.x - R, c.y - R], [c.x + R, c.y + R]], { layers }).some(f => {
+        const n = f.properties && f.properties.name, g = f.geometry;
+        return n && g && g.type === "Point" && _dM(p.lat, p.lon, g.coordinates[1], g.coordinates[0]) < SP_SAME_M && namesMatch(p.name, String(n));
+      });
+    }catch(e){ return false; }
+  }
+  function spRefresh(){
+    if(!map || !map.getSource) return;
+    try{
+      if(!map.getSource("saved-points")){
+        if(!map.getLayer("place-names-icon")) return;          // warstwy aplikacji jeszcze nie gotowe
+        spSig = "";
+        map.addSource("saved-points", { type: "geojson", data: emptyFC() });
+        map.addLayer({ id: SP_LAYER, type: "symbol", source: "saved-points", minzoom: 14,
+          layout: { "text-field": ["concat", "📌\n", ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-allow-overlap": false },
+          paint: { "text-color": "#333", "text-halo-color": "#fff", "text-halo-width": 1.2 } }, map.getLayer("restriction-signs-icon") ? "restriction-signs-icon" : undefined);
+        applyCompanyLabelStyle(document.body.classList.contains("night"));
+      }
+      const show = spLoad().filter(p => !spShownByMap(p));
+      const sig = JSON.stringify(show.map(p => [p.name, p.lat, p.lon]));
+      if(sig === spSig) return;
+      spSig = sig;
+      map.getSource("saved-points").setData({ type: "FeatureCollection", features: show.map(p => ({
+        type: "Feature", properties: { name: p.name, address: p.address }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } })) });
+    }catch(e){ console.warn("Zapisane punkty:", e); }
+  }
+  // okno firmy otwarte z wyszukiwarki: „Dodaj nazwę na budynek”, gdy tej firmy nie ma w naszej bazie
+  function psAddNameRefresh(){
+    const b = document.getElementById("psAddName"), d = navSelectedDest; if(!b || !d) return;
+    const known = findKnownNameNear(d.lat, d.lon, SP_SAME_M);
+    b.classList.toggle("show", !(known && (!d.name || namesMatch(d.name, known.name))));
+  }
+  safeInit("zapisane punkty na mapie", () => {
+    document.getElementById("psAddName").addEventListener("click", () => {
+      const d = navSelectedDest; if(!d) return;
+      showPlaceAdd(d.lat, d.lon);
+      openPlaceForm();                      // nazwę wpisuje się ręcznie
+    });
+    whenMapReady(() => { map.on("idle", spRefresh); spRefresh(); });
+  });
 </script>
 <div id="satAttrib">© Mapbox © Maxar © OpenStreetMap</div>
 </body>
