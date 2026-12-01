@@ -840,11 +840,10 @@
   body.night .navClearBtn{ background: rgba(255,255,255,0.14); color:#eee; }
   #navDestCombo.has-dest #navDestClear, #navDestCombo.has-pc #navPostcodeClear, #navOriginCombo.has-dest #navOriginClear, #navOriginCombo.has-pc #navOriginPcClear{ display:block; }
   /* pole celu: w trakcie wpisywania lupa (szukaj w okolicy), po wybraniu celu ✕ */
-  #navDestClear .x{ display:none; }
-  #navDestClear .lupa{ display:block; width:22px; height:22px; margin:auto; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
-  #navDestCombo #navDestClear{ flex-basis:42px; width:42px; height:42px; }
-  #navDestCombo.picked #navDestClear .x{ display:inline; }
-  #navDestCombo.picked #navDestClear .lupa{ display:none; }
+  #navDestClear .x{ display:inline; font-size:20px; font-weight:600; }
+  #navDestClear .lupa{ display:none; }
+  #navDestCombo #navDestClear{ flex-basis:42px; width:42px; height:42px; background:transparent !important; border-radius:0; color:inherit; opacity:.7; }
+  #navDestCombo #navDestClear:active{ opacity:1; }
   /* cel wybrany z listy: zamiast kodu pocztowego tylko ✕, które czyści cel */
   #navDestCombo.picked :is(#navPostcode, .navComboSep, #navPostcodeClear), #navOriginCombo.picked :is(#navOriginPc, .navComboSep, #navOriginPcClear){ display:none !important; }
   #navDestCombo #navPostcode, #navOriginCombo #navOriginPc{ flex:0 0 96px; width:96px; padding-left:6px; padding-right:4px; }
@@ -2573,8 +2572,8 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     <div class="navTopRow" id="navDestRow">
     <div id="navDestWrap" class="navStopWrap">
       <div id="navDestCombo">
-        <input type="text" id="navDest" class="navStopInput" placeholder="Gdzie chcesz jechać?" autocomplete="off">
-        <button id="navDestClear" class="navClearBtn" type="button" aria-label="Szukaj w okolicy / wyczyść cel"><span class="x">✕</span><svg class="lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+        <input type="text" id="navDest" class="navStopInput" placeholder="Gdzie chcesz jechać?" enterkeyhint="search" autocomplete="off">
+        <button id="navDestClear" class="navClearBtn" type="button" aria-label="Wyczyść cel"><span class="x">✕</span><svg class="lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
         <button id="navDestFav" type="button" hidden aria-hidden="true" tabindex="-1">☆</button>
         <span class="navComboSep" aria-hidden="true"></span>
         <input type="text" id="navPostcode" class="navStopInput" placeholder="Kod pocztowy" maxlength="24" enterkeyhint="search" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kod pocztowy — pokaż firmy w okolicy">
@@ -2658,10 +2657,14 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 <linearGradient id="ptCab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d5a86"/><stop offset=".55" stop-color="#1c3f64"/><stop offset="1" stop-color="#12283f"/></linearGradient>
 <linearGradient id="ptTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6ecf2"/></linearGradient>
 <linearGradient id="ptGl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b5870"/><stop offset=".5" stop-color="#16242f"/><stop offset="1" stop-color="#0a1219"/></linearGradient>
+<pattern id="ptRibs" width="26" height="40" patternUnits="userSpaceOnUse"><rect width="26" height="40" fill="none"/><rect x="0" y="0" width="3" height="40" fill="#9db0c4" opacity=".38"/><rect x="3" y="0" width="2" height="40" fill="#fff" opacity=".55"/></pattern>
+<linearGradient id="ptChrome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7f8d9b"/><stop offset=".45" stop-color="#f4f8fb"/><stop offset="1" stop-color="#8a98a6"/></linearGradient>
 <radialGradient id="ptTire"><stop offset=".6" stop-color="#2a3541"/><stop offset="1" stop-color="#0c1218"/></radialGradient>
 <radialGradient id="ptRim"><stop offset="0" stop-color="#f7fafc"/><stop offset=".7" stop-color="#c5d0da"/><stop offset="1" stop-color="#7f8d9b"/></radialGradient>
 </defs>
+<ellipse cx="548" cy="298" rx="540" ry="8" fill="#000" opacity=".22"/>
 <rect id="ptTrailer" x="224" y="25" width="848" height="195" rx="9" fill="url(#ptTr)" stroke="#c6d1dc" stroke-width="2"/>
+<rect id="ptTrRibs" x="224" y="25" width="848" height="195" rx="9" fill="url(#ptRibs)"/><rect id="ptTrTop" x="224" y="25" width="848" height="6" rx="3" fill="#d4dde6"/>
 <rect x="224" y="196" width="848" height="24" fill="#1b3550"/><rect x="224" y="192" width="848" height="4" fill="#19c3ee"/>
 <g fill="#8fa3b8"><rect x="420" y="214" width="7" height="9" rx="1.5"/><rect x="500" y="214" width="7" height="9" rx="1.5"/><rect x="580" y="214" width="7" height="9" rx="1.5"/><rect x="660" y="214" width="7" height="9" rx="1.5"/><rect x="740" y="214" width="7" height="9" rx="1.5"/><rect x="820" y="214" width="7" height="9" rx="1.5"/><rect x="900" y="214" width="7" height="9" rx="1.5"/><rect x="980" y="214" width="7" height="9" rx="1.5"/></g>
 <rect x="224" y="220" width="848" height="12" rx="3" fill="#18232e"/>
@@ -2674,8 +2677,10 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 <rect x="110" y="232" width="288" height="16" rx="4" fill="#18232e"/>
 <path d="M256 229 L270 223 L356 223 L370 229 L370 236 L256 236 Z" fill="#6c7a89"/>
 <rect x="174" y="230" width="70" height="34" rx="12" fill="#b4c0cc"/><rect x="174" y="237" width="70" height="4" rx="2" fill="#e7edf3"/><g fill="#6c7a89"><rect x="189" y="230" width="5" height="34"/><rect x="224" y="230" width="5" height="34"/></g>
+<path d="M118 30 L150 -16 Q154 -24 166 -24 L208 -24 L208 18 L188 14 Z" fill="url(#ptCab)"/><path d="M118 30 L150 -16 Q154 -24 166 -24 L208 -24" fill="none" stroke="#8fb8de" stroke-width="2.5" stroke-linecap="round"/><path d="M160 -14 L206 -14 L206 10 L176 12 Z" fill="#fff" fill-opacity=".08"/>
 <path d="M62 54 Q110 24 188 14 Q206 12 206 26 L206 52 Z" fill="url(#ptCab)"/><path d="M62 54 Q110 24 188 14" fill="none" stroke="#8fb8de" stroke-width="2.5" stroke-linecap="round"/>
 <rect x="204" y="56" width="10" height="168" rx="4" fill="#12283f"/>
+<g><rect x="90" y="27" width="30" height="8" rx="3" fill="#18232e" transform="rotate(-14 105 31)"/><g fill="#ffcf5a" transform="rotate(-14 105 31)"><circle cx="96" cy="31" r="2.6"/><circle cx="105" cy="31" r="2.6"/><circle cx="114" cy="31" r="2.6"/></g></g>
 <path d="M18 236 L15 146 L24 82 Q28 58 56 54 L190 49 Q206 49 206 66 L206 236 Z" fill="url(#ptCab)"/>
 <path d="M24 82 L17 132 L28 132 L36 78 Z" fill="url(#ptGl)"/>
 <path d="M44 130 L51 85 Q53 74 66 73 L122 71 Q129 71 129 79 L129 130 Z" fill="url(#ptGl)"/>
@@ -2685,15 +2690,23 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 <rect x="152" y="78" width="38" height="24" rx="6" fill="url(#ptGl)"/>
 <rect x="148" y="150" width="46" height="62" rx="5" fill="none" stroke="#0c1a28" stroke-width="2" opacity=".45"/>
 <rect x="108" y="150" width="19" height="6" rx="3" fill="#d7e3ee"/>
+<path d="M40 74 L50 64 Q52 62 58 62 L131 60 L131 67 L56 69 Z" fill="#0c1a28" opacity=".75"/>
+<rect x="210" y="-30" width="8" height="100" rx="4" fill="url(#ptChrome)"/><rect x="207" y="-34" width="14" height="8" rx="3" fill="#2a3541"/><rect x="210" y="40" width="8" height="4" fill="#2a3541" opacity=".6"/><rect x="210" y="56" width="8" height="4" fill="#2a3541" opacity=".6"/>
+<rect x="10" y="176" width="14" height="16" rx="6" fill="#fff7d6" stroke="#b9a35a" stroke-width="1.5"/><rect x="12" y="179" width="6" height="8" rx="3" fill="#fff" opacity=".9"/>
+<g stroke="#2a3541" stroke-width="2.2" stroke-linecap="round"><path d="M12 196 L24 196"/><path d="M12 202 L24 202"/><path d="M12 208 L24 208"/></g>
+<rect x="146" y="214" width="50" height="5" rx="2" fill="#aab7c4" stroke="#18232e" stroke-width="1.2"/><rect x="146" y="226" width="50" height="5" rx="2" fill="#aab7c4" stroke="#18232e" stroke-width="1.2"/>
+<path d="M207 118 q4.5 12 9 0 t9 0" fill="none" stroke="#e0342b" stroke-width="3" stroke-linecap="round"/><path d="M207 128 q4.5 12 9 0 t9 0" fill="none" stroke="#2d7fd6" stroke-width="3" stroke-linecap="round"/>
 <path d="M15 186 L206 180" stroke="#19c3ee" stroke-width="3" opacity=".85"/>
 <rect x="15" y="150" width="9" height="22" rx="4" fill="#f5a623"/>
 <rect x="9" y="88" width="14" height="48" rx="6" fill="#18232e"/><rect x="12" y="93" width="4" height="36" rx="2" fill="#566a7d"/><path d="M22 92 L40 80" stroke="#18232e" stroke-width="4"/>
 <rect x="8" y="212" width="40" height="30" rx="8" fill="#0f1a24"/><rect x="13" y="218" width="22" height="9" rx="4" fill="#f1f8fc"/>
 <rect x="128" y="222" width="42" height="40" rx="6" fill="#0f1a24"/><g fill="#8e9baa"><rect x="133" y="232" width="32" height="4" rx="2"/><rect x="133" y="248" width="32" height="4" rx="2"/></g>
-<path d="M48 263 a40 40 0 0 1 80 0 Z M247 264 a39 34 0 0 1 78 0 Z M323 264 a39 34 0 0 1 78 0 Z" fill="#090f14"/>
+<path d="M48 263 a40 40 0 0 1 80 0 Z M247 264 a39 34 0 0 1 78 0 Z M323 264 a39 34 0 0 1 78 0 Z M789 266 a40 34 0 0 1 80 0 Z M861 266 a40 34 0 0 1 80 0 Z M933 266 a40 34 0 0 1 80 0 Z" fill="#090f14"/>
+<rect x="1016" y="236" width="12" height="36" rx="2" fill="#18232e"/><rect x="1018" y="262" width="8" height="4" fill="#e7edf3" opacity=".6"/><rect x="236" y="238" width="10" height="30" rx="2" fill="#18232e"/>
 <g fill="url(#ptTire)" stroke="#090f14" stroke-width="3"><circle cx="88" cy="263" r="33"/><circle cx="286" cy="264" r="32"/><circle cx="362" cy="264" r="32"/><circle cx="829" cy="265" r="31"/><circle cx="901" cy="265" r="31"/><circle cx="973" cy="265" r="31"/></g>
 <g fill="url(#ptRim)" stroke="#7f8d9b" stroke-width="2"><circle cx="88" cy="263" r="19"/><circle cx="286" cy="264" r="18"/><circle cx="362" cy="264" r="18"/><circle cx="829" cy="265" r="18"/><circle cx="901" cy="265" r="18"/><circle cx="973" cy="265" r="18"/></g>
 <g fill="#1b3550"><circle cx="88" cy="263" r="8"/><circle cx="286" cy="264" r="7"/><circle cx="362" cy="264" r="7"/><circle cx="829" cy="265" r="7"/><circle cx="901" cy="265" r="7"/><circle cx="973" cy="265" r="7"/></g>
+<g fill="#7f8d9b"><circle cx="88" cy="249" r="2"/><circle cx="88" cy="277" r="2"/><circle cx="74" cy="263" r="2"/><circle cx="102" cy="263" r="2"/><circle cx="286" cy="250" r="1.8"/><circle cx="286" cy="278" r="1.8"/><circle cx="362" cy="250" r="1.8"/><circle cx="362" cy="278" r="1.8"/><circle cx="829" cy="251" r="1.8"/><circle cx="829" cy="279" r="1.8"/><circle cx="901" cy="251" r="1.8"/><circle cx="901" cy="279" r="1.8"/><circle cx="973" cy="251" r="1.8"/><circle cx="973" cy="279" r="1.8"/></g>
 <g fill="#c5d0da"><circle cx="88" cy="263" r="3.5"/><circle cx="286" cy="264" r="3"/><circle cx="362" cy="264" r="3"/><circle cx="829" cy="265" r="3"/><circle cx="901" cy="265" r="3"/><circle cx="973" cy="265" r="3"/></g>
 <text id="pickTruckTxt" x="648" y="110" text-anchor="middle" dy=".35em" font-family="Inter,Segoe UI,Arial,sans-serif" font-weight="800" font-size="70" fill="#0d1c24"></text>
 </svg></button>
@@ -11004,10 +11017,19 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     [dest, pc].forEach(i => i.addEventListener("input", navRefreshClearBtns));
     document.getElementById("navDestClear").addEventListener("click", e => {
       e.preventDefault();
-      const btn = e.currentTarget, wipe = !!navSelectedDest || btn.dataset.wipe === "1"; delete btn.dataset.wipe;
-      if(!wipe){ areaSearch(); return; }          // w trakcie wpisywania to jest lupa
+      delete e.currentTarget.dataset.wipe;       // przycisk to zawsze ✕ (szukanie w okolicy = lupa na klawiaturze telefonu)
+      const hadDest = !!navSelectedDest;
+      if(hadDest && typeof dismissPoiAsk === "function" && document.getElementById("poiAsk").classList.contains("show")) dismissPoiAsk();   // zamyka okno firmy i pinezkę
       dest.value = "";
-      dest.dispatchEvent(new Event("input", { bubbles: true })); navRefreshClearBtns(); dest.focus();
+      dest.dispatchEvent(new Event("input", { bubbles: true }));
+      if(hadDest){                       // ✕ przy wybranym celu → od razu widok mapy (bez klawiatury i listy historii)
+        try{ navSelectedDest = null; removeDestPin(); }catch(_){}
+        try{ updateAddWaypointVisibility(); }catch(_){}
+        const box = document.getElementById("navSuggestions"); if(box){ box.innerHTML = ""; box.classList.remove("open", "saved"); }
+        dest.blur(); if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        if(typeof window.navSearchHistDrop === "function") window.navSearchHistDrop();
+        navRefreshClearBtns();
+      }else{ navRefreshClearBtns(); dest.focus(); }
     });
     document.getElementById("navPostcodeClear").addEventListener("click", e => {
       e.preventDefault(); pc.value = "";
@@ -11492,6 +11514,9 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     // wysokość naczepy na rysunku = ustawiona wysokość pojazdu (ziemia y=296, 64,5 jednostki rysunku = 1 m, podłoga naczepy y=220)
     const hc = Math.max(2.4, Math.min(5.2, HGV_PROFILE.height)), top = 296 - hc * 64.5, tr = document.getElementById("ptTrailer"), room = 200 - top;
     if(tr){ tr.setAttribute("y", top.toFixed(1)); tr.setAttribute("height", (220 - top).toFixed(1)); }
+    const rb = document.getElementById("ptTrRibs"), tt = document.getElementById("ptTrTop");
+    if(rb){ rb.setAttribute("y", top.toFixed(1)); rb.setAttribute("height", (220 - top).toFixed(1)); }
+    if(tt) tt.setAttribute("y", top.toFixed(1));
     el.setAttribute("y", (top + room / 2).toFixed(1)); el.setAttribute("font-size", Math.max(24, Math.min(96, room * 0.62)).toFixed(1));
     document.getElementById("pickTruckBtn").setAttribute("aria-label", "Wysokość pojazdu " + h + " — zmień parametry");
   }
@@ -11576,7 +11601,37 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     let nm = destMarkerEl.querySelector(".destName");      // podpis przy pinezce: wiadomo, która firma jest wybrana, także gdy mapa jej nie zna
     if(!nm){ nm = document.createElement("span"); nm.className = "destName"; destMarkerEl.appendChild(nm); }
     nm.textContent = navSelectedDest.name || String(navSelectedDest.label || "").split(",")[0];
+    nm.style.display = "none";                 // pokaż dopiero, gdy mapa nie ma nazwy na budynku (destNameRefresh)
     updateDestPinInteractivity();
+    destNameRefresh();
+    if(map && !map._destNameHooked){ map._destNameHooked = true; map.on("idle", destNameRefresh); }
+  }
+
+  // podpis przy pinezce tylko wtedy, gdy na mapie przy tym miejscu NIE MA już napisu z nazwą firmy
+  function destNameOnMap(){
+    const d = navSelectedDest; if(!d || !map) return false;
+    const want = String(d.name || String(d.label || "").split(",")[0] || "").trim().toLowerCase();
+    try{
+      if(typeof findKnownNameNear === "function" && findKnownNameNear(d.lat, d.lon, 25)) return true;   // nazwa z bazy firm / nasze nazwy budynków
+    }catch(e){}
+    try{
+      const pt = map.project([d.lon, d.lat]), R = 40;
+      const layers = map.getStyle().layers.filter(l => l.type === "symbol" && l.layout && l.layout["text-field"]).map(l => l.id);
+      if(!layers.length) return false;
+      const feats = map.queryRenderedFeatures([[pt.x - R, pt.y - R - 30], [pt.x + R, pt.y + R]], { layers });
+      return feats.some(f => {
+        const p = f.properties || {};
+        const n = String(p.name || p["name:latin"] || p.name_en || p["name:en"] || "").trim().toLowerCase();
+        if(!n) return false;
+        if(f.layer && f.layer["source-layer"] === "poi" || (f.layer && /poi|compan|place-names|renames|building/i.test(f.layer.id))) return true;
+        return !!want && (n.indexOf(want) >= 0 || want.indexOf(n) >= 0);
+      });
+    }catch(e){ return false; }
+  }
+  function destNameRefresh(){
+    if(!destMarkerEl) return;
+    const nm = destMarkerEl.querySelector(".destName"); if(!nm) return;
+    nm.style.display = destNameOnMap() ? "none" : "";
   }
 
   function removeDestPin(){
