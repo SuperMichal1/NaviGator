@@ -516,7 +516,7 @@
   .dest-pin .flagSvg{ display:none !important; }
   .dest-pin.finish .pinSvg{ display:none !important; }
   .dest-pin.finish .flagSvg{ display:block !important; }
-  .dest-pin svg{ display:block; overflow:visible; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+  .dest-pin svg{ display:block; overflow:visible; filter: drop-shadow(0 3px 4px rgba(0,0,0,.65)); }
   #navDestWrap{ position:relative; }
   .navStopWrap{ position:relative; }
   #navWaypointsList{ display:flex; flex-direction:column; gap:8px; }
@@ -1010,6 +1010,19 @@ body.origin-wait #navTopBar #navOriginCombo{ animation:originBlink 1.1s ease-in-
   .alMoreTabs .alRevToggle.on{ border-style:solid; border-color:var(--accent); color:var(--accent); opacity:1; }
   .alRevWrap{ display:none; }
   .alRevWrap.open{ display:block; }
+  /* „Po drodze”: zwinięty panel (tylko zaczepka + ✕), widok bez tablic i ikon, pasek z oglądanym punktem u góry */
+  #alGrip{ flex:0 0 auto; display:flex; justify-content:center; align-items:center; height:22px; margin:-4px 0 -2px; cursor:pointer; touch-action:none; }
+  #alGrip span{ width:46px; height:5px; border-radius:3px; background:rgba(128,128,128,.6); }
+  #alongSheet.min{ padding-top:6px; padding-bottom:calc(4px + env(safe-area-inset-bottom, 0px)); }
+  #alongSheet.min > :not(#alGrip):not(.alTabs){ display:none !important; }
+  #alongSheet.min .alTabs{ display:block; height:0; overflow:visible; }
+  #alongSheet.min .alTabs button[data-k]{ display:none; }
+  #alongSheet.min .alTabs #alClose{ position:absolute; right:8px; top:2px; height:38px; min-height:38px; }
+  #alTopInfo{ display:none; position:fixed; top:calc(env(safe-area-inset-top, 0px) + 10px); left:10px; right:10px; z-index:9060; margin:0 auto; max-width:520px; box-sizing:border-box; padding:9px 14px; border-radius:14px; text-align:center;
+    background:var(--panel-bg-solid); color:var(--text-main); border:1px solid var(--panel-border); box-shadow:0 4px 16px rgba(0,0,0,.4); font:700 14px 'Inter',sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  body.al-open #alTopInfo{ display:block; }
+  body.al-open :is(#guidanceCard, #wxChip, #alertBanner, #detourCard, #statusPill, #btnCompass, #reportFloat, #btnFitRoute, #zoomChip, #btnLocate, #btnMenu, #btnFullscreen){ display:none !important; }
+  body.origin-gps-empty #navOriginCombo :is(#navOriginPc, .navComboSep, #navOriginPcClear){ display:none !important; }
   /* ---------- DZIEŃ: jasne szkło nawigatora leży na jasnej mapie, więc czcionki muszą być ciemne ----------
      (w nocy zostają jasne — patrz body.night). Nadpisanie zmiennych działa na cały panel naraz. */
   body:not(.night) #navPanel{
@@ -1228,7 +1241,6 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   /* zwykły kierowca (nie administrator): w jeździe okno jest zwinięte do samych czasów (pozostały czas, mile,
      przyjazd). Przyciski, narzędzia i „Po drodze” pokazują się dopiero po wysunięciu okna (przeciągnięcie
      uchwytu w górę albo dotknięcie czasów). Większy uchwyt, bo jest jedynym sposobem na wysunięcie. */
-  body:not(.is-admin) #navPanel[data-navstate="nav"].compact .navHeader,
   body:not(.is-admin) #navPanel[data-navstate="nav"].compact #navAlongRow,
   body:not(.is-admin) #navPanel[data-navstate="nav"].compact #navTollNote{ display:none !important; }
   body:not(.is-admin) #navPanel[data-navstate="nav"].compact #navDragHandle{ padding:10px 0 6px; }
@@ -1251,8 +1263,8 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
 /* okno jazdy: ✕ w prawym górnym rogu, nie zajmuje osobnego wiersza */
 #navPanel[data-navstate="nav"] .navHeader{ position:absolute; right:8px; top:4px; z-index:2; min-height:0; margin:0; padding:0; }
 #navPanel[data-navstate="nav"] .navHeaderActions{ gap:0; }
-#navPanel[data-navstate="nav"] #navCloseBtn{ width:26px; height:26px; font-size:12px; }
-#navPanel[data-navstate="nav"] #navTripStats{ padding-right:34px; }
+#navPanel[data-navstate="nav"] #navCloseBtn{ width:32px; height:32px; font-size:14px; }
+#navPanel[data-navstate="nav"] #navTripStats{ padding-right:40px; }
   /* ---------- Ustawienia nawigatora (klucze API, wspólna baza) — osobny panel spod "⋮" ---------- */
   #navSettingsPanel{
     position:fixed; inset:0; z-index:80;
@@ -1902,6 +1914,7 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
 .psH{ align-items:center; }
 .psHdAct{ margin-left:auto; display:flex; gap:6px; }
 .psHdAct .psAddBtn{ height:28px; padding:0 10px; font-size:12px; border-style:solid; border-color:rgba(128,128,128,.4); opacity:.7; }
+#poiAdd.addr-known :is(#poiStreetInput, #poiPostInput){ display:none; }
 /* ---------- ostrzeżenia pogodowe na trasie (js/55) ---------- */
   #wxChip{ position:absolute; left:10px; top:calc(max(10px, env(safe-area-inset-top)) + var(--guidance-h, 0px) + 8px); z-index:48; display:none; max-width:min(78vw, 380px);
     padding:7px 12px; border-radius:12px; background:#b45309; color:#fff; font:700 13px/1.3 'Inter',system-ui,sans-serif; box-shadow:0 4px 14px rgba(0,0,0,.4); border:1.5px solid rgba(255,255,255,.55); }
@@ -2105,6 +2118,11 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
   body.avg-drive #navTopBar, body.avg-drive #navPanel, body.avg-drive #speedCluster, body.avg-drive #guidanceCard, body.avg-drive #wxChip,
   body.avg-drive #statusPill, body.avg-drive #alertBanner, body.avg-drive #detourCard, body.avg-drive #alongSheet, body.avg-drive #btnFullscreen,
   body.avg-drive #viaHint, body.avg-drive #overSpeedFx{ display:none !important; }
+/* udogodnienia przy stacjach / parkingach (js/70): małe, subtelne ikony */
+.amenRow{ display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-top:4px; }
+.amenRow:empty{ display:none; }
+.amIco{ display:inline-flex; }
+.amIco svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; opacity:.6; }
 /* ===== css/16-accounts.css — okno logowania / konta i lista użytkowników (administrator) ===== */
 #accModal{ position:fixed; inset:0; z-index:300; display:none; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); }
 #accModal.show{ display:flex; }
@@ -2342,6 +2360,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       <div class="psTitle">
         <div class="poiName" id="poiAskName"></div>
         <div class="poiAddr" id="poiAskAddr"></div>
+        <div class="amenRow" id="poiAmen"></div>
       </div>
       <button id="poiAskNo" type="button" class="psClose" aria-label="Zamknij">✕</button>
     </div>
@@ -2503,6 +2522,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     <button id="parkClose" type="button" class="psClose" aria-label="Zamknij">✕</button>
   </div>
   <div class="poiBy accWho" id="parkWho"></div>
+  <div class="amenRow" id="parkAmen"></div>
   <div id="parkSum"></div>
   <div class="poiBtns" id="parkVote" style="display:none">
     <button id="parkNo" type="button">👎 Nie ma</button>
@@ -2566,8 +2586,6 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 
 <div id="poiAdd" class="poiCard" role="dialog">
   <div id="poiAddAsk">
-    <div class="poiName">Ten budynek nie ma nazwy</div>
-    <div class="poiAddr" id="poiAddAddr"></div>
     <div class="poiQ">Chcesz dodać nazwę firmy?</div>
     <div class="poiBtns">
       <button id="poiAddNo" type="button">Nie</button>
@@ -2575,8 +2593,9 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     </div>
   </div>
   <div id="poiAddForm" style="display:none; flex-direction:column; gap:6px;">
-    <div class="poiName">Nazwa firmy / magazynu</div>
-    <input id="poiNameInput" type="text" maxlength="80" placeholder="Nazwa firmy…" autocomplete="off">
+    <div class="poiName">Ten budynek nie ma nazwy</div>
+    <div class="poiAddr" id="poiAddAddr"></div>
+    <input id="poiNameInput" type="text" maxlength="80" placeholder="Nazwa firmy / magazynu…" autocomplete="off">
     <input id="poiStreetInput" type="text" maxlength="120" placeholder="Adres (numer, ulica, miasto)" autocomplete="off">
     <input id="poiPostInput" type="text" maxlength="8" placeholder="Kod pocztowy" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <div class="poiAddr" id="poiAddStatus"></div>
@@ -2636,7 +2655,9 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     </div>
 </div>
 
+<div id="alTopInfo" role="status"></div>
 <div id="alongSheet" role="dialog" aria-label="Po drodze">
+  <div id="alGrip" role="button" aria-label="Rozwiń / zwiń panel"><span></span></div>
   <div class="alTabs">
     <button type="button" data-k="parking">🅿️ Parking HGV</button>
     <button type="button" data-k="fuel">⛽ Paliwo / serwis</button>
@@ -4343,7 +4364,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
           "weight", "restriction-sign-weight",
           "width", "restriction-sign-width",
           "restriction-sign-height"],
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.55, 16, 0.8, 19, 1.15],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.42, 16, 0.62, 19, 0.9],
         "icon-allow-overlap": false,
         "icon-ignore-placement": false,
         "text-field": ["get", "label"],
@@ -6385,64 +6406,35 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   });
   // ikona 3D przycisku „Avatar i trasa”: wszystkie avatary na neonowej trasie (widok z góry pochylony + „grubość” z przyciemnionych kopii)
   function drawAvatarBtnArt(){
+    // płaska, czytelna ikona: ciągnik z naczepą na świecącej trasie + próbki kolorów (avatar, trasa, kolory)
     const el = document.getElementById("avatarBtnArt"); if(!el) return;
-
-  const C = Math.cos(Math.PI/6), S = .5, U = 13;                 // rzut izometryczny
-  const P = (x, y, z, o) => [o[0] + (x - y) * C * U, o[1] + (x + y) * S * U - z * U];
-  const poly = pts => pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
-  // bryła: x = wzdłuż pojazdu (do przodu), y = szerokość, z = wysokość
-  function box(o, x0, y0, z0, dx, dy, dz, top, left, right, extra){
-    const A = (x, y, z) => P(x, y, z, o);
-    const t = [A(x0,y0,z0+dz), A(x0+dx,y0,z0+dz), A(x0+dx,y0+dy,z0+dz), A(x0,y0+dy,z0+dz)];
-    const l = [A(x0,y0+dy,z0), A(x0+dx,y0+dy,z0), A(x0+dx,y0+dy,z0+dz), A(x0,y0+dy,z0+dz)];     // bok widoczny (y+)
-    const r = [A(x0+dx,y0,z0), A(x0+dx,y0+dy,z0), A(x0+dx,y0+dy,z0+dz), A(x0+dx,y0,z0+dz)];     // przód (x+)
-    return `<polygon points="${poly(l)}" fill="${left}"/><polygon points="${poly(r)}" fill="${right}"/><polygon points="${poly(t)}" fill="${top}"/>` +
-      `<polyline points="${poly([t[0],t[1],t[2]])}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".7" stroke-linejoin="round"/>` + (extra || "");
-  }
-  const o = [92, 76];
-  const wheel = (x, y, z) => { const c = P(x, y, z, o); return `<ellipse cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="2.4" ry="2.8" fill="#0a0f18" stroke="#46566e" stroke-width=".8"/><ellipse cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx=".9" ry="1.1" fill="#8da2c0"/>`; };
-  let truck = "";
-  truck += box(o, -3.2, .1, .5, 3.1, .8, .5, "#33425c", "#1d2738", "#141c2b");             // podwozie
-  truck += box(o, -3.2, 0, 1, 3.3, 1, 1.5, "url(#aaTrT)", "url(#aaTrL)", "url(#aaTrR)");    // naczepa
-  truck += box(o, .25, .02, .5, 1.25, .96, .6, "#2a3a55", "#1a2436", "#111827");             // rama kabiny
-  truck += box(o, .1, 0, 1.1, 1.5, 1, 1.05, "url(#aaCbT)", "url(#aaCbL)", "url(#aaCbR)");   // kabina
-  // szyba i światła na przodzie kabiny (ściana x+)
-  const w = [P(1.6,.12,1.45,o), P(1.6,.88,1.45,o), P(1.6,.88,2.0,o), P(1.6,.12,2.0,o)];
-  truck += `<polygon points="${poly(w)}" fill="url(#aaGlass)"/>`;
-  const hl = P(1.6,.2,1.25,o), hr = P(1.6,.8,1.25,o);
-  truck += `<circle cx="${hl[0].toFixed(1)}" cy="${hl[1].toFixed(1)}" r="1.1" fill="#fff6c8"/><circle cx="${hr[0].toFixed(1)}" cy="${hr[1].toFixed(1)}" r="1.1" fill="#fff6c8"/>`;
-  [[-2.7, 1], [-1.6, 1], [.7, 1], [1.05, 1]].forEach(a => truck += wheel(a[0], 1.02, .62));
-  const road = "M-10 94 C30 92 52 82 96 80 S150 76 166 58 S190 36 222 30";
-  el.innerHTML = `<defs>
-    <linearGradient id="aaBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27497c"/><stop offset=".5" stop-color="#101f38"/><stop offset="1" stop-color="#050913"/></linearGradient>
-    <radialGradient id="aaSun" cx=".8" cy=".05" r=".75"><stop offset="0" stop-color="#7fe8ff" stop-opacity=".6"/><stop offset="1" stop-color="#7fe8ff" stop-opacity="0"/></radialGradient>
-    <linearGradient id="aaBr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ff3ff"/><stop offset=".5" stop-color="#2d7bff"/><stop offset="1" stop-color="#2dff96"/></linearGradient>
-    <linearGradient id="aaTrT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fc2ff"/><stop offset="1" stop-color="#4f93f5"/></linearGradient>
-    <linearGradient id="aaTrL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f78e6"/><stop offset="1" stop-color="#1747a5"/></linearGradient>
-    <linearGradient id="aaTrR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#245fc2"/><stop offset="1" stop-color="#16408f"/></linearGradient>
-    <linearGradient id="aaCbT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9fff6"/><stop offset="1" stop-color="#6ff0d6"/></linearGradient>
-    <linearGradient id="aaCbL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fe0c2"/><stop offset="1" stop-color="#0e8f86"/></linearGradient>
-    <linearGradient id="aaCbR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1fb9a6"/><stop offset="1" stop-color="#0b6f6c"/></linearGradient>
-    <linearGradient id="aaGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd8ff"/><stop offset="1" stop-color="#0d2a52"/></linearGradient>
-    <linearGradient id="aaSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <filter id="aaBlur" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="3.4"/></filter>
-    <clipPath id="aaClip"><rect x="1.5" y="1.5" width="205" height="93" rx="17"/></clipPath>
-  </defs>
-  <g clip-path="url(#aaClip)">
-    <rect width="208" height="96" fill="url(#aaBg)"/><rect width="208" height="96" fill="url(#aaSun)"/>
-    <g stroke="#43d9ff" stroke-opacity=".28" stroke-width=".8" fill="none">
-      <path d="M0 40 H208 M0 50 H208 M0 62 H208 M0 77 H208"/>
-      <path d="M104 30 L-60 96 M104 30 L-10 96 M104 30 L50 96 M104 30 L104 96 M104 30 L158 96 M104 30 L218 96 M104 30 L268 96"/>
+    const wheel = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="#0a0f18" stroke="#8fa3c2" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="2.4" fill="#8fa3c2"/>`;
+    el.innerHTML = `<defs>
+      <linearGradient id="aaBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c3a66"/><stop offset="1" stop-color="#070d19"/></linearGradient>
+      <linearGradient id="aaBr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ff3ff"/><stop offset=".5" stop-color="#2d7bff"/><stop offset="1" stop-color="#2dff96"/></linearGradient>
+      <linearGradient id="aaTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6aa8ff"/><stop offset="1" stop-color="#2f6fe0"/></linearGradient>
+      <linearGradient id="aaCb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5df2d6"/><stop offset="1" stop-color="#14a897"/></linearGradient>
+      <filter id="aaBlur" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
+      <clipPath id="aaClip"><rect x="1.5" y="1.5" width="205" height="93" rx="17"/></clipPath>
+    </defs>
+    <g clip-path="url(#aaClip)">
+      <rect width="208" height="96" fill="url(#aaBg)"/>
+      <path d="M-4 86 H212" stroke="#19ff8c" stroke-width="12" opacity=".7" filter="url(#aaBlur)"/>
+      <path d="M-4 86 H212" stroke="#2dff96" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-4 86 H212" stroke="#effff6" stroke-width="1.6" stroke-dasharray="9 7"/>
+      <rect x="12" y="22" width="72" height="42" rx="4" fill="url(#aaTr)"/>
+      <path d="M26 22 V64 M40 22 V64 M54 22 V64 M68 22 V64" stroke="#fff" stroke-opacity=".28" stroke-width="1.6"/>
+      <rect x="12" y="22" width="72" height="5" rx="2.5" fill="#fff" opacity=".25"/>
+      <rect x="12" y="64" width="116" height="6" rx="2" fill="#1b2538"/>
+      <path d="M90 64 V36 q0-8 8-8 h14 q6 0 9 5 l9 13 v18 z" fill="url(#aaCb)"/>
+      <path d="M100 37 h11 l8 12 h-19 z" fill="#a8dcff"/>
+      <rect x="126" y="56" width="5" height="4" rx="1" fill="#fff6c8"/>
+      ${wheel(34, 72)}${wheel(52, 72)}${wheel(104, 72)}${wheel(120, 72)}
+      <circle cx="154" cy="26" r="7" fill="#ff5a5f"/><circle cx="174" cy="26" r="7" fill="#ffd23f"/><circle cx="194" cy="26" r="7" fill="#3ddc97"/>
+      <circle cx="164" cy="44" r="7" fill="#4ea1ff"/><circle cx="184" cy="44" r="7" fill="#b779ff"/>
+      <rect x="0" y="0" width="208" height="34" fill="#fff" opacity=".08"/>
     </g>
-    <path d="${road}" fill="none" stroke="#19ff8c" stroke-width="13" opacity=".75" filter="url(#aaBlur)"/>
-    <path d="${road}" fill="none" stroke="#2dff96" stroke-width="6.5" stroke-linecap="round"/>
-    <path d="${road}" fill="none" stroke="#effff6" stroke-width="1.8" stroke-linecap="round"/>
-    <ellipse cx="92" cy="80" rx="46" ry="7" fill="#000" opacity=".55" filter="url(#aaBlur)"/>
-    ${truck}
-    <circle cx="188" cy="22" r="1.6" fill="#fff" opacity=".9"/><circle cx="26" cy="22" r="1.1" fill="#fff" opacity=".7"/><circle cx="196" cy="46" r="1" fill="#bff" opacity=".7"/>
-    <rect x="0" y="0" width="208" height="38" fill="url(#aaSheen)" opacity=".55"/>
-  </g>
-  <rect x="1.5" y="1.5" width="205" height="93" rx="17" fill="none" stroke="url(#aaBr)" stroke-width="2.4"/>`;
+    <rect x="1.5" y="1.5" width="205" height="93" rx="17" fill="none" stroke="url(#aaBr)" stroke-width="2.4"/>`;
   }
   safeInit("ikona avatarów", drawAvatarBtnArt);
   safeInit("avatar i kolor trasy", () => {
@@ -11214,6 +11206,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     const gpsOn = !!(lastPos && !gpsLost);
     document.body.classList.toggle("origin-gps", gpsOn);
     document.body.classList.toggle("origin-wait", !gpsOn && !!navSelectedDest && !navSelectedOrigin && typeof pendingRouteMode !== "undefined" && !!pendingRouteMode && !(el.value || "").trim());   // miga, dopóki nie wybrano startu
+    document.body.classList.toggle("origin-gps-empty", gpsOn && !navSelectedOrigin && !(el.value || "").trim());   // start = obecna lokalizacja: bez pola kodu pocztowego
     const ph = gpsOn ? "Twoja obecna lokalizacja" : "Start";
     if(el.placeholder !== ph) el.placeholder = ph;
     document.body.classList.toggle("route-ends", !!navSelectedDest && !!(navSelectedOrigin || (lastPos && !gpsLost && !(el.value || "").trim())));
@@ -11651,12 +11644,12 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     destMarkerEl.innerHTML = `
       <svg class="pinSvg" width="36" height="48" viewBox="0 0 36 48">
         <path d="M18 48 C18 48 3 31 3 18 A15 15 0 0 1 33 18 C33 31 18 48 18 48 Z"
-              fill="#e5484d" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+              fill="#e5484d" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>
         <circle cx="18" cy="18" r="5.5" fill="#ffffff"/>
       </svg><svg class="flagSvg" width="36" height="48" viewBox="0 0 36 48"><rect x="9.5" y="6" width="22" height="15" fill="#fff"/><rect x="9.5" y="6" width="5.5" height="5" fill="#111"/><rect x="20.5" y="6" width="5.5" height="5" fill="#111"/><rect x="15.0" y="11" width="5.5" height="5" fill="#111"/><rect x="26.0" y="11" width="5.5" height="5" fill="#111"/><rect x="9.5" y="16" width="5.5" height="5" fill="#111"/><rect x="20.5" y="16" width="5.5" height="5" fill="#111"/><rect x="9.5" y="6" width="22" height="15" fill="none" stroke="#111" stroke-width="1.2"/><rect x="6.5" y="3" width="3" height="43" rx="1.5" fill="#fff" stroke="#111" stroke-width="1.2"/><circle cx="8" cy="3.5" r="2.4" fill="#fff" stroke="#111" stroke-width="1.2"/><ellipse cx="8" cy="46" rx="4" ry="1.8" fill="#111" opacity=".45"/></svg>`;
     // ostrze pinezki (dół elementu) wskazuje dokładny punkt celu
     destMarker = new maplibregl.Marker({
-      element: destMarkerEl, anchor: "bottom", draggable: true,
+      element: destMarkerEl, anchor: "bottom", offset: [0, -10], draggable: true,
       pitchAlignment: "viewport", rotationAlignment: "viewport"
     });
     destMarker.on("dragend", () => {
@@ -12077,8 +12070,9 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     hidePoiAsk();
     placeAddTarget = { lat, lon }; placeAddForce = false;
     document.getElementById("poiAddAddr").textContent = "";      // bez współrzędnych — adres pojawi się, gdy będzie znany
-    document.getElementById("poiAddAsk").style.display = "";
-    document.getElementById("poiAddForm").style.display = "none";
+    document.getElementById("poiAddAsk").style.display = "none";     // jedno okno: adres + pole nazwy
+    document.getElementById("poiAddForm").style.display = "flex";
+    document.getElementById("poiAdd").classList.remove("addr-known");
     document.getElementById("poiNameInput").value = "";
     document.getElementById("poiStreetInput").value = ""; document.getElementById("poiPostInput").value = "";
     document.getElementById("poiAddStatus").textContent = "";
@@ -12088,6 +12082,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       if(placeAddTarget && placeAddTarget.lat === lat && placeAddTarget.lon === lon && addr){
         placeAddTarget.addr = addr;
         document.getElementById("poiAddAddr").textContent = addr;
+        document.getElementById("poiAdd").classList.add("addr-known");      // adres znany: pola ulicy i kodu schowane, wpisuje się tylko nazwę
         // formularz już otwarty, a kierowca jeszcze niczego nie wpisał w adres → uzupełnij
         const stI = document.getElementById("poiStreetInput"), poI = document.getElementById("poiPostInput");
         if(document.getElementById("poiAddForm").style.display !== "none" && !stI.value && !poI.value){
@@ -12104,7 +12099,6 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     return { street: String(addr || ""), post: "" };
   }
   function openPlaceForm(){
-    if(accNeedLogin("dodać nazwę budynku", placeAddTarget ? { type: "place", lat: placeAddTarget.lat, lon: placeAddTarget.lon } : null)) return;
     document.getElementById("poiAddAsk").style.display = "none";
     const f = document.getElementById("poiAddForm"); f.style.display = "flex";
     const sp = splitAddrPostcode(placeAddTarget && placeAddTarget.addr ? placeAddTarget.addr : "");
@@ -12161,6 +12155,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   }
   function submitPlaceName(){
     if(!placeAddTarget) return;
+    if(accNeedLogin("dodać nazwę budynku", { type: "place", lat: placeAddTarget.lat, lon: placeAddTarget.lon })) return;
     const name = document.getElementById("poiNameInput").value.trim().replace(/\s+/g, " ");
     const status = document.getElementById("poiAddStatus"), save = document.getElementById("poiAddSave");
     if(name.length < 2){ document.getElementById("poiNameInput").focus(); return; }
@@ -12277,6 +12272,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     document.getElementById("poiAskName").textContent = name;
     document.getElementById("poiAskAddr").textContent = "";   // adres wpisze się sam, gdy będzie znany (bez pokazywania współrzędnych)
     document.getElementById("poiAsk").classList.add("show");
+    try{ amFill(document.getElementById("poiAmen"), lat, lon, true, name); }catch(e){}      // stacja / parking: ikony udogodnień (js/70)
     if(typeof psOnShow === "function") psOnShow();      // okno firmy (js/52): zwinięte, szczegóły dopiero po wysunięciu
     if(!addrOverride && typeof smartAddressAt === "function"){ const ka = smartAddressAt(lat, lon, name); if(ka) addrOverride = ka; }   // adres ustawiony ręcznie (administrator / formularz)
     if(addrOverride){ // adres wpisany/poprawiony przez kierowcę — bez nadpisywania z Nominatim
@@ -12415,6 +12411,11 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
           if(known) console.log("[Klik] budynek ze znaną nazwą:", known.name, "—", why + ",", Math.round(_dM(c.lat, c.lon, known.lat, known.lon)) + " m od środka budynku");
           else console.log("[Klik] budynek bez znanej nazwy → pytanie o dodanie nazwy");
           if(known){ showPoiAsk(known.name, known.lat, known.lon, known.placeId, known.companyId != null ? { companyId: known.companyId, osmName: known.osmName, edited: known.edited } : null, known.address); return; }
+          // zwykły kierowca: pytanie o nazwę tylko w strefie przemysłowej / handlowej (dom mieszkalny = brak pytania, dotknięcie traktowane jak puste miejsce)
+          if(!isAdmin() && !placeZoneOk(e.point)){
+            console.log("[Klik] budynek poza strefą przemysłową — bez pytania o nazwę");
+            hidePoiAsk(); return;
+          }
           // dodawanie nazw dopiero, gdy firmy/operatorzy HGV są już wczytani (inaczej nie wiemy, czy nazwa istnieje)
           if(!hgvCompaniesLoaded){
             hidePoiAsk();
@@ -12433,6 +12434,12 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     });
   }
 
+  // czy punkt leży w strefie przemysłowej / magazynowej / handlowej (landuse z kafelków mapy)
+  function placeZoneOk(pt){
+    try{
+      return map.queryRenderedFeatures(pt).some(f => (f.layer && f.layer["source-layer"] === "landuse" || f.sourceLayer === "landuse") && /^(industrial|warehouse|logistics|commercial|retail)$/.test((f.properties && f.properties.class) || ""));
+    }catch(e){ return true; }
+  }
   // cel wybrany w wyszukiwarce (podpowiedź / Enter / kod pocztowy): zamiast starego okna z „Jedź / Zaplanuj trasę”
   // pokazujemy okno firmy na dole ekranu (js/52) i przybliżamy mapę do miejsca
   function openDestinationSheet(){
@@ -13864,29 +13871,29 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       id: "route-conflicts-casing", type: "line", source: "route-conflicts-lines",
       layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": "#ffffff", "line-opacity": 0.95,
-               "line-width": ["interpolate", ["linear"], ["zoom"], 8, 7, 14, 12, 18, 18] }
+               "line-width": ["interpolate", ["linear"], ["zoom"], 8, 5, 14, 8, 18, 12] }
     });
     map.addLayer({
       id: "route-conflicts-line", type: "line", source: "route-conflicts-lines",
       layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": sevColor,
-               "line-width": ["interpolate", ["linear"], ["zoom"], 8, 4, 14, 8, 18, 13] }
+               "line-width": ["interpolate", ["linear"], ["zoom"], 8, 3, 14, 5, 18, 8] }
     });
     map.addLayer({
       id: "route-conflicts-halo", type: "circle", source: "route-conflicts-pts",
-      paint: { "circle-color": sevColor, "circle-opacity": 0.3,
-               "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 12, 14, 20, 18, 30],
-               "circle-stroke-color": sevColor, "circle-stroke-width": 2 }
+      paint: { "circle-color": sevColor, "circle-opacity": 0.14,
+               "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 8, 14, 13, 18, 20],
+               "circle-stroke-color": sevColor, "circle-stroke-width": 1 }
     });
     map.addLayer({
       id: "route-conflicts-icon", type: "symbol", source: "route-conflicts-pts",
       layout: {
         "icon-image": ["match", ["get", "kind"], "weight", "restriction-sign-weight", "width", "restriction-sign-width", "restriction-sign-height"],
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 8, 0.7, 14, 1.05, 18, 1.4],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 14, 0.75, 18, 1.0],
         "symbol-sort-key": ["get", "sk"],
         "icon-allow-overlap": false, "icon-ignore-placement": false,
         "text-field": ["get", "short"], "text-font": ["Noto Sans Bold"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 8, 9, 14, 11, 18, 14],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 8, 7, 14, 9, 18, 11],
         "text-allow-overlap": false, "text-ignore-placement": false, "text-anchor": "center"
       },
       paint: { "text-color": "#14181c" }
@@ -13943,7 +13950,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
         if(cum2) l2.forEach(r => {
           if(r.lat == null || r.lon == null) return;
           const lim = restrictionValueLabel(r.kind, r.value);
-          pts.push({ type:"Feature", properties: { kind: r.kind, sev: "danger", sk: 0, short: lim, label: "omijamy · limit " + lim + " · masz " + restrictionMine(r.kind) },
+          pts.push({ type:"Feature", properties: { kind: r.kind, sev: "danger", sk: 0, short: lim, label: "" },
             geometry: { type:"Point", coordinates: [r.lon, r.lat] } });
           const seg = sliceRouteAlong(orig.coords, cum2, Math.max(0, r.along - 60), Math.max((r.to || r.along) + 60, r.along + 90));
           if(seg.length >= 2) lines.push({ type:"Feature", properties: { sev: "danger" }, geometry: { type:"LineString", coordinates: seg } });
@@ -18400,10 +18407,38 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 
   function alOpen(){
     if(!activeRoute || activeRoute.planning || !lastPos){ showBanner("PO DRODZE", "Najpierw uruchom nawigację po trasie", false); return; }
-    alEl("alongSheet").classList.add("show");
+    alEl("alongSheet").classList.remove("min"); alEl("alongSheet").classList.add("show"); document.body.classList.add("al-open");
+    alTopSet(-1);
     alSet(alKind);
   }
-  function alClose(){ alEl("alongSheet").classList.remove("show"); alToken++; alClearMarks(); }
+  function alClose(){ alEl("alongSheet").classList.remove("show", "min"); document.body.classList.remove("al-open"); alToken++; alClearMarks(); }
+  // pasek u góry: oglądany punkt (numer, nazwa, dojazd) albo rodzaj szukanych miejsc
+  function alTopSet(n){
+    const el = alEl("alTopInfo"); if(!el) return;
+    const m = alMarks[n];
+    el.textContent = m ? (n + 1) + " · " + m.it.name + " · " + alDistText(m.it) : (alKind === "parking" ? "Parking HGV po drodze" : alKind === "fuel" ? "Paliwo / serwis po drodze" : "Punkt pośredni");
+  }
+  // zwinięcie panelu do samej zaczepki (+ ✕); przeciągnięcie w dół chowa najpierw rozwiniętą kartę, potem panel, w górę — rozwija
+  function alSetMin(on){
+    const sh = alEl("alongSheet"); if(!sh.classList.contains("show")) return;
+    if(on) alDetailHide();
+    sh.classList.toggle("min", !!on);
+    document.body.classList.toggle("al-open", !on);
+  }
+  (function(){
+    let y0 = null, sc0 = 0;
+    const scroller = t => { const s = t && t.closest ? t.closest("#alList, #alDetail, #alViaSuggestions") : null; return s ? s.scrollTop : 0; };
+    const start = e => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; sc0 = scroller(e.target); };
+    const end = e => {
+      if(y0 === null) return;
+      const dy = (e.changedTouches[0] ? e.changedTouches[0].clientY : y0) - y0; y0 = null;
+      const sh = alEl("alongSheet"), min = sh.classList.contains("min");
+      if(dy > 60 && sc0 <= 0){ if(alDetIdx >= 0) alDetailHide(); else if(!min) alSetMin(true); }
+      else if(dy < -60 && min) alSetMin(false);
+    };
+    ["alongSheet", "alDetail"].forEach(id => { const el = document.getElementById(id); if(!el) return; el.addEventListener("touchstart", start, { passive: true }); el.addEventListener("touchend", end, { passive: true }); });
+    const g = document.getElementById("alGrip"); if(g) g.addEventListener("click", () => alSetMin(!alEl("alongSheet").classList.contains("min")));
+  })();
   function alClearMarks(){ alSatOff(); alDetailHide(); alMarks.forEach(m => { try{ m.marker.remove(); }catch(e){} }); alMarks = []; }
   // miejsca pokazane na mapie wzdłuż trasy; dotknięcie numeru (na mapie lub na liście) zaznacza je — „Jedź” dopiero po zaznaczeniu
   function alFit(){
@@ -18419,6 +18454,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     if(alDetIdx !== -1 && alDetIdx !== n) alDetailHide();
     alMarks.forEach((m, i) => { m.row.classList.toggle("sel", i === n); m.el.classList.toggle("sel", i === n); if(i !== n) m.row.classList.remove("more"); });   // drugi punkt → pole ze zdjęciami samo się chowa
     const m = alMarks[n]; if(!m) return;
+    alTopSet(n);
     m.row.scrollIntoView({ block: "nearest", behavior: "smooth" });
     try{ map.easeTo({ center: [m.it.lon, m.it.lat], zoom: 15, duration: 500, offset: [0, -Math.round((alEl("alongSheet").offsetHeight || 260) / 2)] }); }catch(e){}
   }
@@ -18490,16 +18526,17 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     return best;
   }
   // tylko miejsca PRZED nami przy trasie; odległość = od aktualnej pozycji wzdłuż trasy + zjazd z trasy; najbliższe pierwsze
+  let alDrop = [];      // powody odrzucenia miejsc (konsola 🐞)
   function alRank(list){
     const here = alOnRoute(lastPos.lat, lastPos.lon), out = [];
     if(!here) return out;
     list.forEach(it => {
       const d = alOnRoute(it.lat, it.lon, here.idx);
-      if(!d || d.offM > AL_CORRIDOR_M || d.m < here.m - 50) return;
+      if(!d || d.offM > AL_CORRIDOR_M || d.m < here.m - 50){ alDrop.push(it.name + ": " + (!d ? "poza trasą" : d.offM > AL_CORRIDOR_M ? Math.round(d.offM) + " m od trasy (limit " + AL_CORRIDOR_M + ")" : "za nami")); return; }
       out.push(Object.assign({}, it, { offM: d.offM, distM: Math.max(0, d.m - here.m) + d.offM }));
     });
     out.sort((a, b) => a.distM - b.distM);
-    const seen = []; return out.filter(it => { if(seen.some(s => haversine(s.lat, s.lon, it.lat, it.lon) < 120)) return false; seen.push(it); return true; });
+    const seen = []; return out.filter(it => { if(seen.some(s => haversine(s.lat, s.lon, it.lat, it.lon) < 120)){ alDrop.push(it.name + ": duplikat (<120 m od innego)"); return false; } seen.push(it); return true; });
   }
   // środki wyszukiwania: tu, gdzie jesteśmy, potem co ok. 25 mil dalej po trasie
   function alCenters(){
@@ -18577,18 +18614,20 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
         raw = raw.concat(await alFetch(kind, at));
         if(token !== alToken) return;
       }
-      let res = alRank(raw);
+      alDrop = []; let res = alRank(raw);
       if(token !== alToken) return;
       await alLoadExcluded(); if(token !== alToken) return;
-      res = res.filter(it => !alIsHidden(it)).slice(0, AL_ROAD_CAND);
+      res = res.filter(it => { if(alIsHidden(it)){ alDrop.push(it.name + ": ukryte (usunięte/zgłoszone jako nie dla HGV)"); return false; } return true; });
+      res.slice(AL_ROAD_CAND).forEach(it => alDrop.push(it.name + ": poza " + AL_ROAD_CAND + " najbliższymi")); res = res.slice(0, AL_ROAD_CAND);
       if(res.length) st.textContent = "Liczę dojazd po drogach…";
-      res = (await alRoad(res)).slice(0, AL_MAX);
+      res = await alRoad(res); res.slice(AL_MAX).forEach(it => alDrop.push(it.name + ": poza " + AL_MAX + " wynikami (dalej niż pozostałe)")); res = res.slice(0, AL_MAX);
+      try{ debugLog("info", "[Po drodze] " + kind + ": znaleziono " + raw.length + ", pokazano " + res.length + ", odrzucono " + alDrop.length + (alDrop.length ? "\n" + alDrop.slice(0, 40).join("\n") : "")); }catch(e){}
       if(token !== alToken) return;
       st.textContent = res.length ? "" : "Brak miejsc blisko trasy przed Tobą (do " + alMi(AL_CORRIDOR_M) + " od trasy).";
       const box = alEl("alList"); box.innerHTML = ""; alClearMarks();
       res.forEach((it, n) => {
         const row = document.createElement("div"); row.className = "alRow";
-        row.innerHTML = '<div class="alTop"><div class="alNum"></div><div class="alMain"><div class="alName"></div><div class="alSub"></div></div>' +
+        row.innerHTML = '<div class="alTop"><div class="alNum"></div><div class="alMain"><div class="alName"></div><div class="alSub"></div><div class="amenRow alAmen"></div></div>' +
           '<button type="button" class="alIcoBtn alDelBtn adminOnly" aria-label="Usuń z listy" title="Usuń z listy (nie dla HGV)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
           '<div class="alGo">Jedź</div>' + '<button type="button" class="alIcoBtn alChev" aria-label="Szczegóły punktu" aria-expanded="false" title="Szczegóły"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' + '</div><div class="alMore"></div>';
         row.querySelector(".alNum").textContent = String(n + 1);
@@ -18606,6 +18645,10 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
         alMarks.push({ it, row, el, more: row.querySelector(".alMore"), marker: new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([it.lon, it.lat]).addTo(map) });
       });
       if(res.length) alFit();
+      if(res.length && typeof amBatch === "function") amBatch(res.map(it => ({ lat: it.lat, lon: it.lon }))).then(r => {
+        if(token !== alToken) return;
+        r.forEach((f, i) => { const el = alMarks[i] && alMarks[i].row.querySelector(".alAmen"); if(el && f) el.innerHTML = amHtml(f); });
+      }).catch(() => {});
     }catch(e){ if(token === alToken){ st.textContent = "Nie udało się pobrać miejsc."; console.warn("Po drodze:", e); } }
   }
   // ---------- rozwijane pole ze zdjęciami punktu + zgłoszenie / usunięcie punktu nieodpowiedniego dla HGV ----------
@@ -20843,6 +20886,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     $k("parkSum").classList.remove("open");
     $k("parkForm").classList.remove("open");
     $k("parkCard").classList.add("show");
+    try{ amFill($k("parkAmen"), c.lat, c.lon, false); }catch(e){}
     if(typeof accPointCard === "function") accPointCard("park", c.reportId != null ? { kind: "report", id: c.reportId, sub: "parking" } : null);   // kto dodał, własny punkt, administrator (js/61)
     pkRefresh();
   }
@@ -22247,15 +22291,26 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   function cvInactSave(){ try{ localStorage.setItem(CV_INACT_LS, JSON.stringify(cvInactLocal().slice(-300))); }catch(e){} }
   const cvInactNear = (h, lat, lon) => cvSame(h, lat, lon);
   function cvIsInactive(lat, lon){ return cvEdits.inactiveRows.some(h => cvInactNear(h, lat, lon)) || cvInactLocal().some(h => cvInactNear(h, lat, lon)); }
+  function cvInactImg(){      // szara wersja znaku fotoradaru (z "mw-camera-sign")
+    if(map.hasImage("cam-sign-off")) return true;
+    if(!map.hasImage("mw-camera-sign")) return false;
+    try{
+      const im = map.getImage("mw-camera-sign"), d = new Uint8ClampedArray(im.data.data);
+      for(let i = 0; i < d.length; i += 4){ const g = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; d[i] = d[i + 1] = d[i + 2] = g * .75 + 25; }
+      map.addImage("cam-sign-off", { width: im.data.width, height: im.data.height, data: d }, { pixelRatio: im.pixelRatio || 2 });
+      return true;
+    }catch(e){ return false; }
+  }
   function cvInactDraw(force){
     try{
       if(!map || !map.getStyle()) return;
       const feats = cvEdits.inactiveRows.concat(cvInactLocal()).map(r => ({ type: "Feature", properties: { kind: r.kind || "osm" }, geometry: { type: "Point", coordinates: [r.lon, r.lat] } }));
       const sig = JSON.stringify(feats.map(f => f.geometry.coordinates));
       if(!map.getSource("cam-inactive")){ map.addSource("cam-inactive", { type: "geojson", data: { type: "FeatureCollection", features: [] } }); cvInactSig = ""; }
-      if(!map.getLayer("cameras-inactive")){
-        map.addLayer({ id: "cameras-inactive", type: "circle", source: "cam-inactive", minzoom: 9,
-          paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 3, 14, 5, 17, 7], "circle-color": "#9aa4ad", "circle-opacity": 0.35, "circle-stroke-color": "#5d6670", "circle-stroke-width": 1, "circle-stroke-opacity": 0.35 } });
+      if(!map.getLayer("cameras-inactive") && cvInactImg()){      // nieaktywny fotoradar = ta sama ikona, tylko szara i wygaszona
+        map.addLayer({ id: "cameras-inactive", type: "symbol", source: "cam-inactive", minzoom: 8,
+          layout: { "icon-image": "cam-sign-off", "icon-size": ["interpolate", ["linear"], ["zoom"], 8, 0.17, 11, 0.24, 14, 0.36, 16, 0.52, 18, 0.7], "icon-allow-overlap": true, "icon-ignore-placement": true },
+          paint: { "icon-opacity": 0.5 } });
       }
       if(force || sig !== cvInactSig){ cvInactSig = sig; map.getSource("cam-inactive").setData({ type: "FeatureCollection", features: feats }); }
     }catch(e){}
@@ -23767,6 +23822,88 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     });
     whenMapReady(() => { map.on("idle", spRefresh); spRefresh(); });
   });
+</script>
+<script>
+/* ===== js/70-amenities.js — udogodnienia przy stacjach i parkingach (toaleta, prysznic, jedzenie, kawa, sklep) =====
+   Klasyczny <script> (bez IIFE). Dane z OpenStreetMap (Overpass, jedno zapytanie na paczkę miejsc, cache w localStorage nav_amen_v1 przez 14 dni).
+   Brak ikony = OSM nie ma tam takiego wpisu (nie znaczy, że udogodnienia nie ma). Używają: js/50 (karty „Po drodze”, .alAmen),
+   js/56 (karta parkingu #parkAmen), js/28 (okno firmy #poiAmen — tylko gdy to stacja / parking / MOP). */
+"use strict";
+
+  const AM_LS = "nav_amen_v1", AM_R = 150, AM_TTL = 14 * 24 * 3600 * 1000;
+  let amMem = {};
+  try{ amMem = JSON.parse(localStorage.getItem(AM_LS) || "{}"); }catch(e){ amMem = {}; }
+  const amKey = p => p.lat.toFixed(4) + ":" + p.lon.toFixed(4);
+  function amSave(){
+    try{
+      const ks = Object.keys(amMem);
+      if(ks.length > 400) ks.sort((a, b) => amMem[a].t - amMem[b].t).slice(0, ks.length - 400).forEach(k => delete amMem[k]);
+      localStorage.setItem(AM_LS, JSON.stringify(amMem));
+    }catch(e){}
+  }
+  const AM_ICO = {
+    wc:     ["Toalety",  '<circle cx="7.5" cy="4.5" r="2"/><path d="M7.5 8v6.5M4.5 9.5h6M5.5 14.5v6M9.5 14.5v6"/><circle cx="17" cy="4.5" r="2"/><path d="M17 8l-3.2 8h6.4zM15.5 16v4.5M18.5 16v4.5"/>'],
+    shower: ["Prysznice", '<path d="M5 21V8a4 4 0 0 1 8 0"/><path d="M3.5 8h11"/><path d="M7 12.5v1.5M10.5 12.5v1.5M8.8 16v1.5M12.2 16v1.5M5.5 16v1.5"/>'],
+    food:   ["Jedzenie", '<path d="M7 3v6a2.2 2.2 0 0 0 2.2 2.2V21M11.4 3v6M7 3v0"/><path d="M16 21V3c2.4 1 3.6 4 3.6 8H16"/>'],
+    coffee: ["Kawa",     '<path d="M4 8.5h12v5.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.8a2.4 2.4 0 0 1 0 4.8H16M7.5 3.5v2M11 3.5v2"/>'],
+    shop:   ["Sklep",    '<path d="M5 8.5h14L18 20H6z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>']
+  };
+  function amHtml(f){
+    return ["wc", "shower", "food", "coffee", "shop"].filter(k => f && f[k]).map(k =>
+      '<span class="amIco" title="' + AM_ICO[k][0] + '" aria-label="' + AM_ICO[k][0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + AM_ICO[k][1] + '</svg></span>').join("");
+  }
+  function amQuery(pts){
+    return "[out:json][timeout:25];(" + pts.map(p => {
+      const a = p.lat.toFixed(5) + "," + p.lon.toFixed(5);
+      return 'nwr["amenity"~"^(toilets|shower|restaurant|cafe|fast_food|food_court)$"](around:' + AM_R + "," + a + ');' +
+        'nwr["shop"~"^(convenience|supermarket|kiosk)$"](around:' + AM_R + "," + a + ');' +
+        'nwr(around:60,' + a + ')["toilets"="yes"];nwr(around:60,' + a + ')["shower"="yes"];' +
+        'nwr(around:60,' + a + ')["amenity"~"^(fuel|parking)$"];nwr(around:80,' + a + ')["highway"~"^(services|rest_area)$"];';
+    }).join("") + ");out center tags 600;";
+  }
+  function amFlags(p, elements){
+    const f = { wc: false, shower: false, food: false, coffee: false, shop: false, site: false };
+    (elements || []).forEach(e => {
+      const t = e.tags || {}, la = e.lat !== undefined ? e.lat : e.center && e.center.lat, lo = e.lon !== undefined ? e.lon : e.center && e.center.lon;
+      if(la === undefined || lo === undefined) return;
+      const d = haversine(p.lat, p.lon, la, lo);
+      if(d > AM_R) return;
+      if(t.amenity === "toilets") f.wc = true;
+      if(t.amenity === "shower") f.shower = true;
+      if(/^(restaurant|fast_food|food_court)$/.test(t.amenity || "")) f.food = true;
+      if(t.amenity === "cafe") f.coffee = true;
+      if(t.shop) f.shop = true;
+      if(d <= 60 && t.toilets === "yes") f.wc = true;
+      if(d <= 60 && t.shower === "yes") f.shower = true;
+      if((d <= 60 && /^(fuel|parking)$/.test(t.amenity || "")) || (d <= 80 && /^(services|rest_area)$/.test(t.highway || ""))) f.site = true;
+    });
+    return f;
+  }
+  // pts: [{lat, lon}] → tablica flag (null przy błędzie sieci); jedno zapytanie dla wszystkich brakujących w cache
+  async function amBatch(pts){
+    const out = pts.map(p => { const c = amMem[amKey(p)]; return c && Date.now() - c.t < AM_TTL ? c.f : null; });
+    const miss = pts.map((p, i) => i).filter(i => !out[i]);
+    if(!miss.length) return out;
+    try{
+      const data = await tryEndpoints(amQuery(miss.map(i => pts[i])), 2, 25000, true);
+      if(!data || !data.elements) return out;
+      miss.forEach(i => { const f = amFlags(pts[i], data.elements); out[i] = f; amMem[amKey(pts[i])] = { t: Date.now(), f }; });
+      amSave();
+    }catch(e){ console.warn("Udogodnienia (OSM):", e); }
+    return out;
+  }
+  // wypełnia element z ikonami; requireSite: pokazuj tylko, gdy to stacja / parking / MOP (okno dowolnej firmy)
+  const AM_STATION_NAME = /petrol|fuel|services|truck ?stop|motorway|rest area|parking|lorry|shell|\bbp\b|esso|texaco|gulf|\bjet\b|murco|maxol|applegreen|certas|harvest energy|moto\b|welcome break|roadchef|euro garages|\bmfg\b|gateway|extra\b/i;
+  function amFill(el, lat, lon, requireSite, name){
+    if(!el) return;
+    const key = amKey({ lat, lon }); el.dataset.k = key; el.innerHTML = "";
+    if(requireSite && !AM_STATION_NAME.test(name || "")) return;      // zwykła firma: bez zapytania do sieci
+    amBatch([{ lat, lon }]).then(r => {
+      if(el.dataset.k !== key) return;
+      const f = r[0]; if(!f || (requireSite && !f.site)) return;
+      el.innerHTML = amHtml(f);
+    }).catch(() => {});
+  }
 </script>
 <div id="satAttrib">© Mapbox © Maxar © OpenStreetMap</div>
 </body>
