@@ -940,7 +940,14 @@
   .alRevs .psReview{ padding:7px 0; border-bottom:1px solid var(--panel-border); font-size:13px; }
   .alRevs .psReview .by{ opacity:.65; margin-left:8px; font-size:12px; }
   .alRevs .psReview p{ margin:3px 0 0; }
-  #alongSheet:has(.alRow.more){ max-height:62vh; }
+  #alDetail{ display:none; position:fixed; left:10px; right:10px; max-width:520px; margin:0 auto; overflow-y:auto; z-index:9049; box-sizing:border-box; padding:10px; border-radius:16px;
+    background:var(--panel-bg-solid); border:1px solid var(--panel-border); box-shadow:0 8px 28px rgba(0,0,0,.45); color:var(--text-main); -webkit-overflow-scrolling:touch; }
+  #alDetail.show{ display:block; }
+  #alDetail .alMore{ display:block; margin-top:0; }
+  #alSatBack{ display:none; position:fixed; top:calc(env(safe-area-inset-top, 0px) + 12px); left:50%; transform:translateX(-50%); z-index:9100; padding:11px 20px; border-radius:999px; border:none;
+    background:rgba(12,18,24,.88); color:#fff; font:700 15px 'Inter',system-ui,sans-serif; box-shadow:0 4px 16px rgba(0,0,0,.5); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  body.al-sat-view #alSatBack{ display:block; }
+  body.al-sat-view :is(#navPanel, #navTopBar, #alongSheet, #alDetail, #btnLocate, #reportFloat, #zoomChip, #btnCompass, #btnFitRoute, #speedCluster, #guidanceCard, #statusPill, #alertBanner, #detourCard, #overSpeedFx, #limitSign, #limitEdit, #voteCard, #poiAsk, #btnFullscreen, #btnMenu, #wxChip, #navSettingsPanel, #voicePanel, #avatarPanel){ display:none !important; }
   .alDelBtn.adminOnly{ display:none; }
   body.is-admin .alDelBtn.adminOnly{ display:flex; }
   .alMore{ display:none; margin-top:8px; }
@@ -2629,6 +2636,9 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   <div id="alStatus"></div>
   <div id="alList"></div>
 </div>
+
+<div id="alDetail" role="region" aria-label="Szczegóły punktu"></div>
+<button id="alSatBack" type="button" aria-label="Wróć do panelu">⬅ Wróć do panelu</button>
 
 <div id="alPickCard" role="dialog" aria-live="polite">
   <div id="alPickTxt"></div>
@@ -11319,11 +11329,12 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     setRouteLineCoords(O ? O.coords : [], "route-line-alt");    // druga: jasna, dotknij żeby wybrać
     if(S && O) showAltLabel(O, S, () => pickSelect(oth)); else removeAltLabel();
     pickTruckRefresh();
+    try{ updateRouteConflicts(S); }catch(e){}      // czerwone odcinki / znaki ograniczeń dla wybranej trasy już przy planowaniu
     const sum = document.getElementById("pickSummary");
     if(sum){
       if(S){      // czas · dystans · godzina przyjazdu (teraz + czas jazdy, bez postojów i przerw kierowcy)
         const eta = new Date(Date.now() + S.timeS * 1000).toLocaleTimeString("pl-PL", { hour:"2-digit", minute:"2-digit" });
-        sum.textContent = `${secondsToTimeLabel(S.timeS)} · ${metersToDistanceLabel(S.distanceM)} · ${eta}`;
+        sum.textContent = `${secondsToTimeLabel(S.timeS)} · ${metersToDistanceLabel(S.distanceM)} · ${eta}` + (typeof pickRestrictionNote === "function" ? pickRestrictionNote(S) : "");
       } else sum.textContent = "";
     }
     if(fit){
@@ -12542,6 +12553,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       }
       // „Jedź”: bez wyboru i bez edycji trasy — od razu nawigacja w trybie jazdy
       pendingRoutes = { main: mainRoute, alt: altRoute };
+      try{ planRestrictionCheckAsync([mainRoute, altRoute]); }catch(e){}
       selectRoute(mainRoute ? "main" : "alt");
     });
   }
@@ -12869,6 +12881,14 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
         try{ easy = await findDistinctEasyRoute(stops, fast, easy, ctrl); }
         catch(e){ console.warn("Szukanie innej łatwej trasy:", e); }
       }
+      if(fast || easy){          // ograniczenia tonażu / wysokości: ostrzeżenie już teraz + trasa, która je omija
+        try{
+          showNavStatus("Sprawdzam ograniczenia na trasie…");
+          const chk = async (rt, v) => { if(!rt) return rt; try{ return (await planAvoidRestrictions(stops, v, rt, ctrl)).route; }catch(e){ if(e && (e.userAbort || e.name === "AbortError")) throw e; return rt; } };
+          [fast, easy] = await Promise.all([chk(fast, "fast"), chk(easy, "easy")]);
+        }catch(e){ console.warn("Sprawdzanie ograniczeń:", e); }
+        if(ctrl !== truckRouteAbort) return;
+      }
       if(!fast && !easy){
         const err = firstErr || new Error("VALHALLA");
         if(err.userAbort) return;
@@ -12884,6 +12904,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       pendingRoutes = { main: fast, alt: easy, truck: true };
       renderTruckPicker();
       setNavUiState("picker");
+      try{ planRestrictionBanners([fast, easy]); }catch(e){ console.warn("Komunikat o ograniczeniach:", e); }
       if(!fast || !easy){
         showNavError(`${!easy ? "Trasa alternatywna" : "Szybka trasa"} nie została policzona — serwer nie odpowiedział na czas. Możesz jechać drugą albo spróbować ponownie.`);
         showNavRetry();
@@ -13618,6 +13639,17 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     if(kind === "height" || kind === "weight" || kind === "width") return v < HGV_PROFILE[kind] ? "danger" : null;
     return null;
   }
+  // czeka (do ms), aż Overpass potwierdzi, czy ograniczenia leżą na drodze trasy; zwraca przekroczone ograniczenia tej trasy
+  async function routeRestrictionsReady(route, ms){
+    const t0 = Date.now();
+    routeRestrictionsRaw(route);
+    while(Date.now() - t0 < (ms || 8000)){
+      const raw = (route._restr && route._restr.list) || [];
+      if(!raw.some(x => x.ok === null)) break;
+      await new Promise(r => setTimeout(r, 250));
+    }
+    return routeRestrictionsRaw(route).filter(x => x.sev === "danger" && x.ok !== false);
+  }
   // lista ograniczeń na trasie (tylko takie, które dotyczą Twojego pojazdu), posortowana wg odległości od startu trasy
   function routeRestrictionsRaw(route){
     if(!route || !route.coords || route.coords.length < 2) return [];
@@ -13860,12 +13892,12 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     }
     return out;
   }
-  function updateRouteConflicts(){
+  function updateRouteConflicts(routeArg){
     if(!map || !map.getSource("route-conflicts-pts")) return;
-    const lines = [], pts = [];
-    if(activeRoute){
-      const list = routeRestrictions(activeRoute);
-      const cum = activeRoute._restr && activeRoute._restr.cum;
+    const lines = [], pts = [], rt = routeArg || activeRoute;
+    if(rt){
+      const list = routeRestrictions(rt);
+      const cum = rt._restr && rt._restr.cum;
       if(list.length && cum){
         list.forEach(r => {
           if(r.lat == null || r.lon == null) return;
@@ -13874,7 +13906,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
             short: restrictionValueLabel(r.kind, r.value),
             label: "limit " + limit + " · masz " + mine },
             geometry: { type:"Point", coordinates: [r.lon, r.lat] } });
-          const seg = sliceRouteAlong(activeRoute.coords, cum, Math.max(0, r.along - 15), Math.max((r.to || r.along) + 15, r.along + 35));
+          const seg = sliceRouteAlong(rt.coords, cum, Math.max(0, r.along - 15), Math.max((r.to || r.along) + 15, r.along + 35));
           if(seg.length >= 2) lines.push({ type:"Feature", properties: { sev: r.sev }, geometry: { type:"LineString", coordinates: seg } });
         });
       }
@@ -17332,6 +17364,60 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     if(detour.r && detour.r.nhUid && !detour.r.confirmed && typeof nhVote === "function") nhVote(detour.r.nhUid, "no");   // kierowca: „nie jest zamknięta u mnie” → ukryj na 6 h
     detourHide();
   });
+
+
+  /* ---------- planowanie trasy: ostrzeżenie + trasa omijająca ograniczenie ----------
+     Po wyznaczeniu trasy (zanim dotkniesz „Jedziemy”) sprawdzamy ograniczenia dla Twojego pojazdu. Jeśli są, liczymy trasę
+     z wykluczeniem tych miejsc (do 3 prób); gdy się nie uda, zostaje trasa z ostrzeżeniem i czerwonym znacznikiem na mapie. */
+  async function planAvoidRestrictions(stops, variant, route, ctrl){
+    const bad = await routeRestrictionsReady(route);
+    if(!bad.length) return { route, bad: [], avoided: false };
+    let avoid = detourPointsOf(route, bad, 0, Infinity).slice(0, 12);
+    if(!avoid.length) avoid = bad.map(r => ({ lat: r.lat, lon: r.lon }));
+    for(let attempt = 0; attempt < 3; attempt++){
+      let nr = null;
+      try{ nr = await fetchTruckRoute(stops, variant, ctrl, { exclude_locations: avoid }); }
+      catch(e){ if(e && (e.userAbort || e.name === "AbortError")) throw e; break; }
+      const nb = await routeRestrictionsReady(nr);
+      if(!nb.length){ nr._planRestr = { avoided: true, bad, dS: nr.timeS - route.timeS, dM: nr.distanceM - route.distanceM }; return { route: nr, bad, avoided: true }; }
+      avoid = avoid.concat(detourPointsOf(nr, nb, 0, Infinity)).slice(0, 24);
+    }
+    route._planRestr = { avoided: false, bad };
+    return { route, bad, avoided: false };
+  }
+  // krótka dopiska w podsumowaniu wybranej trasy (czas · dystans · godzina)
+  function pickRestrictionNote(route){
+    if(!route) return "";
+    const pr = route._planRestr;
+    if(pr && pr.avoided && pr.bad[0]) return " · ✓ omija limit " + restrictionValueLabel(pr.bad[0].kind, pr.bad[0].value);
+    let list = [];
+    try{ list = routeRestrictions(route).filter(r => r.sev === "danger"); }catch(e){}
+    return list.length ? " · ⚠ limit " + restrictionValueLabel(list[0].kind, list[0].value) : "";
+  }
+  // komunikat przy wyborze trasy: ominięto ograniczenie albo nie ma trasy bez niego
+  function planRestrictionBanners(routes){
+    const rs = (routes || []).filter(Boolean);
+    if(!rs.length) return;
+    const bad = r => { try{ return routeRestrictions(r).filter(x => x.sev === "danger"); }catch(e){ return []; } };
+    const blocked = rs.filter(r => bad(r).length), avoided = rs.filter(r => r._planRestr && r._planRestr.avoided);
+    if(blocked.length === rs.length){
+      const top = bad(blocked[0])[0];
+      showBanner("OGRANICZENIE NA TRASIE", "Ograniczenie " + RESTR_NAMES[top.kind] + " " + restrictionValueLabel(top.kind, top.value) + " (masz " + restrictionMine(top.kind) + "). Nie znalazłem trasy bez niego — zaznaczone na mapie.", true);
+      try{ guideSay("Uwaga. Na trasie jest ograniczenie, którego Twój pojazd nie spełnia. Nie znalazłem trasy bez niego.", 2); }catch(e){}
+    } else if(avoided.length){
+      const pr = avoided[0]._planRestr, b = pr.bad[0];
+      showBanner("OMINIĘTO OGRANICZENIE", "Trasa omija ograniczenie " + RESTR_NAMES[b.kind] + " " + restrictionValueLabel(b.kind, b.value) + (pr.dS >= 60 ? " (+" + Math.round(pr.dS / 60) + " min)" : ""), false);
+    }
+  }
+  // trasy z TomTom („Wyznacz trasę”): bez przeliczania — tylko ostrzeżenie przy wyborze trasy
+  function planRestrictionCheckAsync(routes){
+    const rs = (routes || []).filter(Boolean);
+    Promise.all(rs.map(r => routeRestrictionsReady(r))).then(() => {
+      if(!pendingRoutes || !rs.some(r => r === pendingRoutes.main || r === pendingRoutes.alt)) return;
+      try{ paintPicker(false); }catch(e){}
+      planRestrictionBanners(rs);
+    }).catch(() => {});
+  }
 </script>
 <script>
 /* ===== js/48-traffic-layer.js — Ruch, roboty drogowe i zamknięcia NA TRASIE (TomTom Routing, jedno zapytanie) =====
@@ -18258,7 +18344,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 
   var pendingExtra = null;
   const AL_RADIUS_M = 25000, AL_CORRIDOR_M = 3500, AL_CACHE_MS = 3 * 60 * 1000, AL_STEP_M = 40000, AL_ROUNDS = 3, AL_MAX = 8, AL_ROAD_CAND = 20;
-  let alKind = "parking", alCache = {}, alToken = 0, alMarks = [];
+  let alKind = "parking", alCache = {}, alToken = 0, alMarks = [], alDetIdx = -1;
   // punkty nieodpowiednie dla HGV (sql/along_flags.sql): wykluczone przez administratora (wszyscy) + ukryte lokalnie (zgłoszone przez tego kierowcę)
   const AL_HIDE_LS = "nav_al_hidden_v1";
   let alExcl = { t: 0, list: [] };
@@ -18279,7 +18365,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     alSet(alKind);
   }
   function alClose(){ alEl("alongSheet").classList.remove("show"); alToken++; alClearMarks(); }
-  function alClearMarks(){ alSatOff(); alMarks.forEach(m => { try{ m.marker.remove(); }catch(e){} }); alMarks = []; }
+  function alClearMarks(){ alSatOff(); alDetailHide(); alMarks.forEach(m => { try{ m.marker.remove(); }catch(e){} }); alMarks = []; }
   // miejsca pokazane na mapie wzdłuż trasy; dotknięcie numeru (na mapie lub na liście) zaznacza je — „Jedź” dopiero po zaznaczeniu
   function alFit(){
     try{
@@ -18291,6 +18377,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     }catch(e){}
   }
   function alSelect(n){
+    if(alDetIdx !== -1 && alDetIdx !== n) alDetailHide();
     alMarks.forEach((m, i) => { m.row.classList.toggle("sel", i === n); m.el.classList.toggle("sel", i === n); if(i !== n) m.row.classList.remove("more"); });   // drugi punkt → pole ze zdjęciami samo się chowa
     const m = alMarks[n]; if(!m) return;
     m.row.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -18446,9 +18533,8 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       res.forEach((it, n) => {
         const row = document.createElement("div"); row.className = "alRow";
         row.innerHTML = '<div class="alTop"><div class="alNum"></div><div class="alMain"><div class="alName"></div><div class="alSub"></div></div>' +
-          '<button type="button" class="alIcoBtn alChev" aria-label="Szczegóły punktu" aria-expanded="false" title="Szczegóły"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
           '<button type="button" class="alIcoBtn alDelBtn adminOnly" aria-label="Usuń z listy" title="Usuń z listy (nie dla HGV)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
-          '<div class="alGo">Jedź</div></div><div class="alMore"></div>';
+          '<div class="alGo">Jedź</div>' + '<button type="button" class="alIcoBtn alChev" aria-label="Szczegóły punktu" aria-expanded="false" title="Szczegóły"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' + '</div><div class="alMore"></div>';
         row.querySelector(".alNum").textContent = String(n + 1);
         row.querySelector(".alName").textContent = it.name;
         row.querySelector(".alSub").textContent = alDistText(it) + (it.addr ? " · " + it.addr : "");
@@ -18499,14 +18585,30 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       (adm && !String(r.id).startsWith("L") ? `<span class="psMine"><button class="psMiniBtn" data-rdel="${r.id}" type="button">🗑</button></span>` : "") +
       (r.body ? `<p>${psEsc(r.body)}</p>` : "") + `</div>`).join("") : '<span class="alMuted">Brak opinii.</span>';
   }
+  // szczegóły punktu otwierają się w osobnym polu NAD panelem — karta z trójkącikiem się nie przesuwa,
+  // więc ten sam punkt ekranu rozwija i zwija (bez szukania palcem)
+  function alDetailHide(){
+    const d = alEl("alDetail"); if(!d) return;
+    d.classList.remove("show"); while(d.firstChild) d.removeChild(d.firstChild);
+    alDetIdx = -1;
+    alMarks.forEach(x => { x.row.classList.remove("more"); const c = x.row.querySelector(".alChev"); if(c) c.setAttribute("aria-expanded", "false"); });
+  }
+  function alDetailPlace(){
+    const d = alEl("alDetail"), sh = alEl("alongSheet"); if(!d || !sh) return;
+    const r = sh.getBoundingClientRect();
+    d.style.bottom = Math.round(window.innerHeight - r.top + 8) + "px";
+    d.style.maxHeight = Math.max(160, Math.min(Math.round(window.innerHeight * 0.5), Math.round(r.top - 70))) + "px";
+  }
+  window.addEventListener("resize", () => { if(alDetIdx >= 0) alDetailPlace(); });
   function alToggleMore(n){
     const m = alMarks[n]; if(!m) return;
-    const wasOpen = m.row.classList.contains("more");
-    alMarks.forEach(x => { x.row.classList.remove("more"); const c = x.row.querySelector(".alChev"); if(c) c.setAttribute("aria-expanded", "false"); });
-    if(wasOpen) return;                       // ten sam trójkącik zwija kartę
+    if(alDetIdx === n){ alDetailHide(); return; }      // ten sam trójkącik zwija
+    alDetailHide();
     alSelect(n);
     m.row.classList.add("more");
     m.row.querySelector(".alChev").setAttribute("aria-expanded", "true");
+    alDetIdx = n;
+    const det = alEl("alDetail"); det.appendChild(m.more); det.classList.add("show"); alDetailPlace();
     if(m.more.dataset.ready) return;
     m.more.dataset.ready = "1";
     m.more.innerHTML =
@@ -18571,11 +18673,13 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   let alSat = null, alSatTok = 0;
   function alSatOff(note){
     alSatTok++;
+    document.body.classList.remove("al-sat-view");
     if(!alSat) return;
     try{ map.off("moveend", alSat.fn); }catch(e){}
     alSat = null;
     try{ removeSatLayer(); }catch(e){}
-    document.querySelectorAll("#alongSheet .alSatBtn").forEach(b => b.classList.remove("on"));
+    document.querySelectorAll(".alSatBtn").forEach(b => b.classList.remove("on"));
+    if(alEl("alDetail") && alDetIdx >= 0) alDetailPlace();
     if(note) showBanner("ZWYKŁA MAPA", note, false);
   }
   function alSatOn(it){
@@ -18584,11 +18688,14 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     alSatOff();
     const tok = ++alSatTok;
     followUser = false; try{ updateLocateBtnVisibility(); }catch(e){}
-    map.easeTo({ center: [it.lon, it.lat], zoom: 14, pitch: 0, bearing: 0, duration: 500, offset: [0, -Math.round((alEl("alongSheet").offsetHeight || 260) / 2)] });
+    document.body.classList.add("al-sat-view");        // czysty widok: bez panelu i ikon, tylko przycisk powrotu
+    map.easeTo({ center: [it.lon, it.lat], zoom: 14.5, pitch: 0, bearing: 0, duration: 500, offset: [0, 0] });
     setTimeout(() => {
       if(tok !== alSatTok) return;
       try{
-        const bb = map.getBounds(), bounds = [bb.getWest(), bb.getSouth(), bb.getEast(), bb.getNorth()];
+        // obszar = to, co widać przy zoomie 14 wokół punktu (przy 14,5 widok jest ok. 1,41× mniejszy)
+        const bb = map.getBounds(), c = map.getCenter(), k = Math.SQRT2;
+        const bounds = [c.lng - (c.lng - bb.getWest()) * k, c.lat - (c.lat - bb.getSouth()) * k, c.lng + (bb.getEast() - c.lng) * k, c.lat + (bb.getNorth() - c.lat) * k];
         removeSatLayer();
         map.addSource("mapbox-sat", { type: "raster", tileSize: 256, minzoom: 14, maxzoom: 20, bounds,
           tiles: [`https://api.mapbox.com/styles/v1/mapbox/${satStyleId()}/tiles/256/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(mapboxToken)}`],
@@ -18599,15 +18706,17 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
         try{ applySatBrightness(); }catch(e){}
         const fn = () => {
           if(!alSat) return;
-          const c = map.getCenter(), z = map.getZoom(), b = alSat.bounds;
-          if(z < 13.8 || c.lng < b[0] || c.lng > b[2] || c.lat < b[1] || c.lat > b[3]) alSatOff("Wyszedłeś poza obszar satelity — wróciłem do zwykłej mapy");
+          const cc = map.getCenter(), z = map.getZoom(), b = alSat.bounds;
+          if(z < 13.8 || cc.lng < b[0] || cc.lng > b[2] || cc.lat < b[1] || cc.lat > b[3]) alSatOff("Wyszedłeś poza obszar satelity — wróciłem do zwykłej mapy");
         };
         alSat = { bounds, fn };
         map.on("moveend", fn);
-        document.querySelectorAll("#alongSheet .alSatBtn").forEach(b => b.classList.add("on"));
-      }catch(e){ console.warn("Satelita (Po drodze):", e); }
+        document.querySelectorAll(".alSatBtn").forEach(b => b.classList.add("on"));
+      }catch(e){ console.warn("Satelita (Po drodze):", e); alSatOff(); }
     }, 620);
   }
+  { const sb = document.getElementById("alSatBack"); if(sb) sb.addEventListener("click", () => alSatOff()); }
+
   async function alExclude(it){      // administrator: punkt znika z listy u wszystkich kierowców
     if(!isAdmin()) return;
     if(!window.confirm("Usunąć „" + it.name + "” z listy „Po drodze” dla wszystkich kierowców?")) return;
