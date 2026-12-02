@@ -854,8 +854,8 @@
   #navRouteInfo.show:not(.planning) #navAlongRow{ display:block; }
   #navAlongBtn{ width:100%; min-height:48px; background: rgba(31,214,193,0.14); color: var(--text-main); border:1px solid var(--accent); padding:10px 12px; border-radius:12px; font:700 15px 'Inter',sans-serif; cursor:pointer; }
   #navAlongBtn:active{ transform: scale(0.98); }
-  #alongSheet{ display:none; position:fixed; left:10px; right:10px; bottom:10px; max-width:520px; margin:0 auto; max-height:72vh; overflow-y:auto; z-index:9050;
-    flex-direction:column; gap:8px; padding:12px; border-radius:16px; background: var(--panel-bg-solid); color: var(--text-main); border:1px solid var(--panel-border); box-shadow:0 8px 28px rgba(0,0,0,.45); }
+  #alongSheet{ display:none; position:fixed; left:0; right:0; bottom:0; max-width:none; margin:0; max-height:72vh; overflow-y:auto; z-index:9050;
+    flex-direction:column; gap:8px; padding:8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius:16px 16px 0 0; border-bottom:none; background: var(--panel-bg-solid); color: var(--text-main); border:1px solid var(--panel-border); box-shadow:0 8px 28px rgba(0,0,0,.45); }
   #alongSheet.show{ display:flex; }
   #alongSheet .alHead{ display:flex; align-items:center; justify-content:space-between; font-size:16px; }
   #alongSheet #alClose{ width:40px; height:40px; border:none; border-radius:10px; background: rgba(128,128,128,.2); color:inherit; font-size:16px; cursor:pointer; }
@@ -875,7 +875,12 @@
   /* „Po drodze”: subtelny przycisk + numerowane miejsca na mapie, lista niska (mapa zostaje widoczna) */
   #navAlongRow{ margin-top:6px; text-align:center; }
   #navAlongBtn{ width:auto; min-height:32px; padding:5px 14px; background:transparent; color: var(--text-dim); border:1px solid var(--panel-border); border-radius:999px; font:600 12px 'Inter',sans-serif; }
-  #alongSheet{ max-height:40vh; padding:10px; gap:6px; }
+  #navAlongBtn{ display:inline-flex; align-items:center; gap:12px; min-height:34px; padding:5px 16px; }
+  #navAlongBtn .alPlus{ font-size:15px; line-height:1; }
+  #navAlongBtn svg{ width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; opacity:.85; }
+  #alongSheet{ max-height:40vh; gap:6px; }
+  #alongSheet.hasDetail{ border-top-color:transparent; border-radius:0; box-shadow:none; }
+  #alongSheet .alTabs #alClose{ flex:0 0 44px; min-width:44px; width:44px; height:46px; min-height:46px; padding:0; border:none; background:rgba(128,128,128,.2); font-size:16px; }
   #alongSheet #alList{ overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:6px; }
   .alRow{ padding:8px 10px; }
   .alRow .alGo{ display:none; }
@@ -920,7 +925,7 @@
   .alRow.more .alChev{ opacity:1; color:var(--accent); }
   .alRow.more .alChev svg{ transform:rotate(180deg); }
   .alMoreTabs{ display:flex; gap:8px; margin-bottom:8px; }
-  .alMoreTabs .psAddBtn{ flex:1 1 0; height:36px; padding:0 10px; border-radius:999px; font:600 13px 'Inter',sans-serif; background:transparent; border:1px dashed rgba(128,128,128,.55); color:inherit; opacity:.9; cursor:pointer; }
+  .alMoreTabs .psAddBtn{ flex:1 1 auto; white-space:nowrap; height:36px; padding:0 8px; font-size:12px !important; border-radius:999px; font:600 13px 'Inter',sans-serif; background:transparent; border:1px dashed rgba(128,128,128,.55); color:inherit; opacity:.9; cursor:pointer; }
   .alMoreTabs .psAddBtn:active{ background:rgba(128,128,128,.18); }
   .alMoreTabs .alSatBtn.on{ border-style:solid; border-color:var(--accent); color:var(--accent); opacity:1; }
   .alThumb{ flex:0 0 auto; width:104px; height:92px; border-radius:10px; overflow:hidden; padding:0; border:1px solid var(--panel-border); position:relative; background:none; }
@@ -940,7 +945,7 @@
   .alRevs .psReview{ padding:7px 0; border-bottom:1px solid var(--panel-border); font-size:13px; }
   .alRevs .psReview .by{ opacity:.65; margin-left:8px; font-size:12px; }
   .alRevs .psReview p{ margin:3px 0 0; }
-  #alDetail{ display:none; position:fixed; left:10px; right:10px; max-width:520px; margin:0 auto; overflow-y:auto; z-index:9049; box-sizing:border-box; padding:10px; border-radius:16px;
+  #alDetail{ display:none; position:fixed; left:0; right:0; max-width:none; margin:0; overflow-y:auto; z-index:9049; box-sizing:border-box; padding:10px; border-radius:16px 16px 0 0; border-bottom:none;
     background:var(--panel-bg-solid); border:1px solid var(--panel-border); box-shadow:0 8px 28px rgba(0,0,0,.45); color:var(--text-main); -webkit-overflow-scrolling:touch; }
   #alDetail.show{ display:block; }
   #alDetail .alMore{ display:block; margin-top:0; }
@@ -998,6 +1003,13 @@ body:not(.origin-gps):has(#navOriginSuggestions.open) #navTopBar #navDestRow{ di
 @keyframes originBlink{ 0%,100%{ box-shadow:0 0 0 0 transparent; border-color:var(--fieldBorder); } 50%{ box-shadow:0 0 0 3px color-mix(in srgb, var(--fieldAccent) 45%, transparent); border-color:var(--fieldAccent); } }
 body.origin-wait #navTopBar #navOriginCombo{ animation:originBlink 1.1s ease-in-out infinite; }
 #navDestFav{ display:none !important; }   /* gwiazdka usunięta z pola celu (ulubione dodaje się z listy / karty firmy) */
+  .alPhRow{ display:flex; gap:8px; align-items:stretch; }
+  .alPhRow .alPhotos{ flex:1 1 auto; min-width:0; }
+  .alAddPh{ flex:0 0 76px; min-height:92px; border-radius:12px; border:1px dashed rgba(128,128,128,.55); background:transparent; color:inherit; font:600 12px/1.25 'Inter',sans-serif; opacity:.9; cursor:pointer; }
+  .alAddPh:active{ background:rgba(128,128,128,.18); }
+  .alMoreTabs .alRevToggle.on{ border-style:solid; border-color:var(--accent); color:var(--accent); opacity:1; }
+  .alRevWrap{ display:none; }
+  .alRevWrap.open{ display:block; }
   /* ---------- DZIEŃ: jasne szkło nawigatora leży na jasnej mapie, więc czcionki muszą być ciemne ----------
      (w nocy zostają jasne — patrz body.night). Nadpisanie zmiennych działa na cały panel naraz. */
   body:not(.night) #navPanel{
@@ -1235,6 +1247,12 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   opacity:0;transform:scale(.2);pointer-events:none;display:none}
 .avRadar.on{display:block;animation:avRadarPulse 3.2s ease-out infinite}
 @keyframes avRadarPulse{0%{transform:scale(.2);opacity:.5}60%{opacity:.18}100%{transform:scale(1);opacity:0}}
+
+/* okno jazdy: ✕ w prawym górnym rogu, nie zajmuje osobnego wiersza */
+#navPanel[data-navstate="nav"] .navHeader{ position:absolute; right:8px; top:4px; z-index:2; min-height:0; margin:0; padding:0; }
+#navPanel[data-navstate="nav"] .navHeaderActions{ gap:0; }
+#navPanel[data-navstate="nav"] #navCloseBtn{ width:26px; height:26px; font-size:12px; }
+#navPanel[data-navstate="nav"] #navTripStats{ padding-right:34px; }
   /* ---------- Ustawienia nawigatora (klucze API, wspólna baza) — osobny panel spod "⋮" ---------- */
   #navSettingsPanel{
     position:fixed; inset:0; z-index:80;
@@ -2619,11 +2637,11 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 </div>
 
 <div id="alongSheet" role="dialog" aria-label="Po drodze">
-  <div class="alHead"><b id="alTitle">Po drodze</b><button id="alClose" type="button" aria-label="Zamknij">✕</button></div>
   <div class="alTabs">
     <button type="button" data-k="parking">🅿️ Parking HGV</button>
     <button type="button" data-k="fuel">⛽ Paliwo / serwis</button>
     <button type="button" data-k="via">➕ Punkt</button>
+    <button id="alClose" type="button" aria-label="Zamknij">✕</button>
   </div>
   <div id="alViaWrap" class="navStopWrap" style="display:none">
     <div id="alViaCombo">
@@ -2770,7 +2788,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       <div class="ts"><b id="tsEta">–</b><span>przyjazd</span></div>
     </div>
     <div id="navTollNote">£ Mimo unikania trasa ma odcinki płatne (zaznaczone na mapie)</div>
-    <div id="navAlongRow"><button id="navAlongBtn" type="button">＋ Po drodze: parking · paliwo · punkt</button></div>
+    <div id="navAlongRow"><button id="navAlongBtn" type="button" aria-label="Po drodze: parking, paliwo, punkt"><span class="alPlus">＋</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="4"/><path d="M9.5 17V7.5h3.3a2.6 2.6 0 0 1 0 5.2H9.5"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20.5V5.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20.5h12M15 9h2.2a1.8 1.8 0 0 1 1.8 1.8v6a1.5 1.5 0 0 0 3 0V9l-2.4-2.4M7.5 7h5v3.5h-5z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.5-5.8 6.5-11A6.5 6.5 0 0 0 5.5 10c0 5.2 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button></div>
         <div id="navRouteBtnRow">
       <button id="navUndoEditBtn" class="secondary">↩ Cofnij</button>
       <button id="navStartBtn">Jedziemy</button>
@@ -9031,6 +9049,12 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     document.getElementById("flagVal").value = w;
     document.querySelectorAll("#flagWeightPick .wSign").forEach(x => x.classList.toggle("sel", x.dataset.w === w));
   }
+  // wysokość: po wpisaniu dwóch cyfr (10–19 stóp) sam wstawia ' i można pisać cale (14 → 14'6); kasowanie nie dokłada znaku
+  document.getElementById("flagVal").addEventListener("input", e => {
+    if(!flagDraft || flagDraft.kind !== "height" || !e.inputType || !/^insert/.test(e.inputType)) return;
+    const el = e.target;
+    if(/^1\d$/.test(el.value)) el.value += "'";
+  });
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("#flagWeightPick .wSign"); if(b) flagPickWeight(b.dataset.w);
   });
@@ -13911,6 +13935,21 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
         });
       }
     }
+    // trasa omijająca: na pierwotnej drodze zaznaczamy odcinek z ograniczeniem i znak z powodem objazdu
+    try{
+      const pr = rt && rt._planRestr, orig = pr && pr.avoided && pr.orig;
+      if(orig){
+        const l2 = routeRestrictions(orig).filter(r => r.sev === "danger"), cum2 = orig._restr && orig._restr.cum;
+        if(cum2) l2.forEach(r => {
+          if(r.lat == null || r.lon == null) return;
+          const lim = restrictionValueLabel(r.kind, r.value);
+          pts.push({ type:"Feature", properties: { kind: r.kind, sev: "danger", sk: 0, short: lim, label: "omijamy · limit " + lim + " · masz " + restrictionMine(r.kind) },
+            geometry: { type:"Point", coordinates: [r.lon, r.lat] } });
+          const seg = sliceRouteAlong(orig.coords, cum2, Math.max(0, r.along - 60), Math.max((r.to || r.along) + 60, r.along + 90));
+          if(seg.length >= 2) lines.push({ type:"Feature", properties: { sev: "danger" }, geometry: { type:"LineString", coordinates: seg } });
+        });
+      }
+    }catch(e){ console.warn("Znak omijanego ograniczenia:", e); }
     map.getSource("route-conflicts-lines").setData({ type:"FeatureCollection", features: lines });
     map.getSource("route-conflicts-pts").setData({ type:"FeatureCollection", features: pts });
   }
@@ -17379,7 +17418,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       try{ nr = await fetchTruckRoute(stops, variant, ctrl, { exclude_locations: avoid }); }
       catch(e){ if(e && (e.userAbort || e.name === "AbortError")) throw e; break; }
       const nb = await routeRestrictionsReady(nr);
-      if(!nb.length){ nr._planRestr = { avoided: true, bad, dS: nr.timeS - route.timeS, dM: nr.distanceM - route.distanceM }; return { route: nr, bad, avoided: true }; }
+      if(!nb.length){ nr._planRestr = { avoided: true, bad, orig: route, dS: nr.timeS - route.timeS, dM: nr.distanceM - route.distanceM }; return { route: nr, bad, avoided: true }; }
       avoid = avoid.concat(detourPointsOf(nr, nb, 0, Infinity)).slice(0, 24);
     }
     route._planRestr = { avoided: false, bad };
@@ -17389,7 +17428,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   function pickRestrictionNote(route){
     if(!route) return "";
     const pr = route._planRestr;
-    if(pr && pr.avoided && pr.bad[0]) return " · ✓ omija limit " + restrictionValueLabel(pr.bad[0].kind, pr.bad[0].value);
+    if(pr && pr.avoided) return "";      // powód objazdu pokazuje znak na mapie, nie dolny panel
     let list = [];
     try{ list = routeRestrictions(route).filter(r => r.sev === "danger"); }catch(e){}
     return list.length ? " · ⚠ limit " + restrictionValueLabel(list[0].kind, list[0].value) : "";
@@ -18386,7 +18425,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 
   function alSet(k){
     alKind = k;
-    document.querySelectorAll("#alongSheet .alTabs button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+    document.querySelectorAll("#alongSheet .alTabs button[data-k]").forEach(b => b.classList.toggle("on", b.dataset.k === k));
     alEl("alViaWrap").style.display = k === "via" ? "" : "none";
     alEl("alList").innerHTML = ""; alEl("alStatus").textContent = ""; alClearMarks();
     if(k === "via") return;   // bez fokusu: klawiatura nie wysuwa się sama (kierowca dotyka pola, gdy chce pisać)
@@ -18421,12 +18460,12 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       addr: (x.address && (x.address.freeformAddress || x.address.municipality)) || "" }));
   }
   // darmowy zamiennik: OpenStreetMap przez Overpass (parkingi dla ciężarówek, stacje paliw, MOP-y, stacje przy autostradach)
-  async function alOverpass(kind, at){
-    const ar = "(around:" + AL_RADIUS_M + "," + at.lat.toFixed(5) + "," + at.lon.toFixed(5) + ")";
+  async function alOverpass(kind, at, area){
+    const ar = area || ("(around:" + AL_RADIUS_M + "," + at.lat.toFixed(5) + "," + at.lon.toFixed(5) + ")");
     const sel = kind === "parking"
       ? ['nwr["amenity"="parking"]["hgv"~"^(yes|designated)$"]', 'nwr["amenity"="parking"]["capacity:hgv"]', 'nwr["highway"="rest_area"]', 'nwr["highway"="services"]']
-      : ['nwr["amenity"="fuel"]', 'nwr["highway"="services"]'];
-    const q = "[out:json][timeout:25];(" + sel.map(x => x + ar + ";").join("") + ");out center tags 400;";
+      : ['nwr["amenity"="fuel"]["hgv"!="no"]', 'nwr["highway"="services"]'];
+    const q = "[out:json][timeout:25];(" + sel.map(x => x + ar + ";").join("") + ");out center tags 600;";
     try{
       const data = await tryEndpoints(q, 2, 25000, true);
       return ((data && data.elements) || []).filter(e => e.tags && !/^(private|no|customers|permit|delivery)$/i.test(e.tags.access || "")).map(e => {
@@ -18472,6 +18511,21 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     }
     return out;
   }
+  // korytarz trasy: wszystkie stacje / parkingi w pasie AL_CORRIDOR_M wzdłuż trasy na najbliższe ~75 mil (jedno zapytanie OSM) —
+  // wcześniej szukaliśmy tylko wokół kilku punktów, więc stacje tuż przy trasie przegrywały z gęstą zabudową miasta
+  async function alCorridor(kind){
+    const here = alOnRoute(lastPos.lat, lastPos.lon); if(!here) return [];
+    const key = "cor:" + Math.round(here.m / 2000) + ":" + kind, cc = alCache[key];
+    if(cc && Date.now() - cc.t < AL_CACHE_MS) return cc.raw;
+    const c = activeRoute.coords, cum = trCum(activeRoute), pts = []; let next = here.m;
+    for(let i = here.idx; i < c.length && cum[i] <= here.m + 120000; i++){
+      if(cum[i] >= next){ pts.push(c[i][1].toFixed(4), c[i][0].toFixed(4)); next = cum[i] + 1500; }
+    }
+    if(pts.length < 2) return [];
+    const raw = await alOverpass(kind, null, "(around:" + AL_CORRIDOR_M + "," + pts.join(",") + ")");
+    if(raw.length) alCache[key] = { t: Date.now(), raw };
+    return raw;
+  }
   async function alFetch(kind, at){      // surowe wyniki dla jednego środka (cache 3 min)
     const key = Math.round(at.lat * 50) + ":" + Math.round(at.lon * 50) + ":" + kind, c = alCache[key];
     if(c && Date.now() - c.t < AL_CACHE_MS) return c.raw;
@@ -18516,6 +18570,8 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     st.textContent = "Szukam…";
     try{
       let raw = kind === "parking" ? alLocalParking() : [];
+      try{ raw = raw.concat(await alCorridor(kind)); }catch(e){}
+      if(token !== alToken) return;
       for(const at of alCenters()){
         if(alRank(raw).length >= AL_MAX) break;      // dość miejsc — nie pytamy dalej
         raw = raw.concat(await alFetch(kind, at));
@@ -18580,6 +18636,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     const pb = box.querySelector(".alPhotos");
     pb.innerHTML = photos.length ? photos.map((p, i) => `<button class="psThumb alThumb" type="button" data-i="${i}"><img src="${psEsc(p.data)}" alt="Zdjęcie miejsca" loading="lazy">` +
       ((adm && !String(p.id).startsWith("L")) || psIsMine("photos", p.id) ? `<span class="del" data-del="${p.id}" data-adm="${adm && !psIsMine("photos", p.id) ? 1 : 0}">🗑</span>` : "") + `</button>`).join("") : '<span class="alMuted">Brak zdjęć tego miejsca.</span>';
+    { const tg = box.querySelector(".alRevToggle"); if(tg) tg.textContent = rv.items.length ? `★ ${(rv.items.reduce((a, r) => a + r.rating, 0) / rv.items.length).toFixed(1)} (${rv.items.length})` : "★ Opinie"; }
     box.querySelector(".alAvg").textContent = rv.items.length ? `★ ${(rv.items.reduce((a, r) => a + r.rating, 0) / rv.items.length).toFixed(1)} (${rv.items.length})` : "";
     box.querySelector(".alRevs").innerHTML = rv.items.length ? rv.items.map(r => `<div class="psReview"><span class="psStarsRO">${psStarsStr(r.rating)}</span><span class="by">${psEsc(r.author || "Kierowca")} · ${psEsc(String(r.created_at || "").slice(0, 10))}</span>` +
       (adm && !String(r.id).startsWith("L") ? `<span class="psMine"><button class="psMiniBtn" data-rdel="${r.id}" type="button">🗑</button></span>` : "") +
@@ -18590,13 +18647,15 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   function alDetailHide(){
     const d = alEl("alDetail"); if(!d) return;
     d.classList.remove("show"); while(d.firstChild) d.removeChild(d.firstChild);
+    { const sh = alEl("alongSheet"); if(sh) sh.classList.remove("hasDetail"); }
     alDetIdx = -1;
     alMarks.forEach(x => { x.row.classList.remove("more"); const c = x.row.querySelector(".alChev"); if(c) c.setAttribute("aria-expanded", "false"); });
   }
   function alDetailPlace(){
     const d = alEl("alDetail"), sh = alEl("alongSheet"); if(!d || !sh) return;
     const r = sh.getBoundingClientRect();
-    d.style.bottom = Math.round(window.innerHeight - r.top + 8) + "px";
+    d.style.bottom = Math.round(window.innerHeight - r.top - 1) + "px";
+    sh.classList.add("hasDetail");
     d.style.maxHeight = Math.max(160, Math.min(Math.round(window.innerHeight * 0.5), Math.round(r.top - 70))) + "px";
   }
   window.addEventListener("resize", () => { if(alDetIdx >= 0) alDetailPlace(); });
@@ -18612,18 +18671,18 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     if(m.more.dataset.ready) return;
     m.more.dataset.ready = "1";
     m.more.innerHTML =
-      '<div class="alMoreTabs"><button type="button" class="psAddBtn alAddPh">＋ Dodaj zdjęcie</button><button type="button" class="psAddBtn alSatBtn">🛰 Satelita</button><input type="file" class="alFile" accept="image/*" hidden></div>' +
-      '<div class="alPhotos"><span class="alMuted">Szukam zdjęć…</span></div>' +
-      '<div class="alRevHd"><b>Opinie</b> <small class="alAvg"></small><button type="button" class="psAddBtn alAddRev">＋ Dodaj opinię</button></div>' +
+      '<div class="alMoreTabs"><button type="button" class="psAddBtn alBadBtn"></button><button type="button" class="psAddBtn alSatBtn">🛰 Satelita</button><button type="button" class="psAddBtn alRevToggle" aria-expanded="false">★ Opinie</button></div>' +
+      '<div class="alPhRow"><div class="alPhotos"><span class="alMuted">Szukam zdjęć…</span></div><button type="button" class="alAddPh">＋<br>Dodaj<br>zdjęcie</button><input type="file" class="alFile" accept="image/*" hidden></div>' +
+      '<div class="alRevWrap"><div class="alRevHd"><b>Opinie</b> <small class="alAvg"></small><button type="button" class="psAddBtn alAddRev">＋ Dodaj opinię</button></div>' +
       '<div class="alRevForm"><div class="alStars">' + [1,2,3,4,5].map(i => '<button type="button" data-n="' + i + '">★</button>').join("") + '</div>' +
       '<textarea maxlength="500" rows="3" placeholder="Twoja opinia (np. wjazd, parking, miejsce dla HGV)"></textarea>' +
       '<div class="alRevBtns"><button type="button" class="alRevCancel">Anuluj</button><button type="button" class="alRevSave">Opublikuj</button></div><div class="alMuted alRevMsg"></div></div>' +
-      '<div class="alRevs"></div><div class="alActs"></div>';
+      '<div class="alRevs"></div></div>';
     const q = s => m.more.querySelector(s);
-    const acts = q(".alActs"), btn = document.createElement("button"); btn.type = "button";
+    const btn = q(".alBadBtn");
     if(isAdmin()){ btn.textContent = "🚫 Usuń z listy (nie dla HGV)"; btn.addEventListener("click", () => alExclude(m.it)); }
     else { btn.textContent = "🚫 Nie nadaje się dla HGV"; btn.addEventListener("click", () => alReport(m.it)); }
-    acts.appendChild(btn);
+    q(".alRevToggle").addEventListener("click", e => { const w = q(".alRevWrap"), on = !w.classList.contains("open"); w.classList.toggle("open", on); e.currentTarget.setAttribute("aria-expanded", on ? "true" : "false"); e.currentTarget.classList.toggle("on", on); if(alDetIdx >= 0) alDetailPlace(); });
     // zdjęcie
     q(".alAddPh").addEventListener("click", () => q(".alFile").click());
     q(".alFile").addEventListener("change", async e => {
@@ -18689,12 +18748,12 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     const tok = ++alSatTok;
     followUser = false; try{ updateLocateBtnVisibility(); }catch(e){}
     document.body.classList.add("al-sat-view");        // czysty widok: bez panelu i ikon, tylko przycisk powrotu
-    map.easeTo({ center: [it.lon, it.lat], zoom: 14.5, pitch: 0, bearing: 0, duration: 500, offset: [0, 0] });
+    map.easeTo({ center: [it.lon, it.lat], zoom: 16.5, pitch: 0, bearing: 0, duration: 500, offset: [0, 0] });
     setTimeout(() => {
       if(tok !== alSatTok) return;
       try{
-        // obszar = to, co widać przy zoomie 14 wokół punktu (przy 14,5 widok jest ok. 1,41× mniejszy)
-        const bb = map.getBounds(), c = map.getCenter(), k = Math.SQRT2;
+        // obszar = to, co widać przy zoomie 14 wokół punktu (przy 16,5 widok jest 2^2,5× mniejszy); zbliżanie wolno, oddalenie poniżej 15 = zwykła mapa
+        const bb = map.getBounds(), c = map.getCenter(), k = Math.pow(2, 16.5 - 14);
         const bounds = [c.lng - (c.lng - bb.getWest()) * k, c.lat - (c.lat - bb.getSouth()) * k, c.lng + (bb.getEast() - c.lng) * k, c.lat + (bb.getNorth() - c.lat) * k];
         removeSatLayer();
         map.addSource("mapbox-sat", { type: "raster", tileSize: 256, minzoom: 14, maxzoom: 20, bounds,
@@ -18707,7 +18766,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
         const fn = () => {
           if(!alSat) return;
           const cc = map.getCenter(), z = map.getZoom(), b = alSat.bounds;
-          if(z < 13.8 || cc.lng < b[0] || cc.lng > b[2] || cc.lat < b[1] || cc.lat > b[3]) alSatOff("Wyszedłeś poza obszar satelity — wróciłem do zwykłej mapy");
+          if(z < 15 || cc.lng < b[0] || cc.lng > b[2] || cc.lat < b[1] || cc.lat > b[3]) alSatOff("Wyszedłeś poza obszar satelity — wróciłem do zwykłej mapy");
         };
         alSat = { bounds, fn };
         map.on("moveend", fn);
@@ -18805,7 +18864,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       const label = await alPickLabel(ll);
       alPickStop(); alAdd({ lat: ll.lat, lon: ll.lng, label });
     });
-    document.querySelectorAll("#alongSheet .alTabs button").forEach(b => b.addEventListener("click", () => alSet(b.dataset.k)));
+    document.querySelectorAll("#alongSheet .alTabs button[data-k]").forEach(b => b.addEventListener("click", () => alSet(b.dataset.k)));
     createStopSearch(alEl("alViaWrap"), alEl("alViaInput"), alEl("alViaSuggestions"), {
       bias: () => lastPos ? { lat: lastPos.lat, lon: lastPos.lon } : null,
       onSelect: r => { alEl("alViaInput").value = ""; alAdd({ lat: r.position.lat, lon: r.position.lon, label: navResultLabel(r) }); }
