@@ -255,6 +255,7 @@
   body.is-fullscreen #btnFullscreen, body.is-pwa #btnFullscreen{ display:none; }   /* w aplikacji z ikony (PWA) pełny ekran jest już włączony */
   /* bez GPS: bez znaku limitu prędkości i przycisku „Centruj” */
   body.no-gps :is(#limitSign, #btnLocate){ display:none !important; }
+  body.gps-still :is(#speedPanel, #limitSign){ display:none !important; }
   /* stawianie chorągiewki (fotoradar / parking): z ekranu znika wszystko poza mapą i kartą zatwierdzenia */
   body.flag-placing :is(#navPanel, #navTopBar, #alongSheet, #btnLocate, #reportFloat, #zoomChip, #btnCompass, #btnFitRoute, #speedCluster, #guidanceCard, #statusPill, #alertBanner, #detourCard, #overSpeedFx, #limitSign, #limitEdit, #voteCard, #poiAsk, #btnFullscreen, #navSettingsPanel, #voicePanel, #avatarPanel){ display:none !important; }
   /* karta zatwierdzenia chorągiewki: mała, przy samym dole, nie zasłania punktu na środku mapy */
@@ -915,7 +916,31 @@
   .alIcoBtn{ flex:0 0 auto; width:34px; height:34px; padding:0; border:none; border-radius:50%; background:transparent; color:var(--text-dim); opacity:.7; display:flex; align-items:center; justify-content:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .alIcoBtn svg{ width:20px; height:20px; }
   .alIcoBtn:active{ background:rgba(128,128,128,.22); }
-  .alRow.more .alPhotoBtn{ opacity:1; color:var(--accent); }
+  .alChev svg{ width:24px; height:24px; transition:transform .2s; }
+  .alRow.more .alChev{ opacity:1; color:var(--accent); }
+  .alRow.more .alChev svg{ transform:rotate(180deg); }
+  .alMoreTabs{ display:flex; gap:8px; margin-bottom:8px; }
+  .alMoreTabs .psAddBtn{ flex:1 1 0; height:36px; padding:0 10px; border-radius:999px; font:600 13px 'Inter',sans-serif; background:transparent; border:1px dashed rgba(128,128,128,.55); color:inherit; opacity:.9; cursor:pointer; }
+  .alMoreTabs .psAddBtn:active{ background:rgba(128,128,128,.18); }
+  .alMoreTabs .alSatBtn.on{ border-style:solid; border-color:var(--accent); color:var(--accent); opacity:1; }
+  .alThumb{ flex:0 0 auto; width:104px; height:92px; border-radius:10px; overflow:hidden; padding:0; border:1px solid var(--panel-border); position:relative; background:none; }
+  .alThumb img{ width:100%; height:100%; object-fit:cover; border-radius:0; }
+  .alThumb .del{ position:absolute; top:3px; right:3px; background:rgba(0,0,0,.6); color:#fff; border-radius:50%; width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .alRevHd{ display:flex; align-items:center; gap:8px; margin:10px 0 6px; font-size:14px; }
+  .alRevHd .psAddBtn{ margin-left:auto; height:28px; padding:0 10px; border-radius:999px; font:600 12px 'Inter',sans-serif; background:transparent; border:1px solid rgba(128,128,128,.4); color:inherit; opacity:.8; cursor:pointer; }
+  .alRevForm{ display:none; margin-bottom:8px; }
+  .alRevForm.open{ display:block; }
+  .alStars{ display:flex; gap:4px; }
+  .alStars button{ width:40px; height:40px; padding:0; border:none; border-radius:50%; font-size:24px; line-height:1; color:#8a8f94; background:transparent; cursor:pointer; }
+  .alStars button.on{ color:#f5b301; }
+  .alRevForm textarea{ width:100%; box-sizing:border-box; border-radius:10px; border:1px solid var(--panel-border); background:transparent; color:inherit; padding:8px; font:14px 'Inter',sans-serif; resize:vertical; }
+  .alRevBtns{ display:flex; gap:8px; margin-top:6px; }
+  .alRevBtns button{ flex:1; padding:8px 12px; border-radius:999px; border:1px solid var(--panel-border); background:transparent; color:inherit; font:600 13px 'Inter',sans-serif; cursor:pointer; }
+  .alRevBtns .alRevSave{ background:var(--accent); border-color:var(--accent); color:#06231f; }
+  .alRevs .psReview{ padding:7px 0; border-bottom:1px solid var(--panel-border); font-size:13px; }
+  .alRevs .psReview .by{ opacity:.65; margin-left:8px; font-size:12px; }
+  .alRevs .psReview p{ margin:3px 0 0; }
+  #alongSheet:has(.alRow.more){ max-height:62vh; }
   .alDelBtn.adminOnly{ display:none; }
   body.is-admin .alDelBtn.adminOnly{ display:flex; }
   .alMore{ display:none; margin-top:8px; }
@@ -9712,6 +9737,17 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     }
   }
 
+  // prędkościomierz i znak ograniczenia widać tylko w ruchu: znikają, gdy GPS jest wyłączony / bez sygnału albo pojazd stoi (od ok. 4 s)
+  let stillSince = 0;
+  function updateStillClass(){
+    const gpsOn = !noGpsMode && !gpsLost && lastPos && (Date.now() - lastPos.t < 10000);
+    const moving = gpsOn && currentSpeedKmh >= 3;
+    if(moving) stillSince = 0;
+    else if(!stillSince) stillSince = Date.now();
+    document.body.classList.toggle("gps-still", !gpsOn || (!moving && Date.now() - stillSince > 4000));
+  }
+  addTick(updateStillClass, 500);
+
   let roadDataState = "searching"; // "ok" | "searching" | "retrying" | "unavailable"
 
   function setStatus(kind, text){
@@ -13557,10 +13593,12 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     if(restrictionIdx && restrictionIdx.ver === restrictionVer) return restrictionIdx;
     const items = [], grid = new Map();
     const add = (f, kind, prop) => {
-      const co = f.geometry && f.geometry.coordinates, val = Number(f.properties && f.properties[prop]);
-      if(!co || co.length < 2 || !isFinite(val) || val <= 0) return;
+      const isPt = !!(f.geometry && f.geometry.type === "Point");        // zgłoszenie bez geometrii drogi = sam punkt
+      let co = f.geometry && f.geometry.coordinates; const val = Number(f.properties && f.properties[prop]);
+      if(isPt && co) co = [co];
+      if(!co || (!isPt && co.length < 2) || !isFinite(val) || val <= 0) return;
       const idx = items.length;
-      items.push({ kind, value: val, co, id: kind + ":" + ((f.properties && f.properties.osm_id) || idx) });
+      items.push({ kind, value: val, co, pt: isPt, id: kind + ":" + ((f.properties && f.properties.osm_id) || idx) });
       const seen = new Set();
       co.forEach(c => {
         const k = Math.floor(c[1] / 0.01) + "," + Math.floor(c[0] / 0.01);
@@ -13605,7 +13643,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     }
     const cand = new Set();
     touched.forEach(k => { const a = idx.grid.get(k); if(a) a.forEach(j => cand.add(j)); });
-    const nearRoute = (lat, lon) => {          // najbliższy odcinek trasy w promieniu RESTR_NEAR_M → { along } albo null
+    const nearRoute = (lat, lon, maxD) => {          // najbliższy odcinek trasy w promieniu RESTR_NEAR_M → { along } albo null
       const ci = Math.floor(lat / CS), cj = Math.floor(lon / CS), tested = new Set();
       let best = null;
       for(let di = -1; di <= 1; di++) for(let dj = -1; dj <= 1; dj++){
@@ -13613,7 +13651,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
         for(const i of a){
           if(tested.has(i)) continue; tested.add(i);
           const q = projectPointToSegment(lat, lon, c[i], c[i + 1]);
-          if(q.distM <= RESTR_NEAR_M && (!best || q.distM < best.d)) best = { d: q.distM, lat: q.lat, lon: q.lon, seg: i, along: cum[i] + haversine(c[i][1], c[i][0], q.lat, q.lon) };
+          if(q.distM <= (maxD || RESTR_NEAR_M) && (!best || q.distM < best.d)) best = { d: q.distM, lat: q.lat, lon: q.lon, seg: i, along: cum[i] + haversine(c[i][1], c[i][0], q.lat, q.lon) };
         }
       }
       return best;
@@ -13622,6 +13660,11 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     cand.forEach(j => {
       const it = idx.items[j], sev = restrictionSeverity(it.kind, it.value);
       if(!sev) return;
+      if(it.pt){                                   // sam punkt (bez geometrii drogi): liczy się, gdy trasa przejeżdża tuż obok
+        const h = nearRoute(it.co[0][1], it.co[0][0], 30);
+        if(h) found.push({ kind: it.kind, value: it.value, sev, along: h.along, to: h.along, lat: h.lat, lon: h.lon, id: it.id, said: {} });
+        return;
+      }
       /* Ograniczenie liczy się TYLKO wtedy, gdy trasa faktycznie jedzie tą drogą, a nie tylko ją mija.
          Wystarczy, że jeden odcinek drogi (dwa kolejne punkty) leży przy trasie, biegnie w TYM SAMYM kierunku
          (±30°) i jego długość zgadza się z przejechanym fragmentem trasy. Boczna droga, która dochodzi do trasy
@@ -18236,7 +18279,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     alSet(alKind);
   }
   function alClose(){ alEl("alongSheet").classList.remove("show"); alToken++; alClearMarks(); }
-  function alClearMarks(){ alMarks.forEach(m => { try{ m.marker.remove(); }catch(e){} }); alMarks = []; }
+  function alClearMarks(){ alSatOff(); alMarks.forEach(m => { try{ m.marker.remove(); }catch(e){} }); alMarks = []; }
   // miejsca pokazane na mapie wzdłuż trasy; dotknięcie numeru (na mapie lub na liście) zaznacza je — „Jedź” dopiero po zaznaczeniu
   function alFit(){
     try{
@@ -18251,7 +18294,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     alMarks.forEach((m, i) => { m.row.classList.toggle("sel", i === n); m.el.classList.toggle("sel", i === n); if(i !== n) m.row.classList.remove("more"); });   // drugi punkt → pole ze zdjęciami samo się chowa
     const m = alMarks[n]; if(!m) return;
     m.row.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    try{ map.easeTo({ center: [m.it.lon, m.it.lat], zoom: Math.max(map.getZoom(), 16), duration: 500, offset: [0, -Math.round((alEl("alongSheet").offsetHeight || 260) / 2)] }); }catch(e){}
+    try{ map.easeTo({ center: [m.it.lon, m.it.lat], zoom: 15, duration: 500, offset: [0, -Math.round((alEl("alongSheet").offsetHeight || 260) / 2)] }); }catch(e){}
   }
 
   function alSet(k){
@@ -18403,7 +18446,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       res.forEach((it, n) => {
         const row = document.createElement("div"); row.className = "alRow";
         row.innerHTML = '<div class="alTop"><div class="alNum"></div><div class="alMain"><div class="alName"></div><div class="alSub"></div></div>' +
-          '<button type="button" class="alIcoBtn alPhotoBtn" aria-label="Zdjęcia i szczegóły" title="Zdjęcia i szczegóły"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.2h3.2l1.5-2.2h6.6l1.5 2.2H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>' +
+          '<button type="button" class="alIcoBtn alChev" aria-label="Szczegóły punktu" aria-expanded="false" title="Szczegóły"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
           '<button type="button" class="alIcoBtn alDelBtn adminOnly" aria-label="Usuń z listy" title="Usuń z listy (nie dla HGV)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
           '<div class="alGo">Jedź</div></div><div class="alMore"></div>';
         row.querySelector(".alNum").textContent = String(n + 1);
@@ -18411,7 +18454,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
         row.querySelector(".alSub").textContent = alDistText(it) + (it.addr ? " · " + it.addr : "");
         row.addEventListener("click", ev => {
           if(ev.target.closest(".alMore")) return;
-          if(ev.target.closest(".alPhotoBtn")){ alToggleMore(n); return; }
+          if(ev.target.closest(".alChev")){ alToggleMore(n); return; }
           if(ev.target.closest(".alDelBtn")){ alExclude(it); return; }
           if(ev.target.closest(".alGo")) alAdd({ lat: it.lat, lon: it.lon, label: it.name }); else alSelect(n);
         });
@@ -18424,30 +18467,146 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     }catch(e){ if(token === alToken){ st.textContent = "Nie udało się pobrać miejsc."; console.warn("Po drodze:", e); } }
   }
   // ---------- rozwijane pole ze zdjęciami punktu + zgłoszenie / usunięcie punktu nieodpowiedniego dla HGV ----------
-  async function alPhotos(it){
+  async function alPhotos(it){            // zdjęcia z okolicy punktu (bez względu na nazwę) — dawne zachowanie, dokładane do listy
     if(!supaConfigured()) return [];
     const d = 0.0004, dl = 0.0007;
-    return (await psRest("GET", `poi_photos?select=id,data&lat=gte.${it.lat - d}&lat=lte.${it.lat + d}&lon=gte.${it.lon - dl}&lon=lte.${it.lon + dl}&order=created_at.desc&limit=6`)) || [];
+    return (await psRest("GET", `poi_photos?select=id,data,created_at&lat=gte.${it.lat - d}&lat=lte.${it.lat + d}&lon=gte.${it.lon - dl}&lon=lte.${it.lon + dl}&order=created_at.desc&limit=6`)) || [];
+  }
+  // to samo miejsce co w panelu firmy: bierzemy nazwę i położenie punktu z mapy (warstwa POI), a gdy go tam nie ma — dane z listy
+  function alTarget(it){
+    if(it._t) return it._t;
+    let t = { name: it.name, lat: it.lat, lon: it.lon };
+    try{
+      const pt = map.project([it.lon, it.lat]);
+      const layers = (map.getStyle().layers || []).filter(l => l["source-layer"] === "poi" && l.type === "symbol").map(l => l.id);
+      const fs = layers.length ? map.queryRenderedFeatures([[pt.x - 26, pt.y - 26], [pt.x + 26, pt.y + 26]], { layers }) : [];
+      const f = fs.find(x => x.properties && x.properties.name && x.geometry && x.geometry.type === "Point");
+      if(f){ const c = f.geometry.coordinates; if(haversine(it.lat, it.lon, c[1], c[0]) < 80) t = { name: String(f.properties.name), lat: c[1], lon: c[0] }; }
+    }catch(e){}
+    return (it._t = t);
+  }
+  async function alUgcLoad(m){
+    const box = m.more, t = alTarget(m.it), adm = isAdmin();
+    const [ph, rv] = await Promise.all([psListUgc("photos", t), psListUgc("reviews", t)]);
+    let photos = ph.items.slice();
+    try{ (await alPhotos(m.it)).forEach(p => { if(!photos.some(x => String(x.id) === String(p.id))) photos.push(p); }); }catch(e){}
+    m.photos = photos; m.reviews = rv.items;
+    const pb = box.querySelector(".alPhotos");
+    pb.innerHTML = photos.length ? photos.map((p, i) => `<button class="psThumb alThumb" type="button" data-i="${i}"><img src="${psEsc(p.data)}" alt="Zdjęcie miejsca" loading="lazy">` +
+      ((adm && !String(p.id).startsWith("L")) || psIsMine("photos", p.id) ? `<span class="del" data-del="${p.id}" data-adm="${adm && !psIsMine("photos", p.id) ? 1 : 0}">🗑</span>` : "") + `</button>`).join("") : '<span class="alMuted">Brak zdjęć tego miejsca.</span>';
+    box.querySelector(".alAvg").textContent = rv.items.length ? `★ ${(rv.items.reduce((a, r) => a + r.rating, 0) / rv.items.length).toFixed(1)} (${rv.items.length})` : "";
+    box.querySelector(".alRevs").innerHTML = rv.items.length ? rv.items.map(r => `<div class="psReview"><span class="psStarsRO">${psStarsStr(r.rating)}</span><span class="by">${psEsc(r.author || "Kierowca")} · ${psEsc(String(r.created_at || "").slice(0, 10))}</span>` +
+      (adm && !String(r.id).startsWith("L") ? `<span class="psMine"><button class="psMiniBtn" data-rdel="${r.id}" type="button">🗑</button></span>` : "") +
+      (r.body ? `<p>${psEsc(r.body)}</p>` : "") + `</div>`).join("") : '<span class="alMuted">Brak opinii.</span>';
   }
   function alToggleMore(n){
     const m = alMarks[n]; if(!m) return;
     const wasOpen = m.row.classList.contains("more");
-    alMarks.forEach(x => x.row.classList.remove("more"));
-    if(wasOpen) return;
+    alMarks.forEach(x => { x.row.classList.remove("more"); const c = x.row.querySelector(".alChev"); if(c) c.setAttribute("aria-expanded", "false"); });
+    if(wasOpen) return;                       // ten sam trójkącik zwija kartę
     alSelect(n);
     m.row.classList.add("more");
+    m.row.querySelector(".alChev").setAttribute("aria-expanded", "true");
     if(m.more.dataset.ready) return;
     m.more.dataset.ready = "1";
-    m.more.innerHTML = '<div class="alPhotos"><span class="alMuted">Szukam zdjęć…</span></div><div class="alActs"></div>';
-    const acts = m.more.querySelector(".alActs"), btn = document.createElement("button"); btn.type = "button";
-    if(isAdmin()){ btn.textContent = "Usuń z listy (nie dla HGV)"; btn.addEventListener("click", () => alExclude(m.it)); }
-    else { btn.textContent = "Nie nadaje się dla HGV"; btn.addEventListener("click", () => alReport(m.it)); }
+    m.more.innerHTML =
+      '<div class="alMoreTabs"><button type="button" class="psAddBtn alAddPh">＋ Dodaj zdjęcie</button><button type="button" class="psAddBtn alSatBtn">🛰 Satelita</button><input type="file" class="alFile" accept="image/*" hidden></div>' +
+      '<div class="alPhotos"><span class="alMuted">Szukam zdjęć…</span></div>' +
+      '<div class="alRevHd"><b>Opinie</b> <small class="alAvg"></small><button type="button" class="psAddBtn alAddRev">＋ Dodaj opinię</button></div>' +
+      '<div class="alRevForm"><div class="alStars">' + [1,2,3,4,5].map(i => '<button type="button" data-n="' + i + '">★</button>').join("") + '</div>' +
+      '<textarea maxlength="500" rows="3" placeholder="Twoja opinia (np. wjazd, parking, miejsce dla HGV)"></textarea>' +
+      '<div class="alRevBtns"><button type="button" class="alRevCancel">Anuluj</button><button type="button" class="alRevSave">Opublikuj</button></div><div class="alMuted alRevMsg"></div></div>' +
+      '<div class="alRevs"></div><div class="alActs"></div>';
+    const q = s => m.more.querySelector(s);
+    const acts = q(".alActs"), btn = document.createElement("button"); btn.type = "button";
+    if(isAdmin()){ btn.textContent = "🚫 Usuń z listy (nie dla HGV)"; btn.addEventListener("click", () => alExclude(m.it)); }
+    else { btn.textContent = "🚫 Nie nadaje się dla HGV"; btn.addEventListener("click", () => alReport(m.it)); }
     acts.appendChild(btn);
-    alPhotos(m.it).then(list => {
-      const box = m.more.querySelector(".alPhotos");
-      if(!list.length){ box.innerHTML = '<span class="alMuted">Brak zdjęć tego miejsca.</span>'; return; }
-      box.innerHTML = ""; list.forEach(p => { const im = document.createElement("img"); im.src = p.data; im.alt = "Zdjęcie miejsca"; im.loading = "lazy"; box.appendChild(im); });
-    }).catch(() => { const box = m.more.querySelector(".alPhotos"); if(box) box.innerHTML = '<span class="alMuted">Brak zdjęć tego miejsca.</span>'; });
+    // zdjęcie
+    q(".alAddPh").addEventListener("click", () => q(".alFile").click());
+    q(".alFile").addEventListener("change", async e => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ""; if(!f) return;
+      try{
+        const data = await psResizeToDataUrl(f), how = await psSaveUgc("photos", alTarget(m.it), { data });
+        psAfterSave("photos", how); alUgcLoad(m);
+      }catch(err){ showBanner("NIE DODANO ZDJĘCIA", "Nie udało się odczytać zdjęcia", false); }
+    });
+    q(".alPhotos").addEventListener("click", async e => {
+      const del = e.target.closest("[data-del]");
+      if(del){
+        e.stopPropagation();
+        if(!window.confirm("Usunąć to zdjęcie?")) return;
+        if(await psDeleteUgc("photos", del.dataset.del, del.dataset.adm === "1")) alUgcLoad(m); else showBanner("NIE USUNIĘTO", "Nie udało się usunąć zdjęcia", false);
+        return;
+      }
+      const b = e.target.closest(".alThumb"); if(!b) return;
+      const p = (m.photos || [])[Number(b.dataset.i)]; if(!p) return;
+      const v = document.getElementById("psViewer"); if(v){ v.querySelector("img").src = p.data; v.classList.add("show"); }
+    });
+    // opinia
+    let rating = 0; const form = q(".alRevForm");
+    q(".alAddRev").addEventListener("click", () => { if(typeof accNeedLogin === "function" && false) return; form.classList.toggle("open"); });
+    q(".alStars").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; rating = Number(b.dataset.n); q(".alStars").querySelectorAll("button").forEach(x => x.classList.toggle("on", Number(x.dataset.n) <= rating)); });
+    q(".alRevCancel").addEventListener("click", () => form.classList.remove("open"));
+    q(".alRevSave").addEventListener("click", async () => {
+      if(!rating){ q(".alRevMsg").textContent = "Wybierz liczbę gwiazdek."; return; }
+      const sv = q(".alRevSave"); sv.disabled = true;
+      const body = q("textarea").value.trim().slice(0, 500);
+      const how = await psSaveUgc("reviews", alTarget(m.it), { rating, body, author: (accLoggedIn() && accNick()) || ("Kierowca " + getDeviceId().slice(-4)) });
+      sv.disabled = false; form.classList.remove("open"); q("textarea").value = ""; rating = 0; q(".alStars").querySelectorAll("button").forEach(x => x.classList.remove("on")); q(".alRevMsg").textContent = "";
+      psAfterSave("reviews", how); alUgcLoad(m);
+    });
+    q(".alRevs").addEventListener("click", async e => {
+      const b = e.target.closest("[data-rdel]"); if(!b || !window.confirm("Usunąć tę opinię?")) return;
+      if(await psDeleteUgc("reviews", b.dataset.rdel, true)) alUgcLoad(m); else showBanner("NIE USUNIĘTO", "Nie udało się usunąć opinii", false);
+    });
+    // satelita tylko dla tego obszaru
+    q(".alSatBtn").addEventListener("click", () => { if(alSat) alSatOff(); else alSatOn(m.it); });
+    alUgcLoad(m).catch(() => { const pb = q(".alPhotos"); if(pb) pb.innerHTML = '<span class="alMuted">Brak zdjęć tego miejsca.</span>'; });
+  }
+
+  /* ---------- satelita tylko w obszarze wokół punktu (oszczędza kafelki Mapbox) ----------
+     Pokazujemy obszar widoczny przy zoomie 14 wokół punktu; zbliżenie jest dozwolone. Gdy widok wyjdzie poza ten obszar
+     albo oddalisz mapę poniżej zoomu 14 — wracamy do zwykłej mapy. */
+  let alSat = null, alSatTok = 0;
+  function alSatOff(note){
+    alSatTok++;
+    if(!alSat) return;
+    try{ map.off("moveend", alSat.fn); }catch(e){}
+    alSat = null;
+    try{ removeSatLayer(); }catch(e){}
+    document.querySelectorAll("#alongSheet .alSatBtn").forEach(b => b.classList.remove("on"));
+    if(note) showBanner("ZWYKŁA MAPA", note, false);
+  }
+  function alSatOn(it){
+    if(!/^pk\./.test(mapboxToken || "")){ showBanner("SATELITA", "Brak tokena Mapbox (Ustawienia → Mapa)", false); return; }
+    if(document.body.classList.contains("sat-on")){ showBanner("SATELITA", "Satelita jest już włączona w ustawieniach mapy", false); return; }
+    alSatOff();
+    const tok = ++alSatTok;
+    followUser = false; try{ updateLocateBtnVisibility(); }catch(e){}
+    map.easeTo({ center: [it.lon, it.lat], zoom: 14, pitch: 0, bearing: 0, duration: 500, offset: [0, -Math.round((alEl("alongSheet").offsetHeight || 260) / 2)] });
+    setTimeout(() => {
+      if(tok !== alSatTok) return;
+      try{
+        const bb = map.getBounds(), bounds = [bb.getWest(), bb.getSouth(), bb.getEast(), bb.getNorth()];
+        removeSatLayer();
+        map.addSource("mapbox-sat", { type: "raster", tileSize: 256, minzoom: 14, maxzoom: 20, bounds,
+          tiles: [`https://api.mapbox.com/styles/v1/mapbox/${satStyleId()}/tiles/256/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(mapboxToken)}`],
+          attribution: "© Mapbox © Maxar © OpenStreetMap" });
+        let beforeId;
+        try{ const L = map.getStyle().layers, i = satBaseTopId ? L.findIndex(l => l.id === satBaseTopId) : -1; if(i >= 0 && L[i + 1]) beforeId = L[i + 1].id; }catch(e){}
+        map.addLayer({ id: "mapbox-sat", type: "raster", source: "mapbox-sat", paint: { "raster-fade-duration": 0 } }, beforeId);
+        try{ applySatBrightness(); }catch(e){}
+        const fn = () => {
+          if(!alSat) return;
+          const c = map.getCenter(), z = map.getZoom(), b = alSat.bounds;
+          if(z < 13.8 || c.lng < b[0] || c.lng > b[2] || c.lat < b[1] || c.lat > b[3]) alSatOff("Wyszedłeś poza obszar satelity — wróciłem do zwykłej mapy");
+        };
+        alSat = { bounds, fn };
+        map.on("moveend", fn);
+        document.querySelectorAll("#alongSheet .alSatBtn").forEach(b => b.classList.add("on"));
+      }catch(e){ console.warn("Satelita (Po drodze):", e); }
+    }, 620);
   }
   async function alExclude(it){      // administrator: punkt znika z listy u wszystkich kierowców
     if(!isAdmin()) return;
@@ -19782,13 +19941,13 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   function hgvBuildFeatures(rows){
     const h = [], w = [], s = [];
     rows.forEach(r => {
-      if(r.status !== "approved" || r.value == null || !isFinite(r.value)) return;
+      if((r.status !== "approved" && !r.mine) || r.value == null || !isFinite(r.value)) return;
       const lbl = hgvValueLabel(r.kind, r.value);
       s.push({ type: "Feature", properties: { kind: r.kind, label: lbl, custom: 1, rid: String(r.id != null ? r.id : r.lat + "," + r.lon) }, geometry: { type: "Point", coordinates: [r.lon, r.lat] } });
-      if(Array.isArray(r.coords) && r.coords.length >= 2){
-        const f = { type: "Feature", properties: { [r.kind === "weight" ? "maxweight" : "maxheight"]: r.value, osm_id: "c" + (r.id || r.lat + "," + r.lon) }, geometry: { type: "LineString", coordinates: r.coords } };
-        (r.kind === "weight" ? w : h).push(f);
-      }
+      const hasRoad = Array.isArray(r.coords) && r.coords.length >= 2;   // bez geometrii drogi → sam punkt (alert, gdy trasa tamtędy jedzie)
+      const f = { type: "Feature", properties: { [r.kind === "weight" ? "maxweight" : "maxheight"]: r.value, osm_id: "c" + (r.id || r.lat + "," + r.lon) },
+        geometry: hasRoad ? { type: "LineString", coordinates: r.coords } : { type: "Point", coordinates: [r.lon, r.lat] } };
+      (r.kind === "weight" ? w : h).push(f);
     });
     HGVC.h = h; HGVC.w = w; HGVC.s = s;
   }
@@ -19802,7 +19961,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   async function hgvCustomLoad(){
     let rows = [];
     try{ rows = await psRest("GET", "hgv_reports?select=id,kind,value,lat,lon,place,note,coords,status,source,created_at&status=eq.approved&limit=3000") || []; }catch(e){}
-    const local = hgvLocalLoad().filter(r => r.status === "approved");      // dodane przez administratora bez dostępu do bazy
+    const local = hgvLocalLoad().filter(r => r.status === "approved" || r.mine);      // dodane przez administratora bez dostępu do bazy
     HGVC.rows = rows.concat(local);
     hgvBuildFeatures(HGVC.rows);
     hgvRefreshMap();
@@ -19834,18 +19993,19 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     const row = { kind, value, lat, lon, place, note: String(note || "").trim().slice(0, 200), coords,
       status: admin ? "approved" : "pending", source: admin ? "admin" : "user" };
     let how = "remote";
+    if(!admin){ const a0 = hgvLocalLoad(); a0.push(Object.assign({ id: "M" + Date.now(), created_at: new Date().toISOString(), mine: 1 }, row)); hgvLocalSave(a0); }   // Twoje zgłoszenie liczy się u Ciebie od razu (bez czekania na administratora)
     try{
       if(admin) await supaAdminRequest("POST", "hgv_reports", [row], "return=minimal");
       else await psRest("POST", "hgv_reports", [Object.assign({ device: getDeviceId() }, row)], "return=minimal");
     }catch(e){
       how = "local";
-      const a = hgvLocalLoad(); a.push(Object.assign({ id: "L" + Date.now(), created_at: new Date().toISOString() }, row)); hgvLocalSave(a);
+      if(admin){ const a = hgvLocalLoad(); a.push(Object.assign({ id: "L" + Date.now(), created_at: new Date().toISOString() }, row)); hgvLocalSave(a); }
     }
     const what = (HGV_KIND[kind].name) + (value != null ? " " + hgvValueLabel(kind, value) : "");
     const warnGeo = admin && !coords ? " Brak geometrii drogi — będzie tylko znakiem na mapie, bez alertów trasy." : "";
     if(how === "local") showBanner("ZAPISANO LOKALNIE", "Brak połączenia z bazą (patrz sql/poi_sheet.sql) — widoczne tylko na tym urządzeniu." + warnGeo, false);
     else showBanner(admin ? "OGRANICZENIE DODANE" : "ZGŁOSZENIE WYSŁANE", (admin ? what + " widzą już wszyscy kierowcy." : "Dziękujemy! Administrator sprawdzi: " + what + ".") + warnGeo, false);
-    if(admin){ await hgvCustomLoad(); }
+    await hgvCustomLoad();           // od razu wlicz nowe ograniczenie do znaków i alertów trasy
     hgvPendingRefreshCount();
   }
 
