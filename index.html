@@ -832,7 +832,7 @@
   #pickAddMapBtn{ position:absolute; right:6px; top:6px; bottom:6px; display:flex; align-items:center; gap:5px; padding:0 11px; border:none; border-radius:10px;
     background:color-mix(in srgb, var(--accent, #0b7a6d) 16%, transparent); color:var(--accent, #0b7a6d); font-size:13px; font-weight:700; cursor:pointer; }
   #pickAddMapBtn svg{ width:16px; height:16px; }
-  #pickAddGoBtn{ position:absolute; right:104px; top:6px; bottom:6px; width:44px; display:flex; align-items:center; justify-content:center; border:none; border-radius:10px; background:var(--accent, #0b7a6d); color:#fff; padding:0; }
+  #pickAddGoBtn{ position:absolute; right:104px; top:50%; margin-top:-18px; height:36px; width:40px; display:flex; align-items:center; justify-content:center; border:none; border-radius:10px; background:var(--accent, #0b7a6d); color:#fff; padding:0; }
   #pickAddGoBtn svg{ width:20px; height:20px; }
   #pickAddMapBtn.on{ background:var(--accent, #0b7a6d); color:#fff; }
   body.pick-map-point #map{ cursor:crosshair; }
@@ -10890,14 +10890,16 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     function routeSearch(q){
       q = (q || input.value).trim();
       if(!opts.routeSuggest) return;
-      if(q.length < 3){ status("Wpisz co najmniej 3 litery (np. KFC)."); return; }
+      const say = (t, m) => { try{ showBanner(t, m, false); }catch(e){} };
+      if(q.length < 3){ status("Wpisz co najmniej 3 litery (np. KFC)."); say("WPISZ NAZWĘ", "Co najmniej 3 litery, np. KFC"); return; }
       if(timer) clearTimeout(timer);
       input.blur();
       status("Szukam „" + q + "” wzdłuż trasy… (do pół minuty)");
-      Promise.resolve().then(() => opts.routeSuggest(q)).catch(() => null).then(list => {
+      say("SZUKAM…", "„" + q + "” wzdłuż trasy — to może potrwać");
+      Promise.resolve().then(() => opts.routeSuggest(q)).catch(e => { console.warn("Szukanie wzdłuż trasy:", e); return null; }).then(list => {
         if(input.value.trim() !== q) return;
-        if(list && list.length){ suggestionsFor = q; render(list, "Wzdłuż trasy: " + q); }
-        else status(list === null ? "Nie udało się wyszukać. Wybierz najpierw trasę albo sprawdź internet." : "Nie znaleziono „" + q + "” wzdłuż tej trasy.");
+        if(list && list.length){ suggestionsFor = q; render(list, "Wzdłuż trasy: " + q); say("ZNALEZIONO " + list.length, "„" + q + "” — numerowane punkty są na mapie"); }
+        else { const m = list === null ? "Nie udało się wyszukać — wybierz najpierw trasę albo sprawdź internet" : "Nie ma „" + q + "” wzdłuż tej trasy"; status(m); say("BRAK WYNIKÓW", m); }
       });
     }
     input._routeSearch = routeSearch;
@@ -11611,8 +11613,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }catch(e){ return []; }
   }
   async function pickRouteSuggest(q){
-    const S = (pendingRoutes && pendingRoutes[pickSel()]) || (typeof activeRoute !== "undefined" && activeRoute);
-    if(!S || !S.coords || S.coords.length < 2) return [];
+    const S = (pendingRoutes && (pendingRoutes[pickSel()] || pendingRoutes.main || pendingRoutes.alt || pendingRoutes.easy)) || (typeof activeRoute !== "undefined" && activeRoute);
+    if(!S || !S.coords || S.coords.length < 2) return null;
     const ck = (S.distanceM | 0) + "|" + q.toLowerCase();
     if(routeFindCache[ck]){ routePinsDraw(routeFindCache[ck]); return routeFindCache[ck]; }
     const c = S.coords, cum = trCum(S);
