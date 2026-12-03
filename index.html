@@ -2286,14 +2286,15 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 
 /* menu zgłoszeń otwarte: znikają pozostałe ikony po prawej (zostaje fotoradar, parking, znaki) */
 body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFullscreen, #speedCluster){ opacity:0 !important; pointer-events:none !important; }
-/* szybkie zgłoszenie w jeździe: przycisk po lewej stronie pojazdu */
-.qrFlag{ display:flex; align-items:center; z-index:5; }
-.qrFlag .qrPole{ width:3px; height:46px; background:#e9edf0; border-radius:2px; box-shadow:0 1px 3px rgba(0,0,0,.5); margin-right:-1px; order:2; }
-.qrFlag .qrBtns{ display:flex; border-radius:12px; overflow:hidden; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.45); }
-.qrFlag button{ display:flex; flex-direction:column; align-items:center; gap:1px; border:0; margin:0; padding:7px 10px; min-width:62px; font:600 10px/1 system-ui,sans-serif; color:#fff; background:#d1131f; }
-.qrFlag button + button{ background:#2d5fd0; border-left:2px solid #fff; }
-.qrFlag button b{ font-weight:600; }
-.qrFlag button:active{ filter:brightness(1.25); }
+/* szybkie zgłoszenie w jeździe: przycisk dzielony ◀ ▶ nad pojazdem, z przełącznikiem typu */
+.qrFlag{ display:flex; flex-direction:column; align-items:center; gap:5px; z-index:5; }
+.qrFlag .qrKind{ display:flex; gap:4px; }
+.qrFlag .qrKind button{ border:2px solid #fff; border-radius:14px; padding:4px 9px; font:700 11px/1 system-ui,sans-serif; color:#fff; background:rgba(30,36,42,.82); box-shadow:0 1px 5px rgba(0,0,0,.45); }
+.qrFlag .qrKind button.on{ background:#d1131f; }
+.qrFlag .qrBtns{ display:flex; border-radius:14px; overflow:hidden; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.45); }
+.qrFlag .qrBtns button{ display:flex; flex-direction:column; align-items:center; gap:1px; border:0; margin:0; padding:8px 14px; min-width:68px; font:700 10px/1 system-ui,sans-serif; color:#fff; background:#d1131f; }
+.qrFlag .qrBtns button + button{ background:#2d5fd0; border-left:2px solid #fff; }
+.qrFlag .qrBtns button:active{ filter:brightness(1.25); }
 .qrFlag.done .qrBtns{ outline:3px solid #35c46a; }
 </style>
 </head>
@@ -11488,11 +11489,28 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
   }
   // firmy o pasującej nazwie (restauracje, stacje, sklepy…) leżące wzdłuż zaplanowanej trasy, od początku trasy
   const routeFindCache = {};
+  let routePins = [];
+  function routePinsClear(){ routePins.forEach(m => { try{ m.remove(); }catch(e){} }); routePins = []; }
+  function routePinsDraw(res){
+    routePinsClear();
+    if(!map) return;
+    res.forEach((r, i) => {
+      const el = document.createElement("div"); el.className = "alPin fuel"; el.textContent = String(i + 1);
+      el.addEventListener("click", ev => {
+        ev.stopPropagation();
+        routePins.forEach(m => m.getElement().classList.remove("sel")); el.classList.add("sel");
+        const bx = document.getElementById("pickAddSuggestions"); if(bx) bx.classList.remove("open", "saved");
+        try{ showPoiAsk(r.poi.name, r.position.lat, r.position.lon); }catch(e){}
+      });
+      routePins.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([r.position.lon, r.position.lat]).addTo(map));
+    });
+    try{ const b = new maplibregl.LngLatBounds(); res.forEach(r => b.extend([r.position.lon, r.position.lat])); const c = (pendingRoutes[pickSel()] || {}).coords || []; c.forEach(q => b.extend(q)); if(!b.isEmpty()) map.fitBounds(b, { padding: { top: 120, bottom: 260, left: 40, right: 40 }, duration: 600, maxZoom: 14 }); }catch(e){}
+  }
   async function pickRouteSuggest(q){
     const S = pendingRoutes && pendingRoutes[pickSel()];
     if(!S || !S.coords || S.coords.length < 2) return [];
     const ck = (S.distanceM | 0) + "|" + q.toLowerCase();
-    if(routeFindCache[ck]) return routeFindCache[ck];
+    if(routeFindCache[ck]){ routePinsDraw(routeFindCache[ck]); return routeFindCache[ck]; }
     const c = S.coords, cum = trCum(S);
     const esc = q.replace(/[^a-zA-Z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, "").split("").join("['’ .&-]?");
     if(esc.length < 3) return [];
@@ -11524,7 +11542,8 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
       const sub = (f.m / 1609.34).toFixed(0) + " mi od startu · " + (f.off / 1609.34).toFixed(1) + " mi od trasy" + (f.addr ? " · " + f.addr : "");
       return { position: { lat: f.lat, lon: f.lon }, poi: { name: f.name }, address: { freeformAddress: f.name + (f.addr ? ", " + f.addr : ""), municipality: f.addr }, _title: f.name, _sub: sub };
     });
-    if(res.length) routeFindCache[ck] = res;
+    res.forEach((r, i) => { r._title = (i + 1) + " · " + r._title; });
+    if(res.length){ routeFindCache[ck] = res; routePinsDraw(res); } else routePinsClear();
     return res;
   }
   safeInit("pasek wyboru trasy", () => {
@@ -11538,11 +11557,12 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
         const w = pickWraps().pop();
         w._navPoint = { lat: pos.lat, lon: pos.lon, label };
         w.querySelector("input").value = label;
-        addInput.value = ""; addWrap.style.display = "none";
+        addInput.value = ""; addWrap.style.display = "none"; routePinsClear();
         renderPickStops();
         schedulePickReplan();
       }
     });
+    addInput.addEventListener("input", () => { if(addInput.value.trim().length < 3) routePinsClear(); });
     document.getElementById("pickAddBtn").addEventListener("click", () => {
       addWrap.style.display = ""; addInput.focus();
     });
@@ -24143,35 +24163,65 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
   }
 </script>
 <script>
-/* ===== Szybkie zgłoszenie w jeździe 3D: przycisk (fotoradar | kamera) jedzie obok pojazdu po lewej stronie ===== */
+/* ===== Szybkie zgłoszenie w jeździe 3D =====
+   Kierowca najpierw wybiera w menu zgłoszeń (trójkąt z plusem) „fotoradar”. Potem przy pojeździe jedzie przycisk dzielony:
+   lewa połowa ◀ stawia wybrany fotoradar / kamerę po LEWEJ stronie drogi, prawa ▶ po PRAWEJ. Typ (Fotoradar | Kamera) można przełączyć nad przyciskiem. */
 safeInit("szybkie zgłoszenie fotoradaru", () => {
-  let mk = null, shown = false;
+  let mk = null, shown = false, qrKind = null, idle = 0;
+  const SIDE_M = 9;                    // tyle metrów od osi jazdy
+  function sidePoint(side){
+    const b = (currentHeading + (side === "left" ? -90 : 90)) * Math.PI / 180;
+    return { lat: lastPos.lat + SIDE_M * Math.cos(b) / 111320, lon: lastPos.lon + SIDE_M * Math.sin(b) / (111320 * Math.cos(lastPos.lat * Math.PI / 180)) };
+  }
+  function paintKind(){
+    if(!mk) return;
+    const el = mk.getElement();
+    el.querySelectorAll("[data-k]").forEach(x => x.classList.toggle("on", x.dataset.k === qrKind));
+  }
   function build(){
     const el = document.createElement("div");
     el.className = "qrFlag";
-    el.innerHTML = '<span class="qrPole"></span><div class="qrBtns">' +
-      '<button type="button" data-q="cam" aria-label="Dodaj fotoradar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="7" width="15" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M18 10l4-2v8l-4-2z" fill="currentColor"/><circle cx="10.5" cy="12" r="2.4" fill="currentColor"/></svg><b>Fotoradar</b></button>' +
-      '<button type="button" data-q="avg" aria-label="Dodaj kamerę odcinkową"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 8h8M3 16h8M13 8h8M13 16h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg><b>Kamera</b></button></div>';
+    el.innerHTML = '<div class="qrKind"><button type="button" data-k="cam">Fotoradar</button><button type="button" data-k="avg">Kamera</button><button type="button" data-x="1" aria-label="Zamknij">✕</button></div>' +
+      '<div class="qrBtns"><button type="button" data-side="left" aria-label="Po lewej stronie"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Lewa</b></button>' +
+      '<button type="button" data-side="right" aria-label="Po prawej stronie"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Prawa</b></button></div>';
     el.addEventListener("click", e => {
-      const b = e.target.closest("button[data-q]"); if(!b) return;
       e.stopPropagation();
+      const k = e.target.closest("[data-k]"); if(k){ qrKind = k.dataset.k; paintKind(); return; }
+      if(e.target.closest("[data-x]")){ qrKind = null; tick(); return; }
+      const b = e.target.closest("[data-side]"); if(!b || !lastPos) return;
       if(typeof accNeedLogin === "function" && accNeedLogin("dodać punkt na mapie", { type: "flag", kind: "camera" })) return;
-      if(b.dataset.q === "cam"){
-        if(!lastPos) return;
-        commitCamera(lastPos.lat, lastPos.lon);
+      const pt = sidePoint(b.dataset.side);
+      if(qrKind === "cam"){
+        commitCamera(pt.lat, pt.lon);
         el.classList.add("done"); setTimeout(() => el.classList.remove("done"), 1500);
-      } else cvPickStart();
+      } else {
+        if(!window.cvPicking) cvPickStart();
+        if(window.cvPicking && cvPick && !cvPick.pts.some(p => cvNear(p[0], p[1], pt.lat, pt.lon, 6))){
+          cvPick.pts.push([Math.round(pt.lat * 1e6) / 1e6, Math.round(pt.lon * 1e6) / 1e6]); cvPickChanged(); try{ cvAddTone(); }catch(err){}
+        }
+      }
     });
     ["mousedown", "touchstart", "pointerdown"].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
-    return new maplibregl.Marker({ element: el, anchor: "right", offset: [-34, 0], pitchAlignment: "viewport", rotationAlignment: "viewport" });
+    return new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -34], pitchAlignment: "viewport", rotationAlignment: "viewport" });
   }
+  // dotknięcie „Fotoradar” w menu zgłoszeń podczas jazdy w 3D: zamiast chorągiewki włącza się przycisk przy pojeździe
+  document.addEventListener("click", e => {
+    if(!e.target.closest || !e.target.closest("#btnReportCamera")) return;
+    if(!(map && lastPos && map.getPitch() >= 30 && typeof cvDriving === "function" && cvDriving())) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    qrKind = "cam"; try{ closeReportMenu(); }catch(err){}
+    tick();
+  }, true);
   function tick(){
     if(!map || !map.getPitch) return;
-    const want = !!lastPos && map.getPitch() >= 30 && map.getZoom() >= 14 && typeof cvDriving === "function" && cvDriving() && !window.cvPicking && !flagDraft && !document.body.classList.contains("flag-placing");
+    const driving = !!lastPos && typeof cvDriving === "function" && cvDriving();
+    if(!driving){ if(++idle > 25) qrKind = null; } else idle = 0;
+    const want = !!qrKind && !!lastPos && map.getPitch() >= 30 && !flagDraft && !document.body.classList.contains("flag-placing");
     if(want){
       if(!mk) mk = build();
       mk.setLngLat([lastPos.lon, lastPos.lat]);
       if(!shown){ mk.addTo(map); shown = true; }
+      paintKind();
     } else if(shown){ mk.remove(); shown = false; }
   }
   setInterval(tick, 400);
