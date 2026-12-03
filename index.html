@@ -2296,6 +2296,12 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
 .qrFlag .qrBtns button + button{ background:#2d5fd0; border-left:2px solid #fff; }
 .qrFlag .qrBtns button:active{ filter:brightness(1.25); }
 .qrFlag.done .qrBtns{ outline:3px solid #35c46a; }
+
+/* „Dodaj przystanek” z klawiaturą: reszta panelu chowa się, pole i lista wyników są nad klawiaturą */
+body.kb-open #navPanel:has(#pickAddInput:focus) :is(#pickSummary, #pickMid, #navRoutePicker, #navConfirmLabel, #navError, #navStatus){ display:none !important; }
+body.kb-open #navPanel:has(#pickAddInput:focus){ overflow-y:auto !important; }
+body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height: calc(var(--vvh, 100vh) - 150px) !important; }
+#psAddStop{ background:#0b7a6d; color:#fff; font-weight:700; }
 </style>
 </head>
 <body>
@@ -2379,6 +2385,7 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
     </div>
     <div class="psActions" id="psActions">
       <button id="psDrive" type="button">▲ Jedź</button>
+      <button id="psAddStop" type="button" style="display:none">＋ Dodaj przystanek</button>
       <button id="poiAskYes" type="button">➜ Zaplanuj trasę</button>
       <button id="psPublish" type="button">⬆ Opublikuj</button>
       <button id="psShare" type="button">📤 Udostępnij</button>
@@ -2732,7 +2739,7 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
       <div id="pickSummary"></div>
       <div id="pickStops"></div>
       <div id="pickAddWrap" class="navStopWrap" style="display:none">
-        <input type="text" id="pickAddInput" class="navStopInput" placeholder="Dodaj przystanek…" autocomplete="off">
+        <input type="text" id="pickAddInput" class="navStopInput" placeholder="Dodaj przystanek…" autocomplete="off" enterkeyhint="search">
         <button id="pickAddMapBtn" type="button" title="Wskaż miejsce na mapie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.200 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.600" fill="#fff"/></svg>Na mapie</button>
         <div id="pickAddSuggestions" class="navSuggestions"></div>
       </div>
@@ -10864,6 +10871,11 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
       if(timer) clearTimeout(timer);
       if(opts.hasSelection && opts.hasSelection()){ if(opts.onEnterConfirm) opts.onEnterConfirm(); return; }
       const q = e.target.value.trim();
+      if(opts.routeSuggest && q.length >= 3){      // lupa / Enter: pokaż wszystkie miejsca wzdłuż trasy (bez dodawania pierwszego z brzegu)
+        input.blur();
+        Promise.resolve(opts.routeSuggest(q)).catch(() => []).then(list => { if(input.value.trim() !== q) return; if(list && list.length){ suggestionsFor = q; render(list, "Wzdłuż trasy: " + q); } else fetchSuggestions(q); });
+        return;
+      }
       if(opts.onSearch){ opts.onSearch(); return; }          // pole celu: Enter / „Szukaj” = pinezki w okolicy (js/68)
       const first = box.querySelector(".navSuggestion");
       // podpowiedzi muszą pasować do wpisanego tekstu (inaczej są nieaktualne)
@@ -11490,6 +11502,28 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
   // firmy o pasującej nazwie (restauracje, stacje, sklepy…) leżące wzdłuż zaplanowanej trasy, od początku trasy
   const routeFindCache = {};
   let routePins = [];
+  function routeCardOpen(r){
+    window.routeStopTarget = r;
+    const bx = document.getElementById("pickAddSuggestions"); if(bx) bx.classList.remove("open", "saved");
+    try{ document.getElementById("pickAddInput").blur(); }catch(e){}
+    try{ map.easeTo({ center: [r.position.lon, r.position.lat], duration: 400 }); }catch(e){}
+    try{ showPoiAsk(r.poi.name, r.position.lat, r.position.lon); }catch(e){}
+  }
+  function routeStopAdd(r){
+    if(pickWraps().length >= NAV_MAX_WAYPOINTS) return;
+    const label = navResultLabel(r), pos = r.position;
+    addWaypointRow();
+    const w = pickWraps().pop();
+    w._navPoint = { lat: pos.lat, lon: pos.lon, label };
+    w.querySelector("input").value = label;
+    const ai = document.getElementById("pickAddInput"); ai.value = ""; document.getElementById("pickAddWrap").style.display = "none";
+    routePinsClear(); window.routeStopTarget = null;
+    renderPickStops();
+    schedulePickReplan();
+  }
+  document.addEventListener("click", e => {
+    if(e.target.closest && e.target.closest("#psAddStop")){ const r = window.routeStopTarget; if(r){ routeStopAdd(r); document.getElementById("poiAskNo").click(); } }
+  });
   function routePinsClear(){ routePins.forEach(m => { try{ m.remove(); }catch(e){} }); routePins = []; }
   function routePinsDraw(res){
     routePinsClear();
@@ -11499,8 +11533,7 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
       el.addEventListener("click", ev => {
         ev.stopPropagation();
         routePins.forEach(m => m.getElement().classList.remove("sel")); el.classList.add("sel");
-        const bx = document.getElementById("pickAddSuggestions"); if(bx) bx.classList.remove("open", "saved");
-        try{ showPoiAsk(r.poi.name, r.position.lat, r.position.lon); }catch(e){}
+        routeCardOpen(r);
       });
       routePins.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([r.position.lon, r.position.lat]).addTo(map));
     });
@@ -11540,7 +11573,7 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
     found.sort((a, b) => a.m - b.m);
     const res = found.slice(0, 25).map(f => {
       const sub = (f.m / 1609.34).toFixed(0) + " mi od startu · " + (f.off / 1609.34).toFixed(1) + " mi od trasy" + (f.addr ? " · " + f.addr : "");
-      return { position: { lat: f.lat, lon: f.lon }, poi: { name: f.name }, address: { freeformAddress: f.name + (f.addr ? ", " + f.addr : ""), municipality: f.addr }, _title: f.name, _sub: sub };
+      return { _route: true, position: { lat: f.lat, lon: f.lon }, poi: { name: f.name }, address: { freeformAddress: f.name + (f.addr ? ", " + f.addr : ""), municipality: f.addr }, _title: f.name, _sub: sub };
     });
     res.forEach((r, i) => { r._title = (i + 1) + " · " + r._title; });
     if(res.length){ routeFindCache[ck] = res; routePinsDraw(res); } else routePinsClear();
@@ -11551,6 +11584,7 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
     createStopSearch(addWrap, addInput, document.getElementById("pickAddSuggestions"), {
       routeSuggest: pickRouteSuggest,
       onSelect: (r) => {
+        if(r._route){ routeCardOpen(r); return; }        // miejsce z listy „wzdłuż trasy”: najpierw karta firmy, dodanie przyciskiem „Dodaj przystanek”
         if(pickWraps().length >= NAV_MAX_WAYPOINTS) return;
         const label = navResultLabel(r), pos = r.position;
         addWaypointRow();
@@ -12348,6 +12382,7 @@ body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFulls
   function showPoiAsk(name, lat, lon, placeId, ref, addrOverride){
     const seq = ++poiAskSeq;
     hideVoteCard();
+    try{ const ab = document.getElementById("psAddStop"), t = window.routeStopTarget; if(ab) ab.style.display = (t && Math.abs(t.position.lat - lat) < 1e-6 && Math.abs(t.position.lon - lon) < 1e-6) ? "" : "none"; }catch(e){}
     let origName;
     if(placeId == null && !ref && typeof psRenameFor === "function"){ const rn = psRenameFor(lat, lon); if(rn){ origName = rn !== name ? name : (typeof psRenameOrig === "function" ? psRenameOrig(lat, lon) : undefined); name = rn; } }   // własna nazwa punktu (js/52) widoczna od razu
     poiAskTarget = { lat, lon, name, address: "", placeId, ref: ref || null };
