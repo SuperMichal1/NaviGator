@@ -2283,6 +2283,18 @@ body:not(.has-dest) #areaList{ top:calc(env(safe-area-inset-top, 0px) + 126px); 
 body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display:none; }
 /* ekran startowy: dolny panel nie ma tam treści (sam uchwyt) — widać go tylko, gdy pokazuje błąd lub stan */
 #navPanel[data-navstate="search"]:not(.truck-open):not(.billboard-open):not(:has(#navError.show, #navStatus.show, #navRetryBtn.show, #navRouteInfo.show)){ display:none; }
+
+/* menu zgłoszeń otwarte: znikają pozostałe ikony po prawej (zostaje fotoradar, parking, znaki) */
+body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFullscreen, #speedCluster){ opacity:0 !important; pointer-events:none !important; }
+/* szybkie zgłoszenie w jeździe: przycisk po lewej stronie pojazdu */
+.qrFlag{ display:flex; align-items:center; z-index:5; }
+.qrFlag .qrPole{ width:3px; height:46px; background:#e9edf0; border-radius:2px; box-shadow:0 1px 3px rgba(0,0,0,.5); margin-right:-1px; order:2; }
+.qrFlag .qrBtns{ display:flex; border-radius:12px; overflow:hidden; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.45); }
+.qrFlag button{ display:flex; flex-direction:column; align-items:center; gap:1px; border:0; margin:0; padding:7px 10px; min-width:62px; font:600 10px/1 system-ui,sans-serif; color:#fff; background:#d1131f; }
+.qrFlag button + button{ background:#2d5fd0; border-left:2px solid #fff; }
+.qrFlag button b{ font-weight:600; }
+.qrFlag button:active{ filter:brightness(1.25); }
+.qrFlag.done .qrBtns{ outline:3px solid #35c46a; }
 </style>
 </head>
 <body>
@@ -2452,7 +2464,10 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       <button id="poiMineDel" type="button">🗑 Usuń</button>
     </div>
     <div class="poiBtns" id="poiAdminRow" style="display:none">
-      <button id="poiAdminEdit" type="button">✏️ Zmień nazwę (administrator)</button>
+      <button id="poiAdminEdit" type="button">✏️ Zmień nazwę</button>
+      <button id="poiAdminMove" type="button">📍 Przesuń</button>
+      <button id="poiAdminDel" type="button">🗑 Usuń</button>
+      <button id="poiAdminAdd" type="button">＋ Druga firma</button>
     </div>
     <div class="poiBtns adminOnly" id="poiGateRow">
       <button id="psGateSuggest" type="button">💡 Podpowiedz bramę (OSM)</button>
@@ -10821,6 +10836,16 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       }
       if(q.length < NAV_SUGGEST_MIN_CHARS){ if(q.length === 0) renderSaved(); else if(sm.length){ suggestionsFor = q; render(sm); } else clear(); return; }
       if(sm.length){ suggestionsFor = q; render(sm); }   // lokalne od razu, wyniki z sieci dołożą się pod spodem
+      if(opts.routeSuggest && q.length >= 3){
+        timer = setTimeout(async () => {
+          let list = [];
+          try{ list = await opts.routeSuggest(q); }catch(e){ list = []; }
+          if(input.value.trim() !== q) return;
+          if(list && list.length){ if(abort) abort.abort(); suggestionsFor = q; render(smartMerge(sm, list), "Wzdłuż trasy: " + q); }
+          else fetchSuggestions(q);
+        }, 500);
+        return;
+      }
       timer = setTimeout(() => fetchSuggestions(q), NAV_SUGGEST_DEBOUNCE_MS);
     });
     if(opts.gpsRow) input.addEventListener("click", () => { if(!input.value.trim() && !box.classList.contains("open")) renderSaved(); });   // dotknięcie już aktywnego pola też otwiera listę
@@ -11461,9 +11486,51 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     });
     document.getElementById("pickAddBtn").style.display = wraps.length >= NAV_MAX_WAYPOINTS ? "none" : "";
   }
+  // firmy o pasującej nazwie (restauracje, stacje, sklepy…) leżące wzdłuż zaplanowanej trasy, od początku trasy
+  const routeFindCache = {};
+  async function pickRouteSuggest(q){
+    const S = pendingRoutes && pendingRoutes[pickSel()];
+    if(!S || !S.coords || S.coords.length < 2) return [];
+    const ck = (S.distanceM | 0) + "|" + q.toLowerCase();
+    if(routeFindCache[ck]) return routeFindCache[ck];
+    const c = S.coords, cum = trCum(S);
+    const esc = q.replace(/[^a-zA-Z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, "").split("").join("['’ .&-]?");
+    if(esc.length < 3) return [];
+    const pts = []; let nextAt = 0;
+    for(let i = 0; i < c.length; i++){ if(cum[i] >= nextAt || i === c.length - 1){ pts.push(c[i][1].toFixed(5) + "," + c[i][0].toFixed(5)); nextAt = cum[i] + 2500; } }
+    if(pts.length > 250){ const k = Math.ceil(pts.length / 250); for(let i = pts.length - 1; i >= 0; i--) if(i % k) pts.splice(i, 1); }
+    const re = esc.replace(/"/g, "");
+    const ar = "(around:3000," + pts.join(",") + ")";
+    const query = '[out:json][timeout:25];(nwr["name"~"' + re + '",i]' + ar + ';nwr["brand"~"' + re + '",i]' + ar + ';);out center tags 120;';
+    const data = await tryEndpoints(query, 1, 25000, true);
+    const found = [];
+    ((data && data.elements) || []).forEach(e => {
+      const t = e.tags || {}, lat = e.lat !== undefined ? e.lat : e.center && e.center.lat, lon = e.lon !== undefined ? e.lon : e.center && e.center.lon;
+      if(lat === undefined || lon === undefined) return;
+      let best = null;
+      for(let i = 0; i < c.length - 1; i++){
+        const pr = projectPointToSegment(lat, lon, c[i], c[i + 1]);
+        if(!best || pr.distM < best.off){
+          const len = cum[i + 1] - cum[i];
+          best = { off: pr.distM, m: cum[i] + Math.min(len, Math.sqrt(Math.max(0, Math.pow(haversine(c[i][1], c[i][0], lat, lon), 2) - pr.distM * pr.distM))) };
+        }
+      }
+      if(!best || best.off > 3000) return;
+      if(found.some(f => haversine(f.lat, f.lon, lat, lon) < 60)) return;
+      found.push({ lat, lon, name: t.name || t.brand, addr: t["addr:street"] || t["addr:city"] || t["addr:town"] || "", off: best.off, m: best.m });
+    });
+    found.sort((a, b) => a.m - b.m);
+    const res = found.slice(0, 25).map(f => {
+      const sub = (f.m / 1609.34).toFixed(0) + " mi od startu · " + (f.off / 1609.34).toFixed(1) + " mi od trasy" + (f.addr ? " · " + f.addr : "");
+      return { position: { lat: f.lat, lon: f.lon }, poi: { name: f.name }, address: { freeformAddress: f.name + (f.addr ? ", " + f.addr : ""), municipality: f.addr }, _title: f.name, _sub: sub };
+    });
+    if(res.length) routeFindCache[ck] = res;
+    return res;
+  }
   safeInit("pasek wyboru trasy", () => {
     const addWrap = document.getElementById("pickAddWrap"), addInput = document.getElementById("pickAddInput");
     createStopSearch(addWrap, addInput, document.getElementById("pickAddSuggestions"), {
+      routeSuggest: pickRouteSuggest,
       onSelect: (r) => {
         if(pickWraps().length >= NAV_MAX_WAYPOINTS) return;
         const label = navResultLabel(r), pos = r.position;
@@ -12338,6 +12405,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 
   function setupPoiClick(){
     map.on("click", (e) => {
+      if(window.nmMoving){ const f = window.nmMoving; f(e.lngLat); return; }       // administrator wskazuje miejsce dla nazwy (js/44)
       if(window.alPicking || window.cvPicking) return;                    // wybór punktu pośredniego na mapie (js/50)
       if(typeof psGatePlacing !== "undefined" && psGatePlacing) return;   // administrator ustawia bramę wjazdową (js/52)
       if(typeof camClickAt === "function" && camClickAt(e)) return;       // dotknięty fotoradar → karta: usuń (admin) / zgłoś nieaktywny (js/64)
@@ -16080,11 +16148,13 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     if(!document.getElementById("reportFloat").classList.contains("zoomOk")){ showBanner("PRZYBLIŻ MAPĘ", "Fotoradar i parking zgłosisz po przybliżeniu mapy", false); return; }
     const open = menu.classList.toggle("open");
     document.getElementById("btnReportMenu").classList.toggle("active", open);
+    document.body.classList.toggle("report-open", open);
   });
 
   function closeReportMenu(){
     document.getElementById("reportSubMenu").classList.remove("open");
     document.getElementById("btnReportMenu").classList.remove("active");
+    document.body.classList.remove("report-open");
   }
 
   document.getElementById("btnReportParking").addEventListener("click", () => {
@@ -16837,18 +16907,20 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       if(id != null && hiddenLocal.has(Number(id))) continue;
       if(!ov){ out.push(f); continue; }
       if(ov.hidden) continue;
-      out.push({ type:"Feature", geometry: f.geometry, properties: Object.assign({}, f.properties, { address: ov.address || (f.properties && f.properties.address) || undefined, name: ov.name || f.properties.name, osm_name: f.properties.osm_name || f.properties.name }) });
+      out.push({ type:"Feature", geometry: ov.lat != null && ov.lon != null ? { type:"Point", coordinates: [ov.lon, ov.lat] } : f.geometry, properties: Object.assign({}, f.properties, { address: ov.address || (f.properties && f.properties.address) || undefined, name: ov.name || f.properties.name, osm_name: f.properties.osm_name || f.properties.name }) });
     }
     return out;
   }
   function reapplyCompanyOverrides(){ if(hgvCompaniesRaw && hgvCompaniesRaw.length) setHgvCompaniesData(hgvCompaniesRaw); }
   function loadCompanyOverridesRemote(){
-    fetchTableFromSupabase("hgv_company_overrides", "osm_id,name,hidden,address").then(rows =>
+    fetchTableFromSupabase("hgv_company_overrides", "osm_id,name,hidden,address,lat,lon").then(rows =>
+      rows === null ? fetchTableFromSupabase("hgv_company_overrides", "osm_id,name,hidden,address") : rows
+    ).then(rows =>
       rows === null ? fetchTableFromSupabase("hgv_company_overrides", "osm_id,name,hidden") : rows
     ).then(rows => {
       if(!rows) return;                                       // brak tabeli / błąd → zostają poprawki lokalne
       companyOverrides.clear();
-      rows.forEach(r => companyOverrides.set(Number(r.osm_id), { name: r.name || "", hidden: !!r.hidden, address: r.address || "" }));
+      rows.forEach(r => companyOverrides.set(Number(r.osm_id), { name: r.name || "", hidden: !!r.hidden, address: r.address || "", lat: r.lat != null ? +r.lat : null, lon: r.lon != null ? +r.lon : null }));
       saveCompanyOverridesLocal(); reapplyCompanyOverrides();
     });
   }
@@ -16870,8 +16942,10 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   /* ---------- karta POI: wiersz administratora + edytor ---------- */
   const $e = id => document.getElementById(id);
   function poiAdminRefresh(){
-    const t = poiAskTarget, can = !!(t && isAdmin() && ((t.ref && t.ref.companyId != null) || t.placeId != null));
+    const t = poiAskTarget, kind = t ? poiKind(t) : "", can = !!(t && isAdmin());
     $e("poiAdminRow").style.display = can ? "flex" : "none";
+    $e("poiAdminEdit").style.display = kind === "poi" ? "none" : "";
+    $e("poiAdminMove").style.display = kind === "poi" ? "none" : "";
     $e("poiEditBox").style.display = "none";
   }
   function poiKind(t){ return t && t.ref && t.ref.companyId != null ? "company" : (t && t.placeId != null ? "place" : "poi"); }   // firma z OSM / nazwa kierowców / zwykły punkt z mapy (poczta, bank, hotel…)
@@ -16955,6 +17029,43 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     finally{ btns.forEach(b => { b.disabled = false; }); }
   }
   $e("poiAdminEdit").addEventListener("click", openEdit);
+  // administrator: przesuń / usuń nazwę, dodaj drugą firmę w tym samym budynku
+  function nmPick(msg, fn){
+    hidePoiAsk(); showBanner(msg.t, msg.s, false);
+    window.nmMoving = ll => { window.nmMoving = null; fn(ll); };
+    setTimeout(() => { if(window.nmMoving) window.nmMoving = null; }, 60000);
+  }
+  async function nmMoveApply(t, ll){
+    const kind = poiKind(t); let warn = "";
+    if(!confirm("Przenieść „" + t.name + "” w to miejsce?")) return;
+    if(kind === "company"){
+      const id = Number(t.ref.companyId), prev = companyOverrides.get(id) || {};
+      try{
+        await supaAdminRequest("POST", "hgv_company_overrides?on_conflict=osm_id",
+          [{ osm_id: id, name: prev.name || t.name, hidden: false, lat: ll.lat, lon: ll.lng, set_by: adminEmail(), updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal");
+      }catch(err){ warn = " (tylko na tym urządzeniu — baza: " + (err.message || err) + ")"; }
+      companyOverrides.set(id, Object.assign({}, prev, { name: prev.name || t.name, hidden: false, lat: ll.lat, lon: ll.lng }));
+      saveCompanyOverridesLocal(); reapplyCompanyOverrides();
+    } else if(kind === "place"){
+      try{ if(t.placeId != null) await supaAdminRequest("PATCH", "place_names?id=eq." + t.placeId, { lat: ll.lat, lon: ll.lng }, "return=minimal"); else warn = " (wpis tylko na tym urządzeniu)"; }
+      catch(err){ warn = " (tylko na tym urządzeniu — baza: " + (err.message || err) + ")"; }
+      try{
+        const arr = JSON.parse(localStorage.getItem(PLACE_NAMES_LOCAL_KEY) || "[]");
+        arr.forEach(p => { if(p && p.name === t.name && _dM(p.lat, p.lon, t.lat, t.lon) < 10){ p.lat = ll.lat; p.lon = ll.lng; } });
+        localStorage.setItem(PLACE_NAMES_LOCAL_KEY, JSON.stringify(arr));
+      }catch(e){}
+      const item = placeNames.find(p => (t.placeId != null && p.id === t.placeId) || (p.name === t.name && _dM(p.lat, p.lon, t.lat, t.lon) < 10));
+      if(item){ item.lat = ll.lat; item.lon = ll.lng; renderPlaceNames(); }
+    }
+    showBanner("NAZWA PRZESUNIĘTA", t.name + warn, false);
+  }
+  $e("poiAdminMove").addEventListener("click", () => { const t = poiAskTarget; if(!t || !isAdmin()) return; nmPick({ t: "PRZESUŃ NAZWĘ", s: "Dotknij mapy w nowym miejscu dla „" + t.name + "”" }, ll => nmMoveApply(t, ll)); });
+  $e("poiAdminDel").addEventListener("click", () => {
+    const t = poiAskTarget; if(!t || !isAdmin()) return;
+    if(!confirm("Usunąć nazwę „" + t.name + "” z mapy u wszystkich?")) return;
+    if(poiKind(t) === "poi") poiHideName(); else saveEdit("hide");
+  });
+  $e("poiAdminAdd").addEventListener("click", () => nmPick({ t: "DRUGA FIRMA W BUDYNKU", s: "Dotknij mapy tam, gdzie ma stać nazwa (przybliż mapę)" }, ll => showPlaceAdd(ll.lat, ll.lng)));
   $e("poiEditCancel").addEventListener("click", closeEdit);
   $e("poiEditSave").addEventListener("click", () => saveEdit("save"));
   $e("poiEditRestore").addEventListener("click", () => saveEdit("restore"));
@@ -18496,21 +18607,22 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       addr: (x.address && (x.address.freeformAddress || x.address.municipality)) || "" }));
   }
   // darmowy zamiennik: OpenStreetMap przez Overpass (parkingi dla ciężarówek, stacje paliw, MOP-y, stacje przy autostradach)
-  async function alOverpass(kind, at, area){
+  async function alOverpass(kind, at, area, strict){
     const ar = area || ("(around:" + AL_RADIUS_M + "," + at.lat.toFixed(5) + "," + at.lon.toFixed(5) + ")");
     const sel = kind === "parking"
       ? ['nwr["amenity"="parking"]["hgv"~"^(yes|designated)$"]', 'nwr["amenity"="parking"]["capacity:hgv"]', 'nwr["highway"="rest_area"]', 'nwr["highway"="services"]']
       : ['nwr["amenity"="fuel"]["hgv"!="no"]', 'nwr["highway"="services"]'];
-    const q = "[out:json][timeout:25];(" + sel.map(x => x + ar + ";").join("") + ");out center tags 600;";
+    const q = "[out:json][timeout:25];(" + sel.map(x => x + ar + ";").join("") + ");out center tags " + (strict ? 3000 : 600) + ";";
     try{
       const data = await tryEndpoints(q, 2, 25000, true);
+      if(strict && !(data && data.elements)) throw new Error("brak danych Overpass");
       return ((data && data.elements) || []).filter(e => e.tags && !/^(private|no|customers|permit|delivery)$/i.test(e.tags.access || "")).map(e => {
         const t = e.tags, lat = e.lat !== undefined ? e.lat : e.center && e.center.lat, lon = e.lon !== undefined ? e.lon : e.center && e.center.lon;
         if(lat === undefined || lon === undefined) return null;
         const def = kind === "parking" ? (t.highway === "services" ? "Stacja przy autostradzie" : t.highway === "rest_area" ? "Miejsce odpoczynku" : "Parking HGV") : (t.highway === "services" ? "Stacja przy autostradzie" : "Stacja paliw");
         return { name: t.name || t.brand || t.operator || def, lat, lon, addr: t["addr:city"] || t["addr:town"] || t["addr:street"] || "" };
       }).filter(Boolean);
-    }catch(e){ console.warn("Po drodze (OSM):", e); return []; }
+    }catch(e){ if(strict) throw e; console.warn("Po drodze (OSM):", e); return []; }
   }
   // miejsce na trasie, w którym jesteśmy / obok którego leży punkt: metry od początku trasy i odległość od niej
   function alOnRoute(lat, lon, from){
@@ -18550,16 +18662,83 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   }
   // korytarz trasy: wszystkie stacje / parkingi w pasie AL_CORRIDOR_M wzdłuż trasy na najbliższe ~75 mil (jedno zapytanie OSM) —
   // wcześniej szukaliśmy tylko wokół kilku punktów, więc stacje tuż przy trasie przegrywały z gęstą zabudową miasta
+  // ----- wspólna baza stacji / parkingów (kafelki 0,25° × 0,4°): pamięć → telefon (IndexedDB 30 dni) → Supabase along_tiles → Overpass tylko na braki -----
+  const ALT = { TLAT: 0.25, TLON: 0.4, MAX_AGE: 30 * 86400 * 1000, PREFIX: "alt_" };
+  const altMem = new Map();
+  async function altShared(ids){
+    if(!ids.length || !supaConfigured() || (typeof supaMissingTables !== "undefined" && supaMissingTables.has("along_tiles"))) return {};
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
+    try{
+      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/along_tiles?select=id,data,fetched_at&id=in.(" + ids.join(",") + ")", { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal: ctl.signal });
+      if(r.status === 404){ if(typeof supaMissingTables !== "undefined") supaMissingTables.add("along_tiles"); return {}; }
+      if(!r.ok) return {};
+      const out = {}; (await r.json()).forEach(row => { if(row && row.data && Array.isArray(row.data.p)) out[row.id] = { t: Date.parse(row.fetched_at) || Date.now(), p: row.data.p }; });
+      return out;
+    }catch(e){ return {}; } finally{ clearTimeout(to); }
+  }
+  async function altRemember(id, d){
+    altMem.set(id, d); if(altMem.size > 40) altMem.delete(altMem.keys().next().value);
+    try{ await idbSet(ALT.PREFIX + id, d); }catch(e){}
+  }
+  async function altFromOverpass(id){
+    const q = id.split("_"), kind = q[0] === "p" ? "parking" : "fuel", iy = +q[1], ix = +q[2], f = x => +x.toFixed(5);
+    const b = "(" + f(iy * ALT.TLAT) + "," + f(ix * ALT.TLON) + "," + f((iy + 1) * ALT.TLAT) + "," + f((ix + 1) * ALT.TLON) + ")";
+    const items = await alOverpass(kind, null, b, true);
+    const p = items.map(it => [Math.round(it.lat * 1e6) / 1e6, Math.round(it.lon * 1e6) / 1e6, it.name, it.addr || ""]);
+    // udogodnienia (toaleta, prysznic, jedzenie, kawa, sklep) liczone raz przy budowie kafelka i zapisane jako maska bitowa (5. element)
+    if(typeof amQuery === "function"){
+      for(let i = 0; i < p.length; i += 20){
+        try{
+          const chunk = p.slice(i, i + 20).map(a => ({ lat: a[0], lon: a[1] }));
+          const data = await tryEndpoints(amQuery(chunk), 1, 25000, true);
+          if(data && data.elements) chunk.forEach((c, j) => { p[i + j][4] = amMask(amFlags(c, data.elements)); });
+        }catch(e){}
+      }
+    }
+    const d = { t: Date.now(), p };
+    await altRemember(id, d);
+    if(supaConfigured() && typeof supaRpc === "function") supaRpc("put_along_tile", { p_id: id, p_data: { p } }).catch(() => {});      // zalogowany kierowca / admin zasila wspólną bazę (sql/along_tiles.sql)
+    return d;
+  }
+  async function altPlaces(kind, ids){
+    const need = [];
+    for(const id of ids){
+      if(altMem.has(id)) continue;
+      const L = await idbGet(ALT.PREFIX + id);
+      if(L && L.p && Date.now() - L.t < ALT.MAX_AGE){ altMem.set(id, L); continue; }
+      need.push(id);
+    }
+    if(need.length){
+      const rows = await altShared(need);
+      for(const id of Object.keys(rows)) if(Date.now() - rows[id].t < ALT.MAX_AGE) await altRemember(id, rows[id]);
+    }
+    const out = [];
+    for(let i = 0; i < ids.length; i += 3){           // brakujące z Overpass po 3 naraz
+      await Promise.all(ids.slice(i, i + 3).map(async id => {
+        let d = altMem.get(id);
+        if(!d){ try{ d = await altFromOverpass(id); }catch(e){ return; } }
+        d.p.forEach(a => out.push({ name: a[2], lat: a[0], lon: a[1], addr: a[3] || "", fl: a.length >= 5 ? a[4] : undefined }));
+      }));
+    }
+    return out;
+  }
   async function alCorridor(kind){
     const here = alOnRoute(lastPos.lat, lastPos.lon); if(!here) return [];
     const key = "cor:" + Math.round(here.m / 2000) + ":" + kind, cc = alCache[key];
     if(cc && Date.now() - cc.t < AL_CACHE_MS) return cc.raw;
-    const c = activeRoute.coords, cum = trCum(activeRoute), pts = []; let next = here.m;
+    const c = activeRoute.coords, cum = trCum(activeRoute), pts = [], ids = new Set(); let next = here.m;
+    const kc = kind === "parking" ? "p" : "f", tid = (la, lo) => kc + "_" + Math.floor(la / ALT.TLAT) + "_" + Math.floor(lo / ALT.TLON);
     for(let i = here.idx; i < c.length && cum[i] <= here.m + 120000; i++){
-      if(cum[i] >= next){ pts.push(c[i][1].toFixed(4), c[i][0].toFixed(4)); next = cum[i] + 1500; }
+      if(cum[i] >= next){
+        pts.push(c[i][1].toFixed(4), c[i][0].toFixed(4)); next = cum[i] + 1500;
+        [-0.035, 0.035].forEach(dy => [-0.05, 0.05].forEach(dx => ids.add(tid(c[i][1] + dy, c[i][0] + dx))));     // także sąsiednie kafelki (pas 3,5 km)
+        ids.add(tid(c[i][1], c[i][0]));
+      }
     }
     if(pts.length < 2) return [];
-    const raw = await alOverpass(kind, null, "(around:" + AL_CORRIDOR_M + "," + pts.join(",") + ")");
+    let raw = [];
+    try{ raw = await altPlaces(kind, Array.from(ids)); }catch(e){ console.warn("Kafelki Po drodze:", e); }
+    if(!raw.length) raw = await alOverpass(kind, null, "(around:" + AL_CORRIDOR_M + "," + pts.join(",") + ")");      // awaryjnie: jedno zapytanie w pasie wzdłuż trasy
     if(raw.length) alCache[key] = { t: Date.now(), raw };
     return raw;
   }
@@ -18645,9 +18824,11 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
         alMarks.push({ it, row, el, more: row.querySelector(".alMore"), marker: new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([it.lon, it.lat]).addTo(map) });
       });
       if(res.length) alFit();
-      if(res.length && typeof amBatch === "function") amBatch(res.map(it => ({ lat: it.lat, lon: it.lon }))).then(r => {
+      res.forEach((it, i) => { const el = alMarks[i] && alMarks[i].row.querySelector(".alAmen"); if(el && it.fl !== undefined) el.innerHTML = amHtml(amFromMask(it.fl)); });      // z kafelka — od razu
+      const noFl = res.map((it, i) => i).filter(i => res[i].fl === undefined);
+      if(noFl.length && typeof amBatch === "function") amBatch(noFl.map(i => ({ lat: res[i].lat, lon: res[i].lon }))).then(r => {
         if(token !== alToken) return;
-        r.forEach((f, i) => { const el = alMarks[i] && alMarks[i].row.querySelector(".alAmen"); if(el && f) el.innerHTML = amHtml(f); });
+        r.forEach((f, j) => { const el = alMarks[noFl[j]] && alMarks[noFl[j]].row.querySelector(".alAmen"); if(el && f) el.innerHTML = amHtml(f); });
       }).catch(() => {});
     }catch(e){ if(token === alToken){ st.textContent = "Nie udało się pobrać miejsc."; console.warn("Po drodze:", e); } }
   }
@@ -19604,6 +19785,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   /* ---------- własne nazwy punktów z mapy (Subway, poczta, bank…): od razu w karcie i na samej mapie ---------- */
   let psRenames = [], psRenamesAt = 0, psRnSig = "";
   const psRnProps = new Map(), psRnKey = r => r.lat.toFixed(5) + "," + r.lon.toFixed(5);
+  const PS_HIDE = "__hide__";      // new_name = „__hide__” → punkt z mapy ukryty (administrator)
   async function psRenamesLoad(){
     psRenamesAt = Date.now();
     let rows = [];
@@ -19614,12 +19796,12 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
   }
   function psRenameFor(lat, lon){      // nazwa ustawiona przez administratora dla punktu w promieniu 12 m (null, gdy brak)
     let best = null, bd = 12;
-    psRenames.forEach(r => { const d = haversine(r.lat, r.lon, lat, lon); if(d < bd){ bd = d; best = r; } });
+    psRenames.forEach(r => { if(r.name === PS_HIDE) return; const d = haversine(r.lat, r.lon, lat, lon); if(d < bd){ bd = d; best = r; } });
     return best ? best.name : null;
   }
   function psRenameOrig(lat, lon){     // oryginalna nazwa z mapy dla przemianowanego punktu (do „↩ Nazwa z mapy”)
     let best = null, bd = 12;
-    psRenames.forEach(r => { const d = haversine(r.lat, r.lon, lat, lon); if(d < bd){ bd = d; best = r; } });
+    psRenames.forEach(r => { if(r.name === PS_HIDE) return; const d = haversine(r.lat, r.lon, lat, lon); if(d < bd){ bd = d; best = r; } });
     const c = best && psRnProps.get(psRnKey(best));
     return c && c.props && c.props.name ? String(c.props.name) : undefined;
   }
@@ -19670,7 +19852,7 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       });
       if(sig !== psRnSig){
         psRnSig = sig;
-        map.getSource("poi-renames").setData({ type: "FeatureCollection", features: ready.map(r => {
+        map.getSource("poi-renames").setData({ type: "FeatureCollection", features: ready.filter(r => r.name !== PS_HIDE).map(r => {
           const c = psRnProps.get(psRnKey(r));
           return { type: "Feature", properties: Object.assign({}, c.props, { name: r.name, "name:en": r.name, name_en: r.name, "name:latin": r.name }), geometry: { type: "Point", coordinates: [c.lon, c.lat] } };
         }) });
@@ -19779,6 +19961,13 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     const how = await psOverrideWrite(t, vals, i.ov);
     showBanner(how === "remote" ? "POTWIERDZONE" : "ZAPISANO LOKALNIE", how === "remote" ? "Dane firmy zapisane jako sprawdzone" : ((psWriteErr || "Brak połączenia z bazą") + " — zapis tylko na tym urządzeniu"), false);
     PS.infoCache.delete(psKey(t)); PS.detailsFor = null; psLoadDetails();
+  }
+  async function poiHideName(){      // administrator: ukrywa nazwę/ikonę punktu z mapy u wszystkich (nadpisanie new_name = __hide__)
+    const t = poiAskTarget; if(!t || !isAdmin()) return;
+    const old = PS.curInfo && PS.curInfo.ov, vals = { phone: (old && old.phone) || "", url: (old && old.url) || "", hours: (old && old.hours) || "", note: (old && old.note) || "", newName: PS_HIDE };
+    const how = await psOverrideWrite(t, vals, old);
+    PS.infoCache.clear(); PS.detailsFor = null; await psRenamesLoad(); hidePoiAsk();
+    showBanner("NAZWA UKRYTA", t.name + (how === "remote" ? "" : " (tylko na tym urządzeniu)"), false);
   }
   async function poiGenericEdit(mode){      // zwykły punkt z mapy (poczta, bank, hotel…) — wołane z saveEdit (js/44)
     if(mode === "restore"){
@@ -20591,11 +20780,43 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     const a = c[j], b = c[Math.min(c.length - 1, j + 1)];
     return { lat: a[1], lon: a[0], hdg: bearingBetween(a[1], a[0], b[1], b[0]) };
   }
+  // ----- wspólny cache pasów: pamięć/telefon → Supabase lane_cache (sql/lane_cache.sql) → Overpass; zapis przez put_lane_cache (zalogowani) -----
+  const LANE_LS = "nav_lane_v1", LANE_TAGS = ["turn:lanes", "turn:lanes:forward", "turn:lanes:backward", "lanes", "lanes:forward", "lanes:backward", "oneway", "junction", "highway"];
+  let laneMem = {}; try{ laneMem = JSON.parse(localStorage.getItem(LANE_LS) || "{}"); }catch(e){ laneMem = {}; }
+  const laneKey = p => p.lat.toFixed(4) + "_" + p.lon.toFixed(4) + "_" + (Math.round(p.hdg / 30) % 12);
+  function laneMemPut(key, v){
+    laneMem[key] = { t: Date.now(), v };
+    try{ const ks = Object.keys(laneMem); if(ks.length > 300) ks.sort((a, b) => laneMem[a].t - laneMem[b].t).slice(0, ks.length - 300).forEach(k => delete laneMem[k]); localStorage.setItem(LANE_LS, JSON.stringify(laneMem)); }catch(e){}
+  }
+  async function laneCacheGet(key){
+    const m = laneMem[key]; if(m && Date.now() - m.t < 60 * 86400 * 1000) return m.v;
+    if(!supaConfigured() || (typeof supaMissingTables !== "undefined" && supaMissingTables.has("lane_cache"))) return null;
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 3500);
+    try{
+      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/lane_cache?select=data&id=eq." + encodeURIComponent(key), { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal: ctl.signal });
+      if(r.status === 404){ if(typeof supaMissingTables !== "undefined") supaMissingTables.add("lane_cache"); return null; }
+      if(!r.ok) return null;
+      const rows = await r.json(); const v = rows && rows[0] && rows[0].data;
+      if(v){ laneMemPut(key, v); return v; }
+    }catch(e){} finally{ clearTimeout(to); }
+    return null;
+  }
+  function laneCachePut(key, v){
+    laneMemPut(key, v);
+    if(supaConfigured() && typeof supaRpc === "function") supaRpc("put_lane_cache", { p_id: key, p_data: v }).catch(() => {});
+  }
   function laneFetch(g, step){
     const key = step.i;
     g.lanes[key] = "loading";
     const p = laneApproachPoint(g, step);
     if(!p || !laneWanted(step)){ g.lanes[key] = null; return; }
+    const ckey = laneKey(p);
+    laneCacheGet(ckey).then(cv => {
+      if(cv){ g.lanes[key] = cv.n ? null : laneCompute(cv.t || {}, !!cv.f, step); return; }
+      laneOverpass(g, step, p, key, ckey);
+    }).catch(() => laneOverpass(g, step, p, key, ckey));
+  }
+  function laneOverpass(g, step, p, key, ckey){
     const q = "[out:json][timeout:12];way(around:30," + p.lat.toFixed(6) + "," + p.lon.toFixed(6) + ")[highway];out tags geom;";
     tryEndpoints(q, 1, 12000, true).then(data => {
       let best = null, bestD = 1e9, bestFwd = true;
@@ -20612,7 +20833,12 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
           }
         }
       });
-      g.lanes[key] = (best && bestD <= 25) ? laneCompute(best, bestFwd, step) : null;
+      const ok = best && bestD <= 25;
+      g.lanes[key] = ok ? laneCompute(best, bestFwd, step) : null;
+      if(data && data.elements){
+        const t = {}; if(ok) LANE_TAGS.forEach(k => { if(best[k] !== undefined) t[k] = best[k]; });
+        laneCachePut(ckey, ok ? { t, f: bestFwd } : { n: 1 });
+      }
     }).catch(() => { g.lanes[key] = null; });
   }
   // wywoływane z renderGuidance: zwraca dane pasów dla kroku (i w razie potrzeby zleca pobranie)
@@ -23879,9 +24105,20 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
     });
     return f;
   }
+  const AM_BITS = { wc: 1, shower: 2, food: 4, coffee: 8, shop: 16, site: 32 };
+  const amMask = f => Object.keys(AM_BITS).reduce((m, k) => m | (f && f[k] ? AM_BITS[k] : 0), 0);
+  const amFromMask = m => { const f = {}; Object.keys(AM_BITS).forEach(k => { f[k] = !!(m & AM_BITS[k]); }); return f; };
+  // udogodnienia policzone przy budowie kafelka stacji/parkingów (js/50, 5. element wpisu) — bez zapytania do sieci
+  function amFromTiles(lat, lon){
+    try{
+      let best = null, bd = 80;
+      altMem.forEach(t => (t.p || []).forEach(a => { if(a.length >= 5){ const d = haversine(lat, lon, a[0], a[1]); if(d < bd){ bd = d; best = a; } } }));
+      return best ? amFromMask(best[4]) : null;
+    }catch(e){ return null; }
+  }
   // pts: [{lat, lon}] → tablica flag (null przy błędzie sieci); jedno zapytanie dla wszystkich brakujących w cache
   async function amBatch(pts){
-    const out = pts.map(p => { const c = amMem[amKey(p)]; return c && Date.now() - c.t < AM_TTL ? c.f : null; });
+    const out = pts.map(p => { const c = amMem[amKey(p)]; return (c && Date.now() - c.t < AM_TTL ? c.f : null) || amFromTiles(p.lat, p.lon); });
     const miss = pts.map((p, i) => i).filter(i => !out[i]);
     if(!miss.length) return out;
     try{
@@ -23904,6 +24141,41 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
       el.innerHTML = amHtml(f);
     }).catch(() => {});
   }
+</script>
+<script>
+/* ===== Szybkie zgłoszenie w jeździe 3D: przycisk (fotoradar | kamera) jedzie obok pojazdu po lewej stronie ===== */
+safeInit("szybkie zgłoszenie fotoradaru", () => {
+  let mk = null, shown = false;
+  function build(){
+    const el = document.createElement("div");
+    el.className = "qrFlag";
+    el.innerHTML = '<span class="qrPole"></span><div class="qrBtns">' +
+      '<button type="button" data-q="cam" aria-label="Dodaj fotoradar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="7" width="15" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M18 10l4-2v8l-4-2z" fill="currentColor"/><circle cx="10.5" cy="12" r="2.4" fill="currentColor"/></svg><b>Fotoradar</b></button>' +
+      '<button type="button" data-q="avg" aria-label="Dodaj kamerę odcinkową"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 8h8M3 16h8M13 8h8M13 16h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg><b>Kamera</b></button></div>';
+    el.addEventListener("click", e => {
+      const b = e.target.closest("button[data-q]"); if(!b) return;
+      e.stopPropagation();
+      if(typeof accNeedLogin === "function" && accNeedLogin("dodać punkt na mapie", { type: "flag", kind: "camera" })) return;
+      if(b.dataset.q === "cam"){
+        if(!lastPos) return;
+        commitCamera(lastPos.lat, lastPos.lon);
+        el.classList.add("done"); setTimeout(() => el.classList.remove("done"), 1500);
+      } else cvPickStart();
+    });
+    ["mousedown", "touchstart", "pointerdown"].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
+    return new maplibregl.Marker({ element: el, anchor: "right", offset: [-34, 0], pitchAlignment: "viewport", rotationAlignment: "viewport" });
+  }
+  function tick(){
+    if(!map || !map.getPitch) return;
+    const want = !!lastPos && map.getPitch() >= 30 && map.getZoom() >= 14 && typeof cvDriving === "function" && cvDriving() && !window.cvPicking && !flagDraft && !document.body.classList.contains("flag-placing");
+    if(want){
+      if(!mk) mk = build();
+      mk.setLngLat([lastPos.lon, lastPos.lat]);
+      if(!shown){ mk.addTo(map); shown = true; }
+    } else if(shown){ mk.remove(); shown = false; }
+  }
+  setInterval(tick, 400);
+});
 </script>
 <div id="satAttrib">© Mapbox © Maxar © OpenStreetMap</div>
 </body>
