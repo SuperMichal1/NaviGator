@@ -827,12 +827,13 @@
   body.show-origin #navTopBar #navWaypointsList{ margin-right:56px; }   /* ta sama szerokość co pola start i cel (kolumna przycisków ＋ / ⇅ po prawej) */
   /* lista podpowiedzi startu / punktu pośredniego otwarta → panel celu chowa się, żeby jej nie zasłaniał */
   body:has(#navOriginSuggestions.open) #navTopBar #navDestRow, body:has(.navWaypointWrap .navSuggestions.open) #navTopBar #navDestRow{ display:none; }
-  #pickAddWrap{ position:relative; }
-  #pickAddWrap #pickAddInput{ padding-right:164px; box-sizing:border-box; }
-  #pickAddMapBtn{ position:absolute; right:6px; top:6px; bottom:6px; display:flex; align-items:center; gap:5px; padding:0 11px; border:none; border-radius:10px;
+  #pickAddWrap{ position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  #pickAddWrap #pickAddInput{ flex:1 1 0; min-width:0; box-sizing:border-box; height:44px; }
+  #pickAddWrap .navSuggestions{ flex:0 0 100%; margin-top:2px; }
+  #pickAddMapBtn{ position:static; flex:0 0 auto; height:44px; box-sizing:border-box; display:flex; align-items:center; gap:5px; padding:0 11px; border:none; border-radius:10px;
     background:color-mix(in srgb, var(--accent, #0b7a6d) 16%, transparent); color:var(--accent, #0b7a6d); font-size:13px; font-weight:700; cursor:pointer; }
   #pickAddMapBtn svg{ width:16px; height:16px; }
-  #pickAddGoBtn{ position:absolute; right:104px; top:50%; margin-top:-18px; height:36px; width:40px; display:flex; align-items:center; justify-content:center; border:none; border-radius:10px; background:var(--accent, #0b7a6d); color:#fff; padding:0; }
+  #pickAddGoBtn{ position:static; flex:0 0 auto; width:44px; height:44px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border:none; border-radius:10px; background:var(--accent, #0b7a6d); color:#fff; padding:0; }
   #pickAddGoBtn svg{ width:20px; height:20px; }
   #pickAddMapBtn.on{ background:var(--accent, #0b7a6d); color:#fff; }
   body.pick-map-point #map{ cursor:crosshair; }
@@ -970,6 +971,8 @@
   #alViaCombo #alViaInput{ flex:1 1 auto; width:auto; min-width:0; background:transparent !important; border:none !important; border-radius:0; outline:none; box-sizing:border-box; padding-right:6px; }
   #alViaCombo .navComboSep{ flex:0 0 1px; align-self:center; height:24px; background:rgba(128,128,128,.4); }
   #alViaMapBtn{ flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:6px; padding:0 12px; min-width:104px; border:none; background:transparent; color:inherit; font:700 13px 'Inter',sans-serif; cursor:pointer; }
+  #alViaGoBtn{ flex:0 0 auto; width:46px; display:flex; align-items:center; justify-content:center; border:none; background:transparent; color:var(--accent, #0b7a6d); padding:0; cursor:pointer; }
+  #alViaGoBtn svg{ width:22px; height:22px; }
   #alViaMapBtn:active{ background:rgba(128,128,128,.18); }
   #alViaMapBtn svg{ width:20px; height:20px; flex:0 0 auto; }
   #alPickCard{ display:none; position:fixed; left:10px; right:10px; bottom:14px; max-width:520px; margin:0 auto; z-index:9060; flex-direction:column; gap:10px; padding:12px; border-radius:16px; background:var(--panel-bg-solid); color:var(--text-main); border:1px solid var(--panel-border); box-shadow:0 8px 28px rgba(0,0,0,.45); }
@@ -2139,6 +2142,28 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
 .amenRow:empty{ display:none; }
 .amIco{ display:inline-flex; }
 .amIco svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; opacity:.6; }
+
+  /* mgła i deszcz na ekranie (js/55) — tylko animacje transform, pointer-events:none */
+  #wxFx{ position:absolute; inset:0; pointer-events:none; z-index:2; overflow:hidden; display:none; contain:strict; }
+  #wxFx.on{ display:block; }
+  body.route-planning #wxFx, body.flag-placing #wxFx{ display:none; }
+  #wxFx .fxRainA, #wxFx .fxRainB{ position:absolute; left:0; right:0; opacity:0; transition:opacity 1.2s ease; will-change:transform; }
+  #wxFx .fxRainA{ top:-240px; height:calc(100% + 240px); background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='240'%3E%3Cg stroke='rgb(150,170,195)' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cpath d='M12 8l-5 34M58 120l-5 34M101 40l-5 34M140 170l-5 34M36 190l-5 34M118 96l-5 34M80 214l-4 22'/%3E%3C/g%3E%3C/svg%3E") repeat; animation:fxFallA .75s linear infinite; }
+  #wxFx .fxRainB{ top:-300px; height:calc(100% + 300px); background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='300'%3E%3Cg stroke='rgb(170,188,210)' stroke-width='1' stroke-linecap='round' fill='none'%3E%3Cpath d='M30 20l-4 26M92 150l-4 26M160 60l-4 26M190 230l-4 26M60 260l-4 26M130 210l-4 26'/%3E%3C/g%3E%3C/svg%3E") repeat; animation:fxFallB 1.1s linear infinite; }
+  @keyframes fxFallA{ to{ transform:translate3d(0,240px,0); } }
+  @keyframes fxFallB{ to{ transform:translate3d(0,300px,0); } }
+  #wxFx.rain-1 .fxRainA{ opacity:.30; }
+  #wxFx.rain-2 .fxRainA{ opacity:.45; } #wxFx.rain-2 .fxRainB{ opacity:.30; }
+  #wxFx.rain-3 .fxRainA{ opacity:.60; animation-duration:.6s; } #wxFx.rain-3 .fxRainB{ opacity:.45; animation-duration:.9s; }
+  #wxFx .fxFog{ position:absolute; left:-20%; top:-10%; width:140%; height:120%; opacity:0; transition:opacity 2s ease; will-change:transform;
+    background:radial-gradient(55% 38% at 28% 62%, rgba(236,241,246,.60), transparent 70%), radial-gradient(48% 34% at 76% 36%, rgba(236,241,246,.50), transparent 70%), linear-gradient(rgba(236,241,246,.16), rgba(236,241,246,.16));
+    animation:fxFog 45s ease-in-out infinite alternate; }
+  @keyframes fxFog{ from{ transform:translate3d(-6%,0,0); } to{ transform:translate3d(6%,2%,0); } }
+  #wxFx.fog-1 .fxFog{ opacity:.55; } #wxFx.fog-2 .fxFog{ opacity:.85; }
+  body.night #wxFx .fxFog{ filter:brightness(.42); }
+  body.night #wxFx .fxRainA, body.night #wxFx .fxRainB{ filter:brightness(1.25); }
+  @media (prefers-reduced-motion: reduce){ #wxFx .fxRainA, #wxFx .fxRainB, #wxFx .fxFog{ animation:none; } }
+  .wxMapIco{ width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:19px; background:rgba(20,30,45,.78); border:2px solid rgba(255,255,255,.85); box-shadow:0 2px 8px rgba(0,0,0,.4); pointer-events:none; }
 /* ===== css/16-accounts.css — okno logowania / konta i lista użytkowników (administrator) ===== */
 #accModal{ position:fixed; inset:0; z-index:300; display:none; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); }
 #accModal.show{ display:flex; }
@@ -2326,6 +2351,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
 <div id="map"></div>
 <div id="skyFog" aria-hidden="true"></div>
+<div id="wxFx" aria-hidden="true"><div class="fxRainA"></div><div class="fxRainB"></div><div class="fxFog"></div></div>
 <div id="sunTint" aria-hidden="true"></div>
 
 <div id="detourCard" role="alertdialog" aria-live="assertive">
@@ -2706,6 +2732,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   <div id="alViaWrap" class="navStopWrap" style="display:none">
     <div id="alViaCombo">
       <input type="text" id="alViaInput" class="navStopInput" placeholder="Dodaj punkt pośredni…" autocomplete="off">
+      <button id="alViaGoBtn" type="button" title="Szukaj wzdłuż trasy" aria-label="Szukaj wzdłuż trasy"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></button>
       <span class="navComboSep" aria-hidden="true"></span>
       <button id="alViaMapBtn" type="button" title="Wskaż punkt dotykiem na mapie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.4" r="2.5" fill="currentColor"/></svg><span>Na mapie</span></button>
     </div>
@@ -10894,11 +10921,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(q.length < 3){ status("Wpisz co najmniej 3 litery (np. KFC)."); say("WPISZ NAZWĘ", "Co najmniej 3 litery, np. KFC"); return; }
       if(timer) clearTimeout(timer);
       input.blur();
-      status("Szukam „" + q + "” wzdłuż trasy… (do pół minuty)");
-      say("SZUKAM…", "„" + q + "” wzdłuż trasy — to może potrwać");
-      Promise.resolve().then(() => opts.routeSuggest(q)).catch(e => { console.warn("Szukanie wzdłuż trasy:", e); return null; }).then(list => {
+      status("Szukam „" + q + "” wzdłuż trasy… (do 15 s)");
+      say("SZUKAM…", "„" + q + "” wzdłuż trasy — do 15 sekund");
+      const more = list => { if(input.value.trim() !== q) return; suggestionsFor = q; (opts.routeRender || ((l) => render(l, "Wzdłuż trasy: " + q)))(list); say("DOSZŁO WIĘCEJ: " + list.length, "„" + q + "” — punkty na mapie odświeżone"); };
+      Promise.resolve().then(() => opts.routeSuggest(q, more)).catch(e => { console.warn("Szukanie wzdłuż trasy:", e); return null; }).then(list => {
         if(input.value.trim() !== q) return;
-        if(list && list.length){ suggestionsFor = q; render(list, "Wzdłuż trasy: " + q); say("ZNALEZIONO " + list.length, "„" + q + "” — numerowane punkty są na mapie"); }
+        if(list && list.length){ suggestionsFor = q; (opts.routeRender || ((l) => render(l, "Wzdłuż trasy: " + q)))(list); say("ZNALEZIONO " + list.length, "„" + q + "” — numerowane punkty są na mapie"); }
         else { const m = list === null ? "Nie udało się wyszukać — wybierz najpierw trasę albo sprawdź internet" : "Nie ma „" + q + "” wzdłuż tej trasy"; status(m); say("BRAK WYNIKÓW", m); }
       });
     }
@@ -11536,9 +11564,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   // firmy o pasującej nazwie (restauracje, stacje, sklepy…) leżące wzdłuż zaplanowanej trasy, od początku trasy
   const routeFindCache = {};
   let routePins = [];
-  window.routeSuggestAlong = (q) => pickRouteSuggest(q);
+  window.routeSuggestAlong = (q, more) => pickRouteSuggest(q, more);
   window.routeCardOpenAlong = (r) => routeCardOpen(r);
-  window.routePinsClearAlong = () => routePinsClear();
+  window.routePinsClearAlong = () => routeCancel();
   function routeCardOpen(r){
     window.routeStopTarget = r;
     const bx = document.getElementById("pickAddSuggestions"); if(bx) bx.classList.remove("open", "saved");
@@ -11547,21 +11575,46 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     try{ showPoiAsk(r.poi.name, r.position.lat, r.position.lon); }catch(e){}
   }
   function routeStopAdd(r){
-    if(window.routeStopCtx === "al" && typeof alAdd === "function"){ routePinsClear(); window.routeStopTarget = null; window.routeStopCtx = null; alAdd({ lat: r.position.lat, lon: r.position.lon, label: navResultLabel(r) }); return; }
+    if(window.routeStopCtx === "al" && typeof alAdd === "function"){ routeCancel(); window.routeStopTarget = null; window.routeStopCtx = null; alAdd({ lat: r.position.lat, lon: r.position.lon, label: navResultLabel(r) }); return; }
     if(pickWraps().length >= NAV_MAX_WAYPOINTS) return;
     const label = navResultLabel(r), pos = r.position;
     addWaypointRow();
     const w = pickWraps().pop();
     w._navPoint = { lat: pos.lat, lon: pos.lon, label };
     w.querySelector("input").value = label;
-    const ai = document.getElementById("pickAddInput"); ai.value = ""; document.getElementById("pickAddWrap").style.display = "none";
-    routePinsClear(); window.routeStopTarget = null;
+    const ai = document.getElementById("pickAddInput"); ai.value = ""; document.getElementById("pickAddWrap").style.display = "none"; { const sb = document.getElementById("pickAddSuggestions"); sb.innerHTML = ""; sb.classList.remove("open"); }
+    routeCancel(); window.routeStopTarget = null;
     renderPickStops();
     schedulePickReplan();
   }
   document.addEventListener("click", e => {
     if(e.target.closest && e.target.closest("#psAddStop")){ const r = window.routeStopTarget; if(r){ routeStopAdd(r); document.getElementById("poiAskNo").click(); } }
   });
+  // Lista wyników „wzdłuż trasy” w takim samym wyglądzie jak lista parkingów/stacji w „Po drodze” (numer, nazwa, odległość, „Dodaj” po dotknięciu)
+  let routeRows = [];
+  function routeSelect(n, fly){
+    routeRows.forEach((x, i) => { x.row.classList.toggle("sel", i === n); if(routePins[i]) routePins[i].getElement().classList.toggle("sel", i === n); });
+    const x = routeRows[n]; if(!x) return;
+    try{ x.row.scrollIntoView({ block: "nearest", behavior: "smooth" }); }catch(e){}
+    if(fly) try{ map.easeTo({ center: [x.r.position.lon, x.r.position.lat], zoom: Math.max(map.getZoom(), 13), duration: 500 }); }catch(e){}
+  }
+  function routeListRender(box, list){
+    box.classList.remove("saved"); box.innerHTML = ""; routeRows = [];
+    list.forEach((r, n) => {
+      const row = document.createElement("div"); row.className = "alRow";
+      row.innerHTML = '<div class="alTop"><div class="alNum"></div><div class="alMain"><div class="alName"></div><div class="alSub"></div></div><div class="alGo">Dodaj</div></div>';
+      row.querySelector(".alNum").textContent = String(n + 1);
+      row.querySelector(".alName").textContent = r._name || (r.poi && r.poi.name) || "";
+      row.querySelector(".alSub").textContent = r._sub || "";
+      row.addEventListener("click", ev => { if(ev.target.closest(".alGo")){ routeStopAdd(r); } else routeSelect(n, true); });
+      box.appendChild(row); routeRows.push({ r, row });
+    });
+    box.classList.add("open");
+  }
+  window.routeListRenderPicker = list => routeListRender(document.getElementById("pickAddSuggestions"), list);
+  window.routeListRenderAlong = list => { routeListRender(document.getElementById("alList"), list); const st = document.getElementById("alStatus"); if(st) st.textContent = ""; const v = document.getElementById("alViaSuggestions"); if(v) v.classList.remove("open"); };
+  let routeSearchId = 0;
+  function routeCancel(){ routeSearchId++; routePinsClear(); }
   function routePinsClear(){ routePins.forEach(m => { try{ m.remove(); }catch(e){} }); routePins = []; }
   function routePinsDraw(res){
     routePinsClear();
@@ -11570,11 +11623,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const el = document.createElement("div"); el.className = "alPin fuel"; el.textContent = String(i + 1);
       el.addEventListener("click", ev => {
         ev.stopPropagation();
-        routePins.forEach(m => m.getElement().classList.remove("sel")); el.classList.add("sel");
-        routeCardOpen(r);
+        routeSelect(i, false);
       });
       routePins.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([r.position.lon, r.position.lat]).addTo(map));
     });
+    setTimeout(() => routePins.forEach(m => { try{ m.setLngLat(m.getLngLat()); }catch(e){} }), 60);
+    try{ map.triggerRepaint(); }catch(e){}
     try{ const b = new maplibregl.LngLatBounds(); res.forEach(r => b.extend([r.position.lon, r.position.lat])); const c = ((pendingRoutes && pendingRoutes[pickSel()]) || (typeof activeRoute !== "undefined" && activeRoute) || {}).coords || []; c.forEach(q => b.extend(q)); if(!b.isEmpty()) map.fitBounds(b, { padding: { top: 120, bottom: 260, left: 40, right: 40 }, duration: 600, maxZoom: 14 }); }catch(e){}
   }
   // Uzupełnienie z TomTom (własny klucz albo tt-proxy): ta sama firma w punktach co ~25 km wzdłuż trasy; dane tylko w pamięci telefonu
@@ -11586,22 +11640,23 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const at = []; let nextAt = 0;
       for(let i = 0; i < c.length; i++){ if(cum[i] >= nextAt){ at.push(c[i]); nextAt = cum[i] + 25000; } }
       const last = c[c.length - 1]; if(at.length && (at[at.length - 1] !== last)) at.push(last);
-      if(at.length > 14){ const k = Math.ceil(at.length / 14); for(let i = at.length - 1; i >= 0; i--) if(i % k) at.splice(i, 1); }
+      if(at.length > 10){ const k = Math.ceil(at.length / 10); for(let i = at.length - 1; i >= 0; i--) if(i % k) at.splice(i, 1); }
       const out = [];
       await Promise.all(at.map(async pt => {
         const p = { lat: String(pt[1]), lon: String(pt[0]), radius: "15000", limit: "50", countrySet: NAV_DEFAULT_COUNTRY };
-        let j = null;
+        let j = null; const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 7000);
         try{
           if(haveKey){
-            const r = await fetch("https://api.tomtom.com/search/2/poiSearch/" + encodeURIComponent(q) + ".json?" + new URLSearchParams(Object.assign({ key: tomtomApiKey }, p)));
+            const r = await fetch("https://api.tomtom.com/search/2/poiSearch/" + encodeURIComponent(q) + ".json?" + new URLSearchParams(Object.assign({ key: tomtomApiKey }, p)), { signal: ac.signal });
             if(r.ok) j = await r.json();
           } else {
             const path = "/search/2/poiSearch/" + encodeURIComponent(q) + ".json?" + new URLSearchParams(p);
-            const r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: { "Accept": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey } });
+            const r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: { "Accept": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal: ac.signal });
             if(r.ok) j = await r.json();
             else if(r.status === 503 || r.status === 404) routeTTOffUntil = Date.now() + 30 * 60 * 1000;
           }
         }catch(e){}
+        clearTimeout(tm);
         const word = q.toLowerCase().replace(/[^a-z0-9ąćęłńóśźż]/g, "");
         ((j && j.results) || []).forEach(x => {
           const nm = (x.poi && x.poi.name) || "";
@@ -11612,54 +11667,94 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       return out;
     }catch(e){ return []; }
   }
-  async function pickRouteSuggest(q){
+  // Własna baza popularnych sieci (tabela chain_places, sql/chain_places.sql): jedno szybkie zapytanie po prostokącie wokół trasy
+  async function routeDbFind(q, c){
+    try{
+      if(typeof supaConfigured !== "function" || !supaConfigured()) return [];
+      const key = q.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if(key.length < 3) return [];
+      let a = 90, b = -90, d = 180, e = -180;
+      c.forEach(p => { a = Math.min(a, p[1]); b = Math.max(b, p[1]); d = Math.min(d, p[0]); e = Math.max(e, p[0]); });
+      const m = 0.06, path = "chain_places?select=name,lat,lon,addr&brand_key=like." + encodeURIComponent("*" + key + "*") + "&lat=gte." + (a - m).toFixed(4) + "&lat=lte." + (b + m).toFixed(4) + "&lon=gte." + (d - m).toFixed(4) + "&lon=lte." + (e + m).toFixed(4) + "&limit=1500";
+      const rows = await Promise.race([psRest("GET", path), new Promise(r => setTimeout(() => r(null), 4000))]);
+      return Array.isArray(rows) ? rows.map(x => ({ lat: x.lat, lon: x.lon, name: x.name, addr: x.addr || "" })) : [];
+    }catch(err){ return []; }
+  }
+  async function pickRouteSuggest(q, more){
     const S = (pendingRoutes && (pendingRoutes[pickSel()] || pendingRoutes.main || pendingRoutes.alt || pendingRoutes.easy)) || (typeof activeRoute !== "undefined" && activeRoute);
     if(!S || !S.coords || S.coords.length < 2) return null;
+    routePinsClear();                                   // stare punkty (np. KFC) znikają przy każdym nowym szukaniu
     const ck = (S.distanceM | 0) + "|" + q.toLowerCase();
     if(routeFindCache[ck]){ routePinsDraw(routeFindCache[ck]); return routeFindCache[ck]; }
     const c = S.coords, cum = trCum(S);
     const esc = q.replace(/[^a-zA-Z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, "").split("").join("['’ .&-]?");
     if(esc.length < 3) return [];
+    const myId = ++routeSearchId;
     const pts = []; let nextAt = 0;
-    for(let i = 0; i < c.length; i++){ if(cum[i] >= nextAt || i === c.length - 1){ pts.push(c[i][1].toFixed(5) + "," + c[i][0].toFixed(5)); nextAt = cum[i] + 2500; } }
-    if(pts.length > 250){ const k = Math.ceil(pts.length / 250); for(let i = pts.length - 1; i >= 0; i--) if(i % k) pts.splice(i, 1); }
+    for(let i = 0; i < c.length; i++){ if(cum[i] >= nextAt || i === c.length - 1){ pts.push(c[i][1].toFixed(5) + "," + c[i][0].toFixed(5)); nextAt = cum[i] + 3000; } }
+    if(pts.length > 120){ const k = Math.ceil(pts.length / 120); for(let i = pts.length - 1; i >= 0; i--) if(i % k) pts.splice(i, 1); }
     const re = esc.replace(/"/g, "");
     const ar = "(around:3000," + pts.join(",") + ")";
-    const query = '[out:json][timeout:25];(nwr["name"~"' + re + '",i]' + ar + ';nwr["brand"~"' + re + '",i]' + ar + ';);out center tags 120;';
-    const [data, ttList] = await Promise.all([tryEndpoints(query, 1, 25000, true).catch(() => null), routeTTFind(q, c, cum)]);
-    const found = [];
-    const cands = ((data && data.elements) || []).map(e => {
+    const query = '[out:json][timeout:15];(nwr["name"~"' + re + '",i]' + ar + ';nwr["brand"~"' + re + '",i]' + ar + ';);out center tags 120;';
+    // 1) OSM startuje w tle (max ok. 15 s), 2) TomTom zwykle odpowiada w 1–3 s i od razu rysuje punkty, 3) OSM dokłada resztę
+    const osmP = tryEndpoints(query, 1, 12000, true).catch(() => null).then(data => ((data && data.elements) || []).map(e => {
       const t = e.tags || {};
       return { lat: e.lat !== undefined ? e.lat : e.center && e.center.lat, lon: e.lon !== undefined ? e.lon : e.center && e.center.lon, name: t.name || t.brand, addr: t["addr:street"] || t["addr:city"] || t["addr:town"] || "" };
-    }).concat(ttList || []);
-    cands.forEach(t => {
-      const lat = t.lat, lon = t.lon;
-      if(lat === undefined || lon === undefined) return;
-      let best = null;
-      for(let i = 0; i < c.length - 1; i++){
-        const pr = projectPointToSegment(lat, lon, c[i], c[i + 1]);
-        if(!best || pr.distM < best.off){
-          const len = cum[i + 1] - cum[i];
-          best = { off: pr.distM, m: cum[i] + Math.min(len, Math.sqrt(Math.max(0, Math.pow(haversine(c[i][1], c[i][0], lat, lon), 2) - pr.distM * pr.distM))) };
+    }));
+    const project = cands => {
+      const found = [];
+      cands.forEach(t => {
+        const lat = t.lat, lon = t.lon;
+        if(lat === undefined || lon === undefined) return;
+        let best = null;
+        for(let i = 0; i < c.length - 1; i++){
+          const pr = projectPointToSegment(lat, lon, c[i], c[i + 1]);
+          if(!best || pr.distM < best.off){
+            const len = cum[i + 1] - cum[i];
+            best = { off: pr.distM, m: cum[i] + Math.min(len, Math.sqrt(Math.max(0, Math.pow(haversine(c[i][1], c[i][0], lat, lon), 2) - pr.distM * pr.distM))) };
+          }
         }
-      }
-      if(!best || best.off > 3000) return;
-      if(found.some(f => haversine(f.lat, f.lon, lat, lon) < 60)) return;
-      found.push({ lat, lon, name: t.name, addr: t.addr, off: best.off, m: best.m });
+        if(!best || best.off > 3000) return;
+        if(found.some(f => haversine(f.lat, f.lon, lat, lon) < 60)) return;
+        found.push({ lat, lon, name: t.name, addr: t.addr, off: best.off, m: best.m });
+      });
+      found.sort((a, b) => a.m - b.m);
+      return found.slice(0, 40).map((f, i) => {
+        const sub = (f.m / 1609.34).toFixed(0) + " mi od startu · " + (f.off / 1609.34).toFixed(1) + " mi od trasy" + (f.addr ? " · " + f.addr : "");
+        return { _route: true, _name: f.name, position: { lat: f.lat, lon: f.lon }, poi: { name: f.name }, address: { freeformAddress: f.name + (f.addr ? ", " + f.addr : ""), municipality: f.addr }, _title: (i + 1) + " · " + f.name, _sub: sub };
+      });
+    };
+    const publish = list => { if(myId !== routeSearchId) return; if(list.length){ routeFindCache[ck] = list; routePinsDraw(list); } };
+    // kolejność: własna baza (najszybciej) → TomTom → OSM; każde następne źródło dokłada brakujące punkty
+    const ttP = routeTTFind(q, c, cum);
+    const db = (await routeDbFind(q, c)) || [];
+    let first = project(db);
+    if(!first.length) first = project(db.concat((await ttP) || []));
+    if(first.length) publish(first);
+    Promise.all([ttP, osmP]).then(([tt, osm]) => {
+      if(myId !== routeSearchId) return;
+      const all = project(db.concat(tt || [], osm || []));
+      if(all.length > first.length){ publish(all); if(more) more(all); }
     });
-    found.sort((a, b) => a.m - b.m);
-    const res = found.slice(0, 40).map(f => {
-      const sub = (f.m / 1609.34).toFixed(0) + " mi od startu · " + (f.off / 1609.34).toFixed(1) + " mi od trasy" + (f.addr ? " · " + f.addr : "");
-      return { _route: true, position: { lat: f.lat, lon: f.lon }, poi: { name: f.name }, address: { freeformAddress: f.name + (f.addr ? ", " + f.addr : ""), municipality: f.addr }, _title: f.name, _sub: sub };
-    });
-    res.forEach((r, i) => { r._title = (i + 1) + " · " + r._title; });
-    if(res.length){ routeFindCache[ck] = res; routePinsDraw(res); } else routePinsClear();
+    if(first.length) return first;
+    const res = project(db.concat((await ttP) || [], (await osmP) || []));
+    publish(res);
     return res;
   }
+  setInterval(() => {
+    if(!routePins.length || window.routeStopCtx === "al") return;
+    const np = document.getElementById("navPanel");
+    if(np && np.dataset.navstate && np.dataset.navstate !== "picker") routeCancel();
+  }, 1000);
+  safeInit("punkty wzdłuż trasy — sprzątanie", () => {
+    const x = document.getElementById("alClose"); if(x) x.addEventListener("click", routeCancel);
+    document.querySelectorAll("#alongSheet .alTabs button[data-k]").forEach(b => b.addEventListener("click", routeCancel));
+  });
   safeInit("pasek wyboru trasy", () => {
     const addWrap = document.getElementById("pickAddWrap"), addInput = document.getElementById("pickAddInput");
     createStopSearch(addWrap, addInput, document.getElementById("pickAddSuggestions"), {
-      routeSuggest: q => { window.routeStopCtx = null; return pickRouteSuggest(q); },
+      routeSuggest: (q, more) => { window.routeStopCtx = null; return pickRouteSuggest(q, more); },
+      routeRender: list => window.routeListRenderPicker(list),
       onSelect: (r) => {
         if(r._route){ routeCardOpen(r); return; }        // miejsce z listy „wzdłuż trasy”: najpierw karta firmy, dodanie przyciskiem „Dodaj przystanek”
         if(pickWraps().length >= NAV_MAX_WAYPOINTS) return;
@@ -11668,12 +11763,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         const w = pickWraps().pop();
         w._navPoint = { lat: pos.lat, lon: pos.lon, label };
         w.querySelector("input").value = label;
-        addInput.value = ""; addWrap.style.display = "none"; routePinsClear();
+        addInput.value = ""; addWrap.style.display = "none"; routeCancel();
         renderPickStops();
         schedulePickReplan();
       }
     });
-    addInput.addEventListener("input", () => { if(addInput.value.trim().length < 3) routePinsClear(); });
+    addInput.addEventListener("input", () => { if(addInput.value.trim().length < 3) routeCancel(); });
     document.getElementById("pickAddGoBtn").addEventListener("click", () => { if(addInput._routeSearch) addInput._routeSearch(addInput.value); });
     document.getElementById("pickAddBtn").addEventListener("click", () => {
       addWrap.style.display = ""; addInput.focus();
@@ -18519,6 +18614,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     return det;
   }
   let nhPreviewOn = false; const nhPass = {};
+  let nhReason = null;   // po automatycznej zmianie trasy: pierwotna trasa i zamknięcie (przyczyna wyboru objazdu) — pokazywane w oknie wyboru trasy
   function nhAskPassable(uid, road){
     try{
       const old = document.getElementById("nhPassCard"); if(old) old.remove();
@@ -18537,9 +18633,20 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const toCheck = hits.concat(tg && tg.route._nhRaw ? tg.route._nhRaw.filter(h => hits.indexOf(h) < 0) : []);   // także odcinki uznane za przejezdne (odświeżenie co 10 min)
       toCheck.forEach(h => { if(!h.confirmed) nhConfirmCheck(tg.route, h); });
       const det = tg && tg.picker && hits.length && !(hits[0].flow && hits[0].flow.st === "open") && pendingRoutes && pendingRoutes.truck && typeof lastTruckStops !== "undefined" && lastTruckStops ? nhPickDetour(tg.route, hits) : null;
-      const sig = (tg ? "r" + (tg.route.coords.length) + ":" + tg.route.coords[0][0] : "-") + "|" + hits.map(h => h.id + h.i0 + h.confirmed + (h.flow ? "f" : "")).join(",") + "|" + nhAt + "|" + (det ? det.status : "");
+      // okno wyboru trasy: zamknięcie POTWIERDZONE (TomTom/NH) i objazd gotowy → trasa przełącza się sama; zamknięcie zostaje na mapie jako przyczyna
+      if(!(tg && tg.picker)) nhReason = null;
+      else if(nhReason && typeof lastTruckStops !== "undefined" && lastTruckStops !== nhReason.stops) nhReason = null;
+      if(det && det.status === "ready" && !det.applied && hits.length && hits[0].confirmed){
+        det.applied = true;
+        nhReason = { hits: hits.slice(), route: tg.route, stops: lastTruckStops, cost: detourCost(det.res) };
+        pendingRoutes[pickSel()] = det.res.route; detourPreviewSet(null); nhPreviewOn = false; nhRouteSig = "";
+        paintPicker(false);
+        showBanner("TRASA ZMIENIONA", "Droga zamknięta" + (hits[0].road ? " · " + hits[0].road : "") + " — wybrałem objazd: " + nhReason.cost, false);
+        return;
+      }
+      const sig = (nhReason && tg && tg.picker && !hits.length ? "R" : "") + (tg ? "r" + (tg.route.coords.length) + ":" + tg.route.coords[0][0] : "-") + "|" + hits.map(h => h.id + h.i0 + h.confirmed + (h.flow ? "f" : "")).join(",") + "|" + nhAt + "|" + (det ? det.status : "");
       if(sig !== nhRouteSig){
-        nhRouteSig = sig; if(tg) nhDrawRoute(hits, tg.route); else nhDrawRoute([], { coords: [] });
+        nhRouteSig = sig; if(tg && tg.picker && !hits.length && nhReason) nhDrawRoute(nhReason.hits, nhReason.route); else if(tg) nhDrawRoute(hits, tg.route); else nhDrawRoute([], { coords: [] });
         if(warn){
           const txt = document.getElementById("pickNHWarnTxt"), btn = document.getElementById("pickNHDetourBtn");
           if(tg && tg.picker && hits.length){
@@ -18550,11 +18657,16 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
             if(h.flow && h.flow.st === "open") t = "✅ Droga otwarta · " + (h.road || "") + " · ruch ok. " + h.flow.mph + " mph (National Highways podaje zamknięcie" + win + ")";
             else if(h.flow && h.flow.st === "slow") t = "⚠ Utrudnienia na odcinku · " + (h.road || "") + " · ruch ok. " + h.flow.mph + " mph (NH podaje zamknięcie" + win + ")";
             else if(h.flow) t += "\nRuch tam: ok. " + h.flow.mph + " mph.";
-            btn.style.display = "none";
+            btn.style.display = "none"; btn.textContent = "🔀 Użyj objazdu";
             if(det && det.status === "loading") t += "\nSzukam objazdu…";
             else if(det && det.status === "ready"){ t += "\nObjazd: " + detourCost(det.res); btn.style.display = "inline-block"; detourPreviewSet(det.res.route.coords); nhPreviewOn = true; }
             else if(det && det.status === "fail") t += "\nNie znalazłem objazdu głównymi drogami.";
             txt.textContent = t;
+          } else if(tg && tg.picker && nhReason){
+            const h = nhReason.hits[0];
+            warn.style.display = "block";
+            txt.textContent = "⛔ Pierwotna trasa pominięta: droga zamknięta" + (h.road ? " · " + h.road : "") + (h.confirmed ? " (potwierdzone)" : "") + "\nWybrany objazd: " + nhReason.cost;
+            btn.textContent = "↩ Wróć do pierwotnej"; btn.style.display = "inline-block";
           } else { warn.style.display = "none"; if(nhPreviewOn){ detourPreviewSet(null); nhPreviewOn = false; } }
         }
       }
@@ -18633,6 +18745,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   document.addEventListener("click", e => {
     if(!e.target || e.target.id !== "pickNHDetourBtn") return;
     const tg = typeof trTarget === "function" ? trTarget() : null, det = tg && tg.route._nhDet;
+    if(tg && tg.picker && nhReason){ pendingRoutes[pickSel()] = nhReason.route; nhReason = null; nhRouteSig = ""; paintPicker(false); showBanner("TRASA PIERWOTNA", "Wróciłem do pierwotnej trasy z zamkniętą drogą", false); return; }
     if(!tg || !tg.picker || !det || !det.res) return;
     pendingRoutes[pickSel()] = det.res.route; detourPreviewSet(null); nhPreviewOn = false; nhRouteSig = "";
     paintPicker(false); showBanner("OBJAZD", "Trasa z objazdem zamkniętej drogi: " + detourCost(det.res), false);
@@ -19234,6 +19347,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     alEl("navAlongBtn").addEventListener("click", alOpen);
     alEl("alClose").addEventListener("click", alClose);
     alEl("alViaMapBtn").addEventListener("click", alPickStart);
+    alEl("alViaGoBtn").addEventListener("click", () => { const i = alEl("alViaInput"); if(i._routeSearch) i._routeSearch(i.value); });
     alEl("alPickCancel").addEventListener("click", () => { alPickStop(); alKind = "via"; alOpen(); });
     alEl("alPickOk").addEventListener("click", async () => {
       if(!alPick || !alPick.ll) return;
@@ -19244,7 +19358,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     document.querySelectorAll("#alongSheet .alTabs button[data-k]").forEach(b => b.addEventListener("click", () => alSet(b.dataset.k)));
     createStopSearch(alEl("alViaWrap"), alEl("alViaInput"), alEl("alViaSuggestions"), {
       bias: () => lastPos ? { lat: lastPos.lat, lon: lastPos.lon } : null,
-      routeSuggest: q => (window.routeSuggestAlong ? (window.routeStopCtx = "al", window.routeSuggestAlong(q)) : Promise.resolve([])),
+      routeSuggest: (q, more) => (window.routeSuggestAlong ? (window.routeStopCtx = "al", window.routeSuggestAlong(q, more)) : Promise.resolve([])),
+      routeRender: list => window.routeListRenderAlong(list),
       onSelect: r => { if(r._route && window.routeCardOpenAlong){ window.routeStopCtx = "al"; window.routeCardOpenAlong(r); return; } if(window.routePinsClearAlong) window.routePinsClearAlong(); alEl("alViaInput").value = ""; alAdd({ lat: r.position.lat, lon: r.position.lon, label: navResultLabel(r) }); }
     });
   });
@@ -21036,7 +21151,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 "use strict";
 
   const WX_STEP_M = 30 * 1609.344, WX_MAX_M = 180 * 1609.344, WX_REFRESH_MS = 20 * 60000;
-  const WX_SNOW = [71, 73, 75, 77, 85, 86], WX_FREEZING = [56, 57, 66, 67], WX_FOG = [45, 48];
+  const WX_SNOW = [71, 73, 75, 77, 85, 86], WX_FREEZING = [56, 57, 66, 67], WX_FOG = [45, 48], WX_RAIN = [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99];
   /* ---------- płatne strefy niskiej emisji (CAZ / ULEZ / LEZ) na trasie ----------
      Przybliżone obszary (koło wokół centrum miasta, Londyn: uproszczony wielokąt wewnątrz granic) — to ostrzeżenie „trasa przechodzi przez strefę”, nie dokładna granica.
      Opłata dotyczy tylko ciężarówek poniżej normy Euro VI; aplikacja nie zna normy pojazdu, więc zawsze tylko informuje. Stan: wg gov.uk i stron miast (2026). */
@@ -21106,17 +21221,22 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         + "&hourly=temperature_2m,precipitation,weather_code,wind_gusts_10m,visibility&wind_speed_unit=mph&timezone=GMT&forecast_days=2";
       const resp = await fetch(url); if(!resp.ok) throw new Error("HTTP " + resp.status);
       let data = await resp.json(); if(!Array.isArray(data)) data = [data];
-      const worst = {};
+      const worst = {}, cells = [];
       pts.forEach((p, k) => {
         const h = data[k] && data[k].hourly; if(!h || !h.time) return;
         const iso = new Date(p.eta).toISOString().slice(0, 13) + ":00";
         const i = h.time.indexOf(iso); if(i < 0) return;
+        { const vis = h.visibility[i], pr = h.precipitation[i] || 0, code = h.weather_code[i];
+          cells.push({ lat: p.lat, lon: p.lon, along: p.along, vis, pr,
+            fog: ((vis !== null && vis !== undefined && vis < 1000) || WX_FOG.indexOf(code) >= 0) ? ((vis !== null && vis !== undefined && vis < 200) ? 2 : 1) : 0,
+            rain: pr >= 4 ? 3 : pr >= 1 ? 2 : (pr > 0.1 || WX_RAIN.indexOf(code) >= 0) ? 1 : 0 }); }
         wxEval(h, i).forEach(a => {
           const w = worst[a.type];
           if(!w || a.sev > w.sev) worst[a.type] = Object.assign({ along: p.along }, a);
         });
       });
       wxState.alerts = Object.keys(worst).map(k => worst[k]).sort((a, b) => b.sev - a.sev || a.along - b.along);
+      wxState.cells = cells;
     }catch(e){ console.warn("Pogoda na trasie:", e); }
     finally{ wxState.busy = false; }
   }
@@ -21143,7 +21263,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function wxRender(){
     const chip = document.getElementById("wxChip"); if(!chip) return;
     const r = activeRoute;
-    const all = wxState.alerts.concat(wxState.zones);
+    const all = wxState.alerts.concat(wxState.zones).filter(a => a.type !== "fog" && a.type !== "rain");
     if(!r || !r.coords || !all.length){ chip.classList.remove("show", "open"); return; }
     const along = r._remain ? Math.max(0, r.distanceM - r._remain.m) : wxState.base;
     const list = all.map(a => ({ a, m: Math.max(0, a.along - along) })).filter(x => x.a.type === "zone" || x.m <= WX_MAX_M + 2000).sort((p, q) => q.a.sev - p.a.sev || p.m - q.m);
@@ -21157,14 +21277,45 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       list.forEach(x => { const k = x.a.type + x.a.sev + (x.a.name || ""); if(!wxState.spoken[k] && x.m < (x.a.type === "zone" ? 15 : 60) * 1609.344){ wxState.spoken[k] = 1; try{ guideSay(wxSpoken(x.a, x.m), 1); }catch(e){} } });
     }
   }
+
+  /* ---------- mgła i deszcz: ikony na mapie + delikatny efekt na ekranie (bez komunikatów) ----------
+     Ikona 🌫️/🌧️ na mapie w miejscu, gdzie prognoza na czas przejazdu pokazuje mgłę (widoczność <1 km) albo wyraźny deszcz (≥2 mm/h).
+     Efekt na ekranie włącza się, gdy punkt prognozy najbliższy kierowcy (do 25 mil) ma mgłę albo deszcz; CSS-owe animacje transform (bez canvas, bardzo lekkie). */
+  let wxMarks = [], wxFxKey = "";
+  function wxClearMarks(){ wxMarks.forEach(m => { try{ m.remove(); }catch(e){} }); wxMarks = []; }
+  function wxDrawMarks(){
+    wxClearMarks();
+    if(typeof map === "undefined" || !map || !wxState.cells) return;
+    wxState.cells.forEach(c => {
+      [c.fog > 0 ? "fog" : null, c.rain >= 2 ? "rain" : null].forEach((k, n) => {
+        if(!k) return;
+        const el = document.createElement("div"); el.className = "wxMapIco " + k; el.textContent = k === "fog" ? "🌫️" : "🌧️";
+        el.title = k === "fog" ? "Mgła" + (c.vis != null ? ", widoczność " + Math.round(c.vis / 10) * 10 + " m" : "") : "Deszcz, " + c.pr.toFixed(1) + " mm/h";
+        wxMarks.push(new maplibregl.Marker({ element: el, anchor: "center", offset: [0, n ? 38 : 0] }).setLngLat([c.lon, c.lat]).addTo(map));
+      });
+    });
+  }
+  function wxFxUpdate(){
+    const fx = document.getElementById("wxFx"); if(!fx) return;
+    let key = "";
+    const r = activeRoute, cells = wxState.cells || [];
+    if(r && r.coords && cells.length){
+      const along = r._remain ? Math.max(0, r.distanceM - r._remain.m) : wxState.base;
+      let best = null; cells.forEach(c => { const d = Math.abs(c.along - along); if(!best || d < best.d) best = { c, d }; });
+      if(best && best.d <= 25 * 1609.344){ if(best.c.fog) key += " fog-" + best.c.fog; if(best.c.rain) key += " rain-" + best.c.rain; }
+    }
+    key = key.trim();
+    if(key === wxFxKey) return;
+    wxFxKey = key; fx.className = key ? "on " + key : "";
+  }
   function wxTick(){
     const r = activeRoute;
-    if(!r || !r.coords){ if(wxState.route || wxState.zoneRoute){ wxState = { route: null, at: 0, busy: false, alerts: [], base: 0, spoken: {}, open: false, zoneRoute: null, zones: [] }; } wxRender(); return; }
+    if(!r || !r.coords){ if(wxState.route || wxState.zoneRoute){ wxState = { route: null, at: 0, busy: false, alerts: [], base: 0, spoken: {}, open: false, zoneRoute: null, zones: [], cells: [] }; } wxClearMarks(); wxFxUpdate(); wxRender(); return; }
     if(r !== wxState.zoneRoute){ wxState.zoneRoute = r; wxState.zones = zoneScan(r); wxState.spoken = {}; }
     if(!wxState.busy && (r !== wxState.route || Date.now() - wxState.at > WX_REFRESH_MS)){
-      wxRefresh(r).then(wxRender);
+      wxRefresh(r).then(() => { wxRender(); wxDrawMarks(); wxFxUpdate(); });
     }
-    wxRender();
+    wxRender(); wxFxUpdate();
   }
   document.getElementById("wxChip").addEventListener("click", () => {
     const chip = document.getElementById("wxChip"); chip.classList.toggle("open"); wxRender();
