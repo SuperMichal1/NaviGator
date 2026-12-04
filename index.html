@@ -2164,6 +2164,9 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
   body.night #wxFx .fxRainA, body.night #wxFx .fxRainB{ filter:brightness(1.25); }
   @media (prefers-reduced-motion: reduce){ #wxFx .fxRainA, #wxFx .fxRainB, #wxFx .fxFog{ animation:none; } }
   .wxMapIco{ width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:19px; background:rgba(20,30,45,.78); border:2px solid rgba(255,255,255,.85); box-shadow:0 2px 8px rgba(0,0,0,.4); pointer-events:none; }
+
+  /* okno wyboru trasy: pasek u góry z wybranym punktem (js/25), taki sam jak w „Po drodze” */
+  body.pk-top #alTopInfo{ display:block; }
 /* ===== css/16-accounts.css — okno logowania / konta i lista użytkowników (administrator) ===== */
 #accModal{ position:fixed; inset:0; z-index:300; display:none; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); }
 #accModal.show{ display:flex; }
@@ -10266,7 +10269,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       address: { freeformAddress: parts.join(", ") || p.name || "Nieznany adres", streetName: street || undefined, streetNumber: p.housenumber || undefined,
         municipality: muni || (isPlace ? p.name : "") || undefined, postalCode: p.postcode || undefined, country: p.country || "United Kingdom" }
     };
-    if(isPoi) r.poi = { name: p.name };
+    if(isPoi) r.poi = { name: p.name, categories: p.osm_value ? [String(p.osm_value)] : [] };      // osm_value (np. post_box, depot) — js/24 odsiewa skrzynki pocztowe
     return r;
   }
 
@@ -10524,6 +10527,35 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   }
 
   /* ---------- ranking podpowiedzi: pełny adres z geokodera > częściowy > wpis z bazy kierowców ---------- */
+  /* ---------- skrzynki pocztowe vs. depo ----------
+     „Royal Mail” zwraca dziesiątki skrzynek na listy. Skrzynki odsiewamy (po kategorii/nazwie), a przy takim zapytaniu dosuwamy
+     depo, urzędy doręczeń, sortownie i centra pocztowe (dodatkowe zapytania o to samo + „depot / delivery office / sorting office”). */
+  const POSTBOX_RE = /post[ _-]?box|pillar[ _-]?box|letter[ _-]?box|mail[ _-]?box|wall[ _-]?box|lamp[ _-]?box|drop[ _-]?box|collection[ _-]?box/i;
+  const DEPOT_RE = /depot|delivery office|delivery centre|delivery center|sorting|mail cent|distribution|logistic|warehouse|parcelforce|industrial/i;
+  const _rText = r => { try{ return ((r.poi && r.poi.name) || "") + " " + JSON.stringify((r.poi && r.poi.categories) || []) + " " + JSON.stringify((r.poi && r.poi.classifications) || []); }catch(e){ return ""; } };
+  const isPostBox = r => POSTBOX_RE.test(_rText(r));
+  const isDepotLike = r => DEPOT_RE.test(_rText(r));
+  async function dePostbox(query, bias, signal, results){
+    try{
+      const boxes = results.filter(isPostBox);
+      if(!boxes.length && !/royal ?mail|parcelforce/i.test(query)) return results;
+      const near = tomtomApiKey ? (q => fetchPoiNear(q, bias, signal)) : (q => freeSearch(q, { bias, signal }));
+      let extra = [];
+      if(bias){
+        const qs = [query + " delivery office", query + " depot", query + " sorting office", query + " mail centre"];
+        const lists = await Promise.race([Promise.all(qs.map(q => Promise.resolve(near(q)).catch(() => []))), new Promise(res => setTimeout(() => res([]), 3500))]);
+        extra = [].concat(...lists).filter(r => r && r.position && !isPostBox(r));
+      }
+      const out = [];
+      extra.concat(results.filter(r => !isPostBox(r))).forEach(r => {
+        if(r.position && out.some(o => o.position && _dM(o.position.lat, o.position.lon, r.position.lat, r.position.lon) < 80)) return;
+        if(isDepotLike(r)) r._depot = true;
+        out.push(r);
+      });
+      out.sort((a, b) => (a._depot ? 0 : 1) - (b._depot ? 0 : 1));
+      return out.length ? out : results;         // same skrzynki w wynikach — pokazujemy je jak dotąd
+    }catch(e){ if(e && e.name === "AbortError") throw e; return results; }
+  }
   function hasFullAddress(r){
     const a = r.address || {};
     return !r.local && !!(a.streetName && (a.municipality || a.localName) && a.postalCode);
@@ -10828,6 +10860,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
           .catch(err => { if(err.message === "UNAUTHORIZED") return freeSrc(); throw err; });   // nieprawidłowy klucz → darmowa wyszukiwarka zamiast błędu
       }
       src
+        .then(results => dePostbox(query, bias, signal, results))
         .then(results => {      // nic nie pasuje do wszystkich słów (skrót, literówka, kod oddziału) → druga, „wyrozumiała” próba
           if(query.length < 4 || typeof asFallback !== "function" || results.some(r => hasAllQueryWords(query, r))) return results;
           return Promise.race([asFallback(query, bias, 0, signal), new Promise(res => setTimeout(() => res([]), 3000))])
@@ -10844,7 +10877,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
             : (list => list.map((r, i) => {
                 // pełne dopasowanie słów: TomTom z pełnym adresem → baza kierowców (od najbliższej) → reszta pełnych; niżej częściowe jak dotąd
                 if(!hasAllQueryWords(query, r)) return [1, addrRank(r), 0, i, r];
-                const sub = r.local ? 1 : (addrRank(r) === 0 ? 0 : 2);
+                const sub = r._depot ? -1 : r.local ? 1 : (addrRank(r) === 0 ? 0 : 2);
                 return [0, sub, (r.local && bias) ? _dM(bias.lat, bias.lon, r.position.lat, r.position.lon) : 0, i, r];
               }).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]).map(x => x[4]));
           return Promise.race([enrichLocalAddresses(local, signal), new Promise(res => setTimeout(res, 1800))])
@@ -11595,6 +11628,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function routeSelect(n, fly){
     routeRows.forEach((x, i) => { x.row.classList.toggle("sel", i === n); if(routePins[i]) routePins[i].getElement().classList.toggle("sel", i === n); });
     const x = routeRows[n]; if(!x) return;
+    { const top = document.getElementById("alTopInfo"); if(top){ top.textContent = (n + 1) + " · " + (x.r._name || (x.r.poi && x.r.poi.name) || "") + " · " + (x.r._sub || "").split(" · ").slice(0, 2).join(" · "); if(window.routeStopCtx !== "al") document.body.classList.add("pk-top"); } }
     try{ x.row.scrollIntoView({ block: "nearest", behavior: "smooth" }); }catch(e){}
     if(fly) try{ map.easeTo({ center: [x.r.position.lon, x.r.position.lat], zoom: Math.max(map.getZoom(), 13), duration: 500 }); }catch(e){}
   }
@@ -11602,11 +11636,26 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     box.classList.remove("saved"); box.innerHTML = ""; routeRows = [];
     list.forEach((r, n) => {
       const row = document.createElement("div"); row.className = "alRow";
-      row.innerHTML = '<div class="alTop"><div class="alNum"></div><div class="alMain"><div class="alName"></div><div class="alSub"></div></div><div class="alGo">Dodaj</div></div>';
+      row.innerHTML = '<div class="alTop"><div class="alNum"></div><div class="alMain"><div class="alName"></div><div class="alSub"></div></div><div class="alGo">Dodaj</div><button type="button" class="alIcoBtn alChev" aria-label="Szczegóły punktu" aria-expanded="false" title="Szczegóły"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 9.500l5.500 5.500 5.500-5.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="alMore"></div>';
       row.querySelector(".alNum").textContent = String(n + 1);
       row.querySelector(".alName").textContent = r._name || (r.poi && r.poi.name) || "";
       row.querySelector(".alSub").textContent = r._sub || "";
-      row.addEventListener("click", ev => { if(ev.target.closest(".alGo")){ routeStopAdd(r); } else routeSelect(n, true); });
+      row.addEventListener("click", ev => {
+        if(ev.target.closest(".alMore")) return;
+        if(ev.target.closest(".alGo")){ routeStopAdd(r); return; }
+        if(ev.target.closest(".alChev")){
+          const on = !row.classList.contains("more");
+          routeRows.forEach(x => { x.row.classList.remove("more"); const c = x.row.querySelector(".alChev"); if(c) c.setAttribute("aria-expanded", "false"); });
+          routeSelect(n, true);
+          if(on){
+            row.classList.add("more"); row.querySelector(".alChev").setAttribute("aria-expanded", "true");
+            if(typeof window.alMoreBuild === "function") window.alMoreBuild({ it: { name: r._name || (r.poi && r.poi.name) || "", lat: r.position.lat, lon: r.position.lon, addr: (r.address && r.address.municipality) || "" }, more: row.querySelector(".alMore") });
+            try{ row.scrollIntoView({ block: "nearest", behavior: "smooth" }); }catch(e){}
+          }
+          return;
+        }
+        routeSelect(n, true);
+      });
       box.appendChild(row); routeRows.push({ r, row });
     });
     box.classList.add("open");
@@ -11615,7 +11664,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   window.routeListRenderAlong = list => { routeListRender(document.getElementById("alList"), list); const st = document.getElementById("alStatus"); if(st) st.textContent = ""; const v = document.getElementById("alViaSuggestions"); if(v) v.classList.remove("open"); };
   let routeSearchId = 0;
   function routeCancel(){ routeSearchId++; routePinsClear(); }
-  function routePinsClear(){ routePins.forEach(m => { try{ m.remove(); }catch(e){} }); routePins = []; }
+  function routePinsClear(){ document.body.classList.remove("pk-top"); routePins.forEach(m => { try{ m.remove(); }catch(e){} }); routePins = []; }
   function routePinsDraw(res){
     routePinsClear();
     if(!map) return;
@@ -19158,6 +19207,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     m.row.querySelector(".alChev").setAttribute("aria-expanded", "true");
     alDetIdx = n;
     const det = alEl("alDetail"); det.appendChild(m.more); det.classList.add("show"); alDetailPlace();
+    alMoreBuild(m);
+  }
+  // zawartość rozwijanej zakładki punktu (zdjęcia, opinie, satelita, zgłoszenie) — używana też w oknie wyboru trasy (js/25) wewnątrz wiersza
+  function alMoreBuild(m){
     if(m.more.dataset.ready) return;
     m.more.dataset.ready = "1";
     m.more.innerHTML =
