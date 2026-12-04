@@ -930,7 +930,6 @@
   .alMoreTabs{ display:flex; gap:8px; margin-bottom:8px; }
   .alMoreTabs .psAddBtn{ flex:1 1 auto; white-space:nowrap; height:36px; padding:0 8px; font-size:12px !important; border-radius:999px; font:600 13px 'Inter',sans-serif; background:transparent; border:1px dashed rgba(128,128,128,.55); color:inherit; opacity:.9; cursor:pointer; }
   .alMoreTabs .psAddBtn:active{ background:rgba(128,128,128,.18); }
-  .alMoreTabs .alSatBtn.on{ border-style:solid; border-color:var(--accent); color:var(--accent); opacity:1; }
   .alThumb{ flex:0 0 auto; width:104px; height:92px; border-radius:10px; overflow:hidden; padding:0; border:1px solid var(--panel-border); position:relative; background:none; }
   .alThumb img{ width:100%; height:100%; object-fit:cover; border-radius:0; }
   .alThumb .del{ position:absolute; top:3px; right:3px; background:rgba(0,0,0,.6); color:#fff; border-radius:50%; width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-size:12px; }
@@ -952,10 +951,6 @@
     background:var(--panel-bg-solid); border:1px solid var(--panel-border); box-shadow:0 8px 28px rgba(0,0,0,.45); color:var(--text-main); -webkit-overflow-scrolling:touch; }
   #alDetail.show{ display:block; }
   #alDetail .alMore{ display:block; margin-top:0; }
-  #alSatBack{ display:none; position:fixed; top:calc(env(safe-area-inset-top, 0px) + 12px); left:50%; transform:translateX(-50%); z-index:9100; padding:11px 20px; border-radius:999px; border:none;
-    background:rgba(12,18,24,.88); color:#fff; font:700 15px 'Inter',system-ui,sans-serif; box-shadow:0 4px 16px rgba(0,0,0,.5); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-  body.al-sat-view #alSatBack{ display:block; }
-  body.al-sat-view :is(#navPanel, #navTopBar, #alongSheet, #alDetail, #btnLocate, #reportFloat, #zoomChip, #btnCompass, #btnFitRoute, #speedCluster, #guidanceCard, #statusPill, #alertBanner, #detourCard, #overSpeedFx, #limitSign, #limitEdit, #voteCard, #poiAsk, #btnFullscreen, #btnMenu, #wxChip, #navSettingsPanel, #voicePanel, #avatarPanel){ display:none !important; }
   .alDelBtn.adminOnly{ display:none; }
   body.is-admin .alDelBtn.adminOnly{ display:flex; }
   .alMore{ display:none; margin-top:8px; }
@@ -993,8 +988,8 @@
 #camCard .poiBtns{ gap:16px; margin-top:10px; }
 #camCard #camMore{ gap:12px; }
 
-/* jeden przycisk „Edytuj dane firmy”: dawny wiersz „Zmień nazwę (administrator)” jest ukryty, nazwa i adres są w formularzu danych firmy */
-#poiAdminRow{ display:none !important; }
+/* administrator: wiersz Zmień nazwę / Przesuń / Usuń / Druga firma widoczny w karcie każdego punktu (js/44) */
+#poiAdminRow{ flex-wrap:wrap; }
 #psInfoForm #poiEditBox{ margin-bottom:2px; }
 #psInfoForm #poiEditBox .poiBtns{ gap:12px; }
 /* dzień: lista „Historia / Ulubione” pod polem celu leży na jasnym tle — czcionki ciemne (wcześniej dziedziczyły jasny kolor) */
@@ -1613,9 +1608,11 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   #limitEdit #limitEditUnit{ font-weight:700; font-size:14px; color: var(--text-dim); }
 
   /* kierowca: pomiar odcinka Start — linia — Stop (js/66) */
-  #avdBar{ display:none; position:fixed; left:10px; right:10px; max-width:460px; margin:0 auto; z-index:60; flex-direction:column; gap:8px; padding:10px 12px; border-radius:16px;
-    background:var(--panel-bg-solid); color:var(--text-main); border:2px solid #FFD400; box-shadow:0 8px 24px rgba(0,0,0,.4); font-family:'Inter',system-ui,sans-serif; }
-  #avdBar.show{ display:flex; }
+  /* wspólna dolna karta (odcinek kierowcy js/66, odcinkowy pomiar js/72, udostępnianie js/73) */
+  :is(#avdBar, #asdBar, #shareAsk){ display:none; position:fixed; left:10px; right:10px; max-width:460px; margin:0 auto; flex-direction:column; gap:8px; padding:10px 12px; border-radius:16px;
+    background:var(--panel-bg-solid); color:var(--text-main); box-shadow:0 8px 24px rgba(0,0,0,.4); font-family:'Inter',system-ui,sans-serif; }
+  :is(#avdBar, #asdBar, #shareAsk).show{ display:flex; }
+  #avdBar{ z-index:60; border:2px solid #FFD400; }
   #avdBar .avdHead{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:800; font-size:16px; font-variant-numeric:tabular-nums; }
   #avdBar button{ border:1px solid var(--panel-border); background:transparent; color:inherit; border-radius:12px; font:800 15px 'Inter',sans-serif; cursor:pointer; }
   #avdBar button:disabled{ opacity:.35; }
@@ -1640,12 +1637,11 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   body.avd-open #speedCluster, body.avd-open #btnLocate{ translate:0 calc(-1 * var(--avd-h, 0px)); }
 
   /* odcinkowy pomiar: start / koniec (js/72) */
-  #asdBar{ display:none; position:fixed; left:10px; right:10px; max-width:460px; margin:0 auto; z-index:61; flex-direction:column; gap:8px; padding:10px 12px; border-radius:16px; background:var(--panel-bg, #fff); color:var(--panel-fg, #111); border:1px solid var(--panel-border, #ccc); box-shadow:0 6px 24px rgba(0,0,0,.35); }
-  #asdBar.show{ display:flex; }
+  #asdBar{ z-index:250; border:2px solid #FFD400; }
   #asdBar .asdHead{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:800; font-size:16px; }
   #asdBar #asdTxt{ font-size:15px; line-height:1.3; }
   #asdBar .asdBtns{ display:flex; flex-wrap:wrap; gap:8px; }
-  #asdBar button{ border:1px solid var(--panel-border, #ccc); background:transparent; color:inherit; border-radius:12px; font:800 15px 'Inter',sans-serif; padding:12px 14px; min-height:48px; cursor:pointer; }
+  #asdBar button{ border:1px solid var(--panel-border); background:transparent; color:inherit; border-radius:12px; font:800 15px 'Inter',sans-serif; padding:12px 14px; min-height:48px; cursor:pointer; }
   #asdBar .asdBtns button{ flex:1 1 140px; }
   #asdBar .asdBtns button.go{ background:#19a974; border-color:#19a974; color:#fff; }
   #asdBar .asdBtns button.stop{ background:#d9302c; border-color:#d9302c; color:#fff; }
@@ -2167,6 +2163,32 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
 
   /* okno wyboru trasy: pasek u góry z wybranym punktem (js/25), taki sam jak w „Po drodze” */
   body.pk-top #alTopInfo{ display:block; }
+
+/* udostępnianie lokalizacji po przytrzymaniu palca na mapie (js/73) */
+#shareAsk{ bottom:calc(env(safe-area-inset-bottom, 0px) + 14px); z-index:260; padding:12px; border:1px solid var(--panel-border); }
+#shareAsk .shTitle{ font-weight:800; font-size:17px; }
+#shareAsk .shAddr{ font-size:14px; opacity:.8; line-height:1.3; }
+#shareAsk .shAddr:empty{ display:none; }
+#shareAsk .shBtns{ display:flex; gap:10px; }
+#shareAsk .shBtns button{ flex:1; min-height:50px; border-radius:14px; border:1px solid var(--panel-border); background:transparent; color:inherit; font:800 16px 'Inter',sans-serif; }
+#shareAsk .shBtns button.go{ background:#26756d; border-color:#26756d; color:#fff; }
+.shareDot{ width:22px; height:22px; border-radius:50%; background:#e2312b; border:3px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.5); }
+
+/* satelita Google w okienku w aplikacji (js/50 gSatOpen) */
+#gSatView{ display:none; position:fixed; inset:0; z-index:270; background:#000; clip-path:inset(0px 0px 0px 0px round 0px); transition:clip-path .38s cubic-bezier(.2,.8,.2,1); will-change:clip-path; }
+#gSatView.show{ display:block; }
+/* obracanie: ramka z mapą ma bok = przekątna ekranu, więc po obrocie nie widać pustych rogów; gesty (szczypanie, 2× dotknięcie, przesuwanie) obsługuje sama mapa Google */
+#gSatRot{ position:absolute; left:50%; top:50%; width:var(--gsd, 150vmax); height:var(--gsd, 150vmax); transform:translate(-50%, -50%) rotate(var(--gsr, 0deg)); transition:transform .35s ease; }
+#gSatRot iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; }
+#gSatTools{ position:absolute; right:12px; top:calc(env(safe-area-inset-top, 0px) + 12px); display:flex; flex-direction:column; gap:10px; z-index:1; }
+#gSatTools button{ width:50px; height:50px; border-radius:50%; display:flex; align-items:center; justify-content:center; padding:0; border:2px solid rgba(255,255,255,.85); background:var(--panel-bg-solid); color:var(--text-main); box-shadow:0 4px 14px rgba(0,0,0,.5); }
+#gSatNorth svg{ transform:rotate(var(--gsr, 0deg)); transition:transform .35s ease; }
+#gSatCredit{ position:absolute; left:8px; bottom:calc(env(safe-area-inset-bottom, 0px) + 6px); z-index:1; font:600 11px 'Inter',sans-serif; color:#fff; text-shadow:0 1px 3px #000; pointer-events:none; }
+#gSatClose{ position:absolute; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom, 0px) + 34px); min-width:190px; height:54px; border-radius:27px; display:flex; align-items:center; justify-content:center; gap:6px; padding:0 20px; border:2px solid rgba(255,255,255,.85); background:var(--panel-bg-solid); color:var(--text-main); font:800 16px 'Inter',system-ui,sans-serif; box-shadow:0 4px 14px rgba(0,0,0,.5); }
+#gSatClose{ z-index:1; }
+/* okrągły przycisk satelity w karcie firmy (obok ✕) */
+#poiAsk button.psSatBtn{ flex:0 0 auto; width:40px; height:40px; padding:0; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(128,128,128,.22); border-color:transparent; }
+#poiAsk button.psSatBtn svg{ width:24px; height:24px; }
 /* ===== css/16-accounts.css — okno logowania / konta i lista użytkowników (administrator) ===== */
 #accModal{ position:fixed; inset:0; z-index:300; display:none; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); }
 #accModal.show{ display:flex; }
@@ -2330,16 +2352,6 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 
 /* menu zgłoszeń otwarte: znikają pozostałe ikony po prawej (zostaje fotoradar, parking, znaki) */
 body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFullscreen, #speedCluster){ opacity:0 !important; pointer-events:none !important; }
-/* szybkie zgłoszenie w jeździe: przycisk dzielony ◀ ▶ nad pojazdem, z przełącznikiem typu */
-.qrFlag{ display:flex; flex-direction:column; align-items:center; gap:5px; z-index:5; }
-.qrFlag .qrKind{ display:flex; gap:4px; }
-.qrFlag .qrKind button{ border:2px solid #fff; border-radius:14px; padding:4px 9px; font:700 11px/1 system-ui,sans-serif; color:#fff; background:rgba(30,36,42,.82); box-shadow:0 1px 5px rgba(0,0,0,.45); }
-.qrFlag .qrKind button.on{ background:#d1131f; }
-.qrFlag .qrBtns{ display:flex; border-radius:14px; overflow:hidden; border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.45); }
-.qrFlag .qrBtns button{ display:flex; flex-direction:column; align-items:center; gap:1px; border:0; margin:0; padding:8px 14px; min-width:68px; font:700 10px/1 system-ui,sans-serif; color:#fff; background:#d1131f; }
-.qrFlag .qrBtns button + button{ background:#2d5fd0; border-left:2px solid #fff; }
-.qrFlag .qrBtns button:active{ filter:brightness(1.25); }
-.qrFlag.done .qrBtns{ outline:3px solid #35c46a; }
 
 /* „Dodaj przystanek” z klawiaturą: reszta panelu chowa się, pole i lista wyników są nad klawiaturą */
 body.kb-open #navPanel:has(#pickAddInput:focus) :is(#pickSummary, #pickMid, #navRoutePicker, #navConfirmLabel, #navError, #navStatus){ display:none !important; }
@@ -2426,6 +2438,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         <div class="poiAddr" id="poiAskAddr"></div>
         <div class="amenRow" id="poiAmen"></div>
       </div>
+      <button id="psSat" type="button" class="psSatBtn" aria-label="Widok satelitarny"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#si-sat"/></svg></button>
       <button id="poiAskNo" type="button" class="psClose" aria-label="Zamknij">✕</button>
     </div>
     <div class="psActions" id="psActions">
@@ -2612,6 +2625,23 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   <div id="parkForm"></div>
 </div>
 
+<div id="gSatView" aria-hidden="true">
+  <div id="gSatRot"><iframe id="gSatFrame" title="Widok satelitarny" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+  <div id="gSatTools">
+    <button type="button" id="gSatRotL" aria-label="Obróć w lewo"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6.5 2.5v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" id="gSatNorth" aria-label="Północ u góry"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.5l4 9.5h-8z" fill="#e2312b"/><path d="M12 21.5l-4-9.5h8z" fill="currentColor" opacity=".6"/></svg></button>
+    <button type="button" id="gSatRotR" aria-label="Obróć w prawo"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M17.5 2.5v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div id="gSatCredit">Zdjęcia © Google</div>
+  <button type="button" id="gSatClose" aria-label="Wróć do mapy"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Wróć do mapy</button>
+</div>
+
+<div id="shareAsk" role="dialog" aria-live="polite">
+  <div class="shTitle">Udostępnić tę lokalizację?</div>
+  <div class="shAddr" id="shareAddr"></div>
+  <div class="shBtns"><button type="button" id="shareNo">Anuluj</button><button type="button" id="shareYes" class="go">Udostępnij</button></div>
+</div>
+
 <div id="flagCard" class="poiCard" role="dialog" aria-live="polite">
   <div class="poiName" id="flagTitle"></div>
   <div class="poiAddr" id="flagSub"></div>
@@ -2746,7 +2776,6 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 </div>
 
 <div id="alDetail" role="region" aria-label="Szczegóły punktu"></div>
-<button id="alSatBack" type="button" aria-label="Wróć do panelu">⬅ Wróć do panelu</button>
 
 <div id="alPickCard" role="dialog" aria-live="polite">
   <div id="alPickTxt"></div>
@@ -3685,6 +3714,20 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     for(const t of TICKS){ if(now < t.next) continue; t.next = now + t.ms; if(hid && !t.bg) continue; try{ t.fn(); }catch(e){} }
   }
   function tickRestart(){ if(tickTimer) clearInterval(tickTimer); tickTimer = setInterval(tickAll, document.hidden ? 1000 : 100); }
+  /* ---------- wspólne małe pomocnicze (używane w wielu plikach) ---------- */
+  // tekst do wstawienia w HTML (zamienia & < > " ')
+  function htmlEsc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" }[c])); }
+  // odczyt JSON z pamięci telefonu; brak wpisu lub błąd → wartość zapasowa
+  function lsJson(key, fallback){ try{ const s = localStorage.getItem(key); return s == null ? fallback : JSON.parse(s); }catch(e){ return fallback; } }
+  // dzienny limit zgłoszeń z tego telefonu: true = wolno (licznik +1), false = limit na dziś wyczerpany
+  function dailyQuota(key, max){
+    try{
+      const today = new Date().toISOString().slice(0, 10), o = JSON.parse(localStorage.getItem(key) || "{}");
+      if(o.d !== today){ o.d = today; o.n = 0; }
+      if(o.n >= max) return false;
+      o.n++; localStorage.setItem(key, JSON.stringify(o)); return true;
+    }catch(e){ return true; }
+  }
   function addTick(fn, ms, runInBackground){
     TICKS.push({ fn, ms, bg: !!runInBackground, next: Date.now() + ms });
     if(!tickTimer){ tickRestart(); document.addEventListener("visibilitychange", () => { tickRestart(); if(!document.hidden) TICKS.forEach(t => { t.next = 0; }); }); }
@@ -3860,6 +3903,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   ============================================================ */
   function toRad(d){ return d * Math.PI / 180; }
 
+  // punkt odsunięty o „m” metrów w kierunku „deg” (0 = północ, 90 = wschód)
+  function offsetLatLon(lat, lon, m, deg){
+    const b = deg * Math.PI / 180;
+    return { lat: lat + m * Math.cos(b) / 111320, lon: lon + m * Math.sin(b) / (111320 * Math.max(0.2, Math.cos(lat * Math.PI / 180))) };
+  }
   function haversine(lat1, lon1, lat2, lon2){
     const R = 6371000;
     const dLat = toRad(lat2-lat1);
@@ -5439,32 +5487,40 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
       if(!noGpsMode) addUserMarker(lat, lon);     // bez GPS znacznik pojawi się dopiero przy pierwszym odczycie
       renderUserHgvParking();
-      fetchOverpassData(lat, lon);
-      // Pokaż panel postępu od razu przy starcie (nie tylko po pierwszym skonfigurowaniu Supabase),
-      // żeby zawsze było widać co się właśnie dzieje z każdą kategorią wspólnych danych —
-      // w tym to, że kategoria ze świeżym cache NIE pobiera nic od nowa (patrz "force" niżej).
-      showSharedDataProgress();
-      loadUkMotorwayJunctionsOnce();
-      try{
-        loadMotorwayCamerasOnce();
-      }catch(e){
-        console.warn("Nie udało się uruchomić ładowania fotoradarów autostradowych:", e);
-      }
-      try{
-        loadAvgSpeedCamerasOnce();
-      }catch(e){
-        console.warn("Nie udało się uruchomić ładowania odcinkowego pomiaru prędkości:", e);
-      }
-      try{
-        loadHgvCompaniesOnce();
-      }catch(e){
-        console.warn("Nie udało się uruchomić ładowania firm/operatorów:", e);
-      }
-      try{
-        loadUkRestrictionsOnce();
-      }catch(e){
-        console.warn("Nie udało się uruchomić ładowania znaków wysokości/tonażu:", e);
-      }
+      // szybszy start: dane (drogi, fotoradary, firmy, ograniczenia) wczytują się dopiero, gdy mapa jest już narysowana
+      // (pierwsze „idle”), najpóźniej po 3 s — nie konkurują z kafelkami mapy o sieć i procesor
+      let dataStarted = false;
+      const startData = () => {
+        if(dataStarted) return; dataStarted = true;
+        try{ fetchOverpassData(lat, lon); }catch(e){ console.warn("Nie udało się uruchomić pobierania dróg:", e); }
+        // Pokaż panel postępu od razu przy starcie (nie tylko po pierwszym skonfigurowaniu Supabase),
+        // żeby zawsze było widać co się właśnie dzieje z każdą kategorią wspólnych danych —
+        // w tym to, że kategoria ze świeżym cache NIE pobiera nic od nowa (patrz "force" niżej).
+        showSharedDataProgress();
+        loadUkMotorwayJunctionsOnce();
+        try{
+          loadMotorwayCamerasOnce();
+        }catch(e){
+          console.warn("Nie udało się uruchomić ładowania fotoradarów autostradowych:", e);
+        }
+        try{
+          loadAvgSpeedCamerasOnce();
+        }catch(e){
+          console.warn("Nie udało się uruchomić ładowania odcinkowego pomiaru prędkości:", e);
+        }
+        try{
+          loadHgvCompaniesOnce();
+        }catch(e){
+          console.warn("Nie udało się uruchomić ładowania firm/operatorów:", e);
+        }
+        try{
+          loadUkRestrictionsOnce();
+        }catch(e){
+          console.warn("Nie udało się uruchomić ładowania znaków wysokości/tonażu:", e);
+        }
+      };
+      map.once("idle", startData);
+      setTimeout(startData, 3000);
     });
   }
 </script>
@@ -6593,9 +6649,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const dt = Math.min(0.1, Math.max(0.001, (t - avSm.lastT) / 1000)); avSm.lastT = t;
     // przewidywana pozycja: ostatni odczyt + prędkość × czas od odczytu (max 1,5 s)
     const age = Math.min(1.5, Math.max(0, (t - avSm.fixT) / 1000));
-    const d = avSm.v > 0.8 ? avSm.v * age : 0, hr = avSm.fixHdg * Math.PI / 180;
-    const pLat = avSm.fixLat + d * Math.cos(hr) / 111320;
-    const pLon = avSm.fixLon + d * Math.sin(hr) / (111320 * Math.max(0.2, Math.cos(avSm.fixLat * Math.PI / 180)));
+    const d = avSm.v > 0.8 ? avSm.v * age : 0;
+    const pp = offsetLatLon(avSm.fixLat, avSm.fixLon, d, avSm.fixHdg), pLat = pp.lat, pLon = pp.lon;
     const k = 1 - Math.exp(-dt / 0.15);
     avSm.lat += (pLat - avSm.lat) * k;
     avSm.lon += (pLon - avSm.lon) * k;
@@ -7396,7 +7451,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function readHgvCacheAsync(){
     return idbGet(HGV_COMPANIES_CACHE_KEY).then(c => {
       if(c && c.savedAt && Array.isArray(c.features)) return c;
-      try{ return JSON.parse(localStorage.getItem(HGV_COMPANIES_CACHE_KEY) || "null"); }catch(e){ return null; }
+      return lsJson(HGV_COMPANIES_CACHE_KEY, null);
     });
   }
   function saveHgvCache(all, failedBands){
@@ -8250,7 +8305,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     return { n, opTotal, opDone, inBase, recvNeed, recvDone, allResolved: resolved === n, issues };
   }
 
-  function shEsc(t){ return String(t).replace(/[&<>"]/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[ch])); }
+  const shEsc = htmlEsc;
 
   // trzy czytelne linie dla każdej kategorii: skąd dane, co z wysyłką do bazy, co z odbiorem z bazy
   function sharedDataLines(id){
@@ -8443,7 +8498,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   // wersja z wynikiem: zwraca Promise<liczba wysłanych wierszy> i rzuca błąd z kodem HTTP (do ręcznej synchronizacji)
   // ---- konto administratora (Supabase Auth): tylko zalogowany administrator może zapisywać do tabel wspólnych ----
   const ADMIN_SESSION_KEY = "nawigator_admin_session";
-  function adminSessionLoad(){ try{ return JSON.parse(localStorage.getItem(ADMIN_SESSION_KEY) || "null"); }catch(e){ return null; } }
+  function adminSessionLoad(){ return lsJson(ADMIN_SESSION_KEY, null); }
   function adminSessionSave(sess){
     try{ if(sess) localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(sess)); else localStorage.removeItem(ADMIN_SESSION_KEY); }catch(e){}
   }
@@ -8764,7 +8819,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }
   }
   // głos zwykłego kierowcy (jeden głos na urządzenie i drogę, można zmienić); aktualizuje też lokalne sumy
-  function loadMyRoadVotes(){ try{ return JSON.parse(localStorage.getItem(MY_ROAD_VOTES_KEY) || "{}"); }catch(e){ return {}; } }
+  function loadMyRoadVotes(){ return lsJson(MY_ROAD_VOTES_KEY, {}); }
   async function voteRoadSpeed(way, mph){
     if(!supaConfigured()) throw new Error("Brak połączenia z wspólną bazą");
     const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/rpc/vote_road_speed", {
@@ -11790,7 +11845,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     publish(res);
     return res;
   }
-  setInterval(() => {
+  addTick(() => {
     if(!routePins.length || window.routeStopCtx === "al") return;
     const np = document.getElementById("navPanel");
     if(np && np.dataset.navstate && np.dataset.navstate !== "picker") routeCancel();
@@ -11892,7 +11947,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       stopFlagMarkers.push(new maplibregl.Marker({ element: el, anchor: "bottom-left", offset: [-6, 0], pitchAlignment: "viewport", rotationAlignment: "viewport" }).setLngLat([p.lon, p.lat]).addTo(map));
     });
   }
-  setInterval(syncStopFlags, 400);
+  addTick(syncStopFlags, 400);
 
   function setNavUiState(state){
     navUiState = state;
@@ -12207,18 +12262,14 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   // dodatkowe kolumny w Supabase (bez nich zapis nadal działa, tylko bez znacznika weryfikacji):
   //   alter table public.place_names add column if not exists verified boolean, add column if not exists verified_by text;
-  function _dM(la1, lo1, la2, lo2){
-    const R = 6371000, r = Math.PI / 180;
-    const a = Math.sin((la2-la1)*r/2)**2 + Math.cos(la1*r)*Math.cos(la2*r)*Math.sin((lo2-lo1)*r/2)**2;
-    return 2 * R * Math.asin(Math.sqrt(a));
-  }
+  function _dM(la1, lo1, la2, lo2){ return haversine(la1, lo1, la2, lo2); }
   function placeNameKey(p){ return p.lat.toFixed(5) + "," + p.lon.toFixed(5) + "|" + p.name.toLowerCase(); }
   function osmHiddenLocalSet(){ try{ return new Set(JSON.parse(localStorage.getItem(PLACE_HIDE_OSM_KEY) || "[]").map(Number)); }catch(e){ return new Set(); } }
   function hideOsmCompanyLocal(id){
     try{ const s = osmHiddenLocalSet(); s.add(Number(id)); localStorage.setItem(PLACE_HIDE_OSM_KEY, JSON.stringify([...s])); }catch(e){}
     if(typeof reapplyCompanyOverrides === "function") reapplyCompanyOverrides();
   }
-  function loadPlaceMoves(){ try{ return JSON.parse(localStorage.getItem(PLACE_MOVES_KEY) || "[]"); }catch(e){ return []; } }
+  function loadPlaceMoves(){ return lsJson(PLACE_MOVES_KEY, []); }
   function recordPlaceMove(dup, to, name){
     try{
       const nk = nameTokens(name).join(" ");
@@ -12267,7 +12318,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     renderPlaceNames();
   }
   /* ---------- starsze wpisy zapisane tylko na tym urządzeniu (nigdy nie trafiły do bazy): ✏ Nazwa · 📍 Przesuń · 🗑 Usuń ---------- */
-  function placeLocalLoad(){ try{ return JSON.parse(localStorage.getItem(PLACE_NAMES_LOCAL_KEY) || "[]"); }catch(e){ return []; } }
+  function placeLocalLoad(){ return lsJson(PLACE_NAMES_LOCAL_KEY, []); }
   function placeLocalSave(list){ try{ localStorage.setItem(PLACE_NAMES_LOCAL_KEY, JSON.stringify(list)); }catch(e){} }
   function placeLocalCard(t){          // wołane z karty budynku (js/28) dla nazwy bez id z bazy
     const nk = nameTokens(t.name).join(" ");
@@ -12702,6 +12753,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   function setupPoiClick(){
     map.on("click", (e) => {
+      if(Date.now() - (window.shareHoldAt || 0) < 800) return;            // puszczenie palca po przytrzymaniu (udostępnianie, js/73)
       if(window.nmMoving){ const f = window.nmMoving; f(e.lngLat); return; }       // administrator wskazuje miejsce dla nazwy (js/44)
       if(window.alPicking || window.cvPicking) return;                    // wybór punktu pośredniego na mapie (js/50)
       if(typeof psGatePlacing !== "undefined" && psGatePlacing) return;   // administrator ustawia bramę wjazdową (js/52)
@@ -13763,7 +13815,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(r[0] === "A") return "primary";
     return "local";
   }
-  const escHtml = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+  const escHtml = htmlEsc;
   const ukBadge = ref => {
     if(!ref) return "";
     const n = ukNormRef(ref) || String(ref).toUpperCase().replace(/\s+/g, "");
@@ -17035,8 +17087,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     let s;
     if(r) s = r;
     else {
-      const hr = avSm.hdg * Math.PI / 180, d = AHEAD_FREE_M;
-      s = { lat: avSm.lat + d * Math.cos(hr) / 111320, lon: avSm.lon + d * Math.sin(hr) / (111320 * Math.max(0.2, Math.cos(avSm.lat * Math.PI / 180))), hdg: avSm.hdg };
+      s = Object.assign(offsetLatLon(avSm.lat, avSm.lon, AHEAD_FREE_M, avSm.hdg), { hdg: avSm.hdg });
     }
     s.bbId = bb.id;
     s.sc = 1;
@@ -17241,7 +17292,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function poiAdminRefresh(){
     const t = poiAskTarget, kind = t ? poiKind(t) : "", can = !!(t && isAdmin());
     $e("poiAdminRow").style.display = can ? "flex" : "none";
-    $e("poiAdminEdit").style.display = kind === "poi" ? "none" : "";
+    $e("poiAdminEdit").style.display = "";
     $e("poiAdminMove").style.display = kind === "poi" ? "none" : "";
     $e("poiEditBox").style.display = "none";
   }
@@ -17325,7 +17376,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }catch(err){ editMsg("Nie zapisano: " + (err.message || err), false); }
     finally{ btns.forEach(b => { b.disabled = false; }); }
   }
-  $e("poiAdminEdit").addEventListener("click", openEdit);
+  $e("poiAdminEdit").addEventListener("click", () => { if(typeof psInfoFormOpen === "function") psInfoFormOpen(); else openEdit(); });   // formularz z nazwą, adresem i danymi firmy — dla każdego rodzaju punktu
   // administrator: przesuń / usuń nazwę, dodaj drugą firmę w tym samym budynku
   function nmPick(msg, fn){
     hidePoiAsk(); showBanner(msg.t, msg.s, false);
@@ -18820,7 +18871,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   // punkty nieodpowiednie dla HGV (sql/along_flags.sql): wykluczone przez administratora (wszyscy) + ukryte lokalnie (zgłoszone przez tego kierowcę)
   const AL_HIDE_LS = "nav_al_hidden_v1";
   let alExcl = { t: 0, list: [] };
-  const alLocalHidden = () => { try{ return JSON.parse(localStorage.getItem(AL_HIDE_LS) || "[]"); }catch(e){ return []; } };
+  const alLocalHidden = () => { return lsJson(AL_HIDE_LS, []); };
   const alLocalHide = it => { const a = alLocalHidden(); a.push({ lat: it.lat, lon: it.lon }); try{ localStorage.setItem(AL_HIDE_LS, JSON.stringify(a.slice(-300))); }catch(e){} };
   const alIsHidden = it => alExcl.list.concat(alLocalHidden()).some(h => haversine(h.lat, h.lon, it.lat, it.lon) < 60);
   async function alLoadExcluded(){
@@ -18865,7 +18916,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     ["alongSheet", "alDetail"].forEach(id => { const el = document.getElementById(id); if(!el) return; el.addEventListener("touchstart", start, { passive: true }); el.addEventListener("touchend", end, { passive: true }); });
     const g = document.getElementById("alGrip"); if(g) g.addEventListener("click", () => alSetMin(!alEl("alongSheet").classList.contains("min")));
   })();
-  function alClearMarks(){ alSatOff(); alDetailHide(); alMarks.forEach(m => { try{ m.marker.remove(); }catch(e){} }); alMarks = []; }
+  function alClearMarks(){ alDetailHide(); alMarks.forEach(m => { try{ m.marker.remove(); }catch(e){} }); alMarks = []; }
   // miejsca pokazane na mapie wzdłuż trasy; dotknięcie numeru (na mapie lub na liście) zaznacza je — „Jedź” dopiero po zaznaczeniu
   function alFit(){
     try{
@@ -19265,59 +19316,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(await psDeleteUgc("reviews", b.dataset.rdel, true)) alUgcLoad(m); else showBanner("NIE USUNIĘTO", "Nie udało się usunąć opinii", false);
     });
     // satelita tylko dla tego obszaru
-    q(".alSatBtn").addEventListener("click", () => { if(alSat) alSatOff(); else alSatOn(m.it); });
+    q(".alSatBtn").addEventListener("click", e => gSatOpen(m.it.lat, m.it.lon, e.currentTarget));      // widok satelitarny Google w okienku w aplikacji
     alUgcLoad(m).catch(() => { const pb = q(".alPhotos"); if(pb) pb.innerHTML = '<span class="alMuted">Brak zdjęć tego miejsca.</span>'; });
   }
-
-  /* ---------- satelita tylko w obszarze wokół punktu (oszczędza kafelki Mapbox) ----------
-     Pokazujemy obszar widoczny przy zoomie 14 wokół punktu; zbliżenie jest dozwolone. Gdy widok wyjdzie poza ten obszar
-     albo oddalisz mapę poniżej zoomu 14 — wracamy do zwykłej mapy. */
-  let alSat = null, alSatTok = 0;
-  function alSatOff(note){
-    alSatTok++;
-    document.body.classList.remove("al-sat-view");
-    if(!alSat) return;
-    try{ map.off("moveend", alSat.fn); }catch(e){}
-    alSat = null;
-    try{ removeSatLayer(); }catch(e){}
-    document.querySelectorAll(".alSatBtn").forEach(b => b.classList.remove("on"));
-    if(alEl("alDetail") && alDetIdx >= 0) alDetailPlace();
-    if(note) showBanner("ZWYKŁA MAPA", note, false);
-  }
-  function alSatOn(it){
-    if(!/^pk\./.test(mapboxToken || "")){ showBanner("SATELITA", "Brak tokena Mapbox (Ustawienia → Mapa)", false); return; }
-    if(document.body.classList.contains("sat-on")){ showBanner("SATELITA", "Satelita jest już włączona w ustawieniach mapy", false); return; }
-    alSatOff();
-    const tok = ++alSatTok;
-    followUser = false; try{ updateLocateBtnVisibility(); }catch(e){}
-    document.body.classList.add("al-sat-view");        // czysty widok: bez panelu i ikon, tylko przycisk powrotu
-    map.easeTo({ center: [it.lon, it.lat], zoom: 16.5, pitch: 0, bearing: 0, duration: 500, offset: [0, 0] });
-    setTimeout(() => {
-      if(tok !== alSatTok) return;
-      try{
-        // obszar = to, co widać przy zoomie 14 wokół punktu (przy 16,5 widok jest 2^2,5× mniejszy); zbliżanie wolno, oddalenie poniżej 15 = zwykła mapa
-        const bb = map.getBounds(), c = map.getCenter(), k = Math.pow(2, 16.5 - 14);
-        const bounds = [c.lng - (c.lng - bb.getWest()) * k, c.lat - (c.lat - bb.getSouth()) * k, c.lng + (bb.getEast() - c.lng) * k, c.lat + (bb.getNorth() - c.lat) * k];
-        removeSatLayer();
-        map.addSource("mapbox-sat", { type: "raster", tileSize: 256, minzoom: 14, maxzoom: 20, bounds,
-          tiles: [`https://api.mapbox.com/styles/v1/mapbox/${satStyleId()}/tiles/256/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(mapboxToken)}`],
-          attribution: "© Mapbox © Maxar © OpenStreetMap" });
-        let beforeId;
-        try{ const L = map.getStyle().layers, i = satBaseTopId ? L.findIndex(l => l.id === satBaseTopId) : -1; if(i >= 0 && L[i + 1]) beforeId = L[i + 1].id; }catch(e){}
-        map.addLayer({ id: "mapbox-sat", type: "raster", source: "mapbox-sat", paint: { "raster-fade-duration": 0 } }, beforeId);
-        try{ applySatBrightness(); }catch(e){}
-        const fn = () => {
-          if(!alSat) return;
-          const cc = map.getCenter(), z = map.getZoom(), b = alSat.bounds;
-          if(z < 15 || cc.lng < b[0] || cc.lng > b[2] || cc.lat < b[1] || cc.lat > b[3]) alSatOff("Wyszedłeś poza obszar satelity — wróciłem do zwykłej mapy");
-        };
-        alSat = { bounds, fn };
-        map.on("moveend", fn);
-        document.querySelectorAll(".alSatBtn").forEach(b => b.classList.add("on"));
-      }catch(e){ console.warn("Satelita (Po drodze):", e); alSatOff(); }
-    }, 620);
-  }
-  { const sb = document.getElementById("alSatBack"); if(sb) sb.addEventListener("click", () => alSatOff()); }
 
   async function alExclude(it){      // administrator: punkt znika z listy u wszystkich kierowców
     if(!isAdmin()) return;
@@ -19335,12 +19336,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   const AL_RATE_KEY = "nav_al_rate_v1";
   async function alReport(it){       // kierowca: zgłoszenie do administratora; u zgłaszającego punkt znika od razu
     if(typeof accNeedLogin === "function" && accNeedLogin("zgłosić punkt jako nieodpowiedni dla HGV")) return;
-    try{
-      const today = new Date().toISOString().slice(0, 10), o = JSON.parse(localStorage.getItem(AL_RATE_KEY) || "{}");
-      if(o.d !== today){ o.d = today; o.n = 0; }
-      if(o.n >= 15){ showBanner("LIMIT ZGŁOSZEŃ", "Dziś wysłano już 15 zgłoszeń — spróbuj jutro", false); return; }
-      o.n++; localStorage.setItem(AL_RATE_KEY, JSON.stringify(o));
-    }catch(e){}
+    if(!dailyQuota(AL_RATE_KEY, 15)){ showBanner("LIMIT ZGŁOSZEŃ", "Dziś wysłano już 15 zgłoszeń — spróbuj jutro", false); return; }
     try{ await psRest("POST", "along_flags", [{ kind: alKind, name: it.name, lat: it.lat, lon: it.lon, status: "pending", device: getDeviceId() }], "return=minimal"); }catch(e){ console.warn("Zgłoszenie punktu:", e); }
     alLocalHide(it);
     showBanner("ZGŁOSZONE", "Administrator sprawdzi, czy punkt nadaje się dla HGV", false);
@@ -19606,7 +19602,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   const psSheet = () => $p("poiAsk");
   const PS_LOCAL_KEY = "nav_poi_ugc_v1", PS_GATES_KEY = "nav_poi_gates_v1";
   const PS_GATE_MIN_ZOOM = 16;
-  const psEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" }[c]));
+  const psEsc = htmlEsc;
   const psNorm = s => String(s || "").toLowerCase().replace(/[^a-z0-9ąćęłńóśźż]+/g, "");
   const psKey = t => psNorm(t.name) + "@" + t.lat.toFixed(4) + "," + t.lon.toFixed(4);
 
@@ -20102,7 +20098,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   /* ---------- dane firmy poprawione przez administratora (mają pierwszeństwo przed OSM i TomTom) ---------- */
   const PS_OV_KEY = "nav_poi_override_v1";
-  const psOvLocal = () => { try{ return JSON.parse(localStorage.getItem(PS_OV_KEY) || "[]"); }catch(e){ return []; } };
+  const psOvLocal = () => { return lsJson(PS_OV_KEY, []); };
   const psOvLocalSave = arr => { try{ localStorage.setItem(PS_OV_KEY, JSON.stringify(arr)); }catch(e){} };
   /* ---------- własne nazwy punktów z mapy (Subway, poczta, bank…): od razu w karcie i na samej mapie ---------- */
   let psRenames = [], psRenamesAt = 0, psRnSig = "";
@@ -20215,7 +20211,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     else $p("poiEditBox").style.display = "none";
     psSetState("full");
   }
-  function psInfoFormClose(){ $p("psInfoForm").classList.remove("open"); $p("poiEditBox").style.display = "none"; $p("psInfoEditBtn").parentNode.style.display = ""; }
+  function psInfoFormClose(){ $p("psInfoForm").classList.remove("open"); $p("poiEditBox").style.display = "none"; $p("psInfoEditBtn").parentNode.style.display = "";  if(typeof poiAdminRefresh === "function") poiAdminRefresh(); }
 
   // zapis własnych (potwierdzonych) danych firmy — to nasze dane, wolno je trzymać bezterminowo
   let psWriteErr = "";
@@ -20238,12 +20234,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   }
   const PS_SUGG_KEY = "nav_poi_sugg_v1";
   function psSuggRateOk(){
-    try{
-      const today = new Date().toISOString().slice(0, 10), o = JSON.parse(localStorage.getItem(PS_SUGG_KEY + "_rate") || "{}");
-      if(o.d !== today){ o.d = today; o.n = 0; }
-      if(o.n >= 10) return false;
-      o.n++; localStorage.setItem(PS_SUGG_KEY + "_rate", JSON.stringify(o)); return true;
-    }catch(e){ return true; }
+    return dailyQuota(PS_SUGG_KEY + "_rate", 10);
   }
   async function psSuggestSave(){          // kierowca proponuje poprawkę; administrator zatwierdza w Ustawieniach → 🚧 Zgłoszenia
     const t = poiAskTarget; if(!t) return;
@@ -20486,12 +20477,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       else if(row) row.innerHTML = `<button class="psAddBtn" data-act="cam" type="button">📷 Zrób zdjęcie</button><button class="psAddBtn" data-act="gal" type="button">🖼 Z galerii</button>`;
       else $p("psAsking").classList.add("photo"), psSheet().classList.add("asking");
     });
-    $p("psShare").addEventListener("click", async () => {
+    $p("psShare").addEventListener("click", () => {
       const t = poiAskTarget; if(!t) return;
-      const url = "https://www.google.com/maps?q=" + t.lat + "," + t.lon;
-      const text = (t.name || "Miejsce") + (t.address ? " — " + t.address : "");
-      try{ if(navigator.share){ await navigator.share({ title: t.name || "Lokalizacja", text, url }); return; } }catch(e){ if(e && e.name === "AbortError") return; }
-      try{ await navigator.clipboard.writeText(text + "\n" + url); showBanner("SKOPIOWANO", "Link do lokalizacji jest w schowku", false); }catch(e){ showBanner("UDOSTĘPNIANIE", url, false); }
+      appShareLocation(t.lat, t.lon, t.name, t.address);       // link do naszej aplikacji z pinezką (js/73)
     });
     try{ new MutationObserver(() => { const sh = psSheet(); if(sh && sh.classList.contains("show") && PS.state === "peek"){ psMeasure(); sh.style.height = PS.peekH + "px"; } }).observe(document.getElementById("poiAskAddr"), { childList: true, characterData: true, subtree: true }); }catch(e){}
     $p("psStars").addEventListener("click", e => {
@@ -20597,8 +20585,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   const HGV_LOCAL_KEY = "nav_hgv_local_v1";
   const HGV_RATE_KEY = "nav_hgv_rate_v1";
   const hgvEl = id => document.getElementById(id);
-  const hgvEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" }[c]));
-  const hgvLocalLoad = () => { try{ return JSON.parse(localStorage.getItem(HGV_LOCAL_KEY) || "[]"); }catch(e){ return []; } };
+  const hgvEsc = htmlEsc;
+  const hgvLocalLoad = () => { return lsJson(HGV_LOCAL_KEY, []); };
   const hgvLocalSave = a => { try{ localStorage.setItem(HGV_LOCAL_KEY, JSON.stringify(a.slice(-60))); }catch(e){} };
 
   /* ---------- wartości: tony / metry (wysokość także w stopach i calach: 13'6", 12-6) ---------- */
@@ -20691,12 +20679,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   /* ---------- zgłoszenie z chorągiewki ---------- */
   function hgvRateOk(){
-    try{
-      const today = new Date().toISOString().slice(0, 10), o = JSON.parse(localStorage.getItem(HGV_RATE_KEY) || "{}");
-      if(o.d !== today){ o.d = today; o.n = 0; }
-      if(o.n >= 10) return false;
-      o.n++; localStorage.setItem(HGV_RATE_KEY, JSON.stringify(o)); return true;
-    }catch(e){ return true; }
+    return dailyQuota(HGV_RATE_KEY, 10);
   }
   async function hgvPlaceLabel(lat, lon){
     try{
@@ -21388,7 +21371,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   let PK = { cur: null, form: null, rows: [] };
   const $k = id => document.getElementById(id);
 
-  function pkLocalLoad(){ try{ return JSON.parse(localStorage.getItem(PK_LOCAL) || "[]"); }catch(e){ return []; } }
+  function pkLocalLoad(){ return lsJson(PK_LOCAL, []); }
   function pkLocalSave(a){ try{ localStorage.setItem(PK_LOCAL, JSON.stringify(a.slice(-200))); }catch(e){} }
   const pkNear = (r, c) => Math.abs(r.lat - c.lat) <= PK_BOX && Math.abs(r.lon - c.lon) <= PK_BOX;
   function pkAgo(iso){
@@ -22725,9 +22708,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     });
     document.addEventListener("navtab", e => { if(e.detail === "users") accAdminLoad(false); });
     accRenderUi();
-    setInterval(accBeat, ACC_BEAT_MS);
+    addTick(accBeat, ACC_BEAT_MS);
     document.addEventListener("visibilitychange", () => { if(!document.hidden) accBeat(); });
-    setInterval(() => { const l = accEl("usrList"); if(l && l.offsetParent && !document.hidden) accAdminLoad(true, true); }, 30000);   // zakładka Użytkownicy otwarta → kropki na żywo
+    addTick(() => { const l = accEl("usrList"); if(l && l.offsetParent && !document.hidden) accAdminLoad(true, true); }, 30000);   // zakładka Użytkownicy otwarta → kropki na żywo
     const fresh = accHandleReturn();
     if(accLoggedIn() && supaConfigured()) setTimeout(() => accSync(fresh && !accRecovery), fresh ? 1200 : 4000);
     if(accRecovery) setTimeout(() => accShow("newpass"), 900);
@@ -23235,12 +23218,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       cvRefreshAll(); return;
     }
     if(typeof accNeedLogin === "function" && accNeedLogin("zgłosić nieaktywny fotoradar")) return;
-    try{
-      const today = new Date().toISOString().slice(0, 10), o = JSON.parse(localStorage.getItem("nav_cam_rate_v1") || "{}");
-      if(o.d !== today){ o.d = today; o.n = 0; }
-      if(o.n >= 15){ showBanner("LIMIT ZGŁOSZEŃ", "Dziś wysłano już 15 zgłoszeń — spróbuj jutro", false); return; }
-      o.n++; localStorage.setItem("nav_cam_rate_v1", JSON.stringify(o));
-    }catch(e){}
+    if(!dailyQuota("nav_cam_rate_v1", 15)){ showBanner("LIMIT ZGŁOSZEŃ", "Dziś wysłano już 15 zgłoszeń — spróbuj jutro", false); return; }
     cvHideCard();
     try{ await psRest("POST", "camera_flags", [{ kind: t.kind, name: nm, lat: t.lat, lon: t.lon, status: "pending", device: getDeviceId() }], "return=minimal"); }catch(e){ console.warn("Zgłoszenie fotoradaru:", e); }
     cvLocalAdd(t.lat, t.lon);       // u zgłaszającego fotoradar znika od razu
@@ -24021,6 +23999,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   const LAYERS = [
     [() => !!document.querySelector("#areaList"), () => { asListClose(); return true; }],
     [() => hasCls("accModal", "show"), () => click("accClose")],
+    [() => hasCls("gSatView", "show"), () => click("gSatClose")],
+    [() => hasCls("shareAsk", "show"), () => click("shareNo")],
     [() => hasCls("psViewer", "show"), () => hide("psViewer")],
     [() => hasCls("camCard", "show"), () => click("camClose")],
     [() => hasCls("avgPickBar", "show"), () => click("avgPickCancel")],
@@ -24501,71 +24481,6 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   }
 </script>
 <script>
-/* ===== Szybkie zgłoszenie w jeździe 3D =====
-   Kierowca najpierw wybiera w menu zgłoszeń (trójkąt z plusem) „fotoradar”. Potem przy pojeździe jedzie przycisk dzielony:
-   lewa połowa ◀ stawia wybrany fotoradar / kamerę po LEWEJ stronie drogi, prawa ▶ po PRAWEJ. Typ (Fotoradar | Kamera) można przełączyć nad przyciskiem. */
-safeInit("szybkie zgłoszenie fotoradaru", () => {
-  let mk = null, shown = false, qrKind = null, idle = 0;
-  const SIDE_M = 9;                    // tyle metrów od osi jazdy
-  function sidePoint(side){
-    const b = (currentHeading + (side === "left" ? -90 : 90)) * Math.PI / 180;
-    return { lat: lastPos.lat + SIDE_M * Math.cos(b) / 111320, lon: lastPos.lon + SIDE_M * Math.sin(b) / (111320 * Math.cos(lastPos.lat * Math.PI / 180)) };
-  }
-  function paintKind(){
-    if(!mk) return;
-    const el = mk.getElement();
-    el.querySelectorAll("[data-k]").forEach(x => x.classList.toggle("on", x.dataset.k === qrKind));
-  }
-  function build(){
-    const el = document.createElement("div");
-    el.className = "qrFlag";
-    el.innerHTML = '<div class="qrKind"><button type="button" data-k="cam">Fotoradar</button><button type="button" data-k="avg">Kamera</button><button type="button" data-x="1" aria-label="Zamknij">✕</button></div>' +
-      '<div class="qrBtns"><button type="button" data-side="left" aria-label="Po lewej stronie"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Lewa</b></button>' +
-      '<button type="button" data-side="right" aria-label="Po prawej stronie"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Prawa</b></button></div>';
-    el.addEventListener("click", e => {
-      e.stopPropagation();
-      const k = e.target.closest("[data-k]"); if(k){ qrKind = k.dataset.k; paintKind(); return; }
-      if(e.target.closest("[data-x]")){ qrKind = null; tick(); return; }
-      const b = e.target.closest("[data-side]"); if(!b || !lastPos) return;
-      if(typeof accNeedLogin === "function" && accNeedLogin("dodać punkt na mapie", { type: "flag", kind: "camera" })) return;
-      const pt = sidePoint(b.dataset.side);
-      if(qrKind === "cam"){
-        commitCamera(pt.lat, pt.lon);
-        el.classList.add("done"); setTimeout(() => el.classList.remove("done"), 1500);
-      } else {
-        if(!window.cvPicking) cvPickStart();
-        if(window.cvPicking && cvPick && !cvPick.pts.some(p => cvNear(p[0], p[1], pt.lat, pt.lon, 6))){
-          cvPick.pts.push([Math.round(pt.lat * 1e6) / 1e6, Math.round(pt.lon * 1e6) / 1e6]); cvPickChanged(); try{ cvAddTone(); }catch(err){}
-        }
-      }
-    });
-    ["mousedown", "touchstart", "pointerdown"].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
-    return new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -34], pitchAlignment: "viewport", rotationAlignment: "viewport" });
-  }
-  // dotknięcie „Fotoradar” w menu zgłoszeń podczas jazdy w 3D: zamiast chorągiewki włącza się przycisk przy pojeździe
-  document.addEventListener("click", e => {
-    if(!e.target.closest || !e.target.closest("#btnReportCamera")) return;
-    if(!(map && lastPos && map.getPitch() >= 30 && typeof cvDriving === "function" && cvDriving())) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    qrKind = "cam"; try{ closeReportMenu(); }catch(err){}
-    tick();
-  }, true);
-  function tick(){
-    if(!map || !map.getPitch) return;
-    const driving = !!lastPos && typeof cvDriving === "function" && cvDriving();
-    if(!driving){ if(++idle > 25) qrKind = null; } else idle = 0;
-    const want = !!qrKind && !!lastPos && map.getPitch() >= 30 && !flagDraft && !document.body.classList.contains("flag-placing");
-    if(want){
-      if(!mk) mk = build();
-      mk.setLngLat([lastPos.lon, lastPos.lat]);
-      if(!shown){ mk.addTo(map); shown = true; }
-      paintKind();
-    } else if(shown){ mk.remove(); shown = false; }
-  }
-  setInterval(tick, 400);
-});
-</script>
-<script>
 /* ===== js/72-section-drive.js — Odcinkowy pomiar prędkości: kierowca „Rozpocznij → Zakończ”, typ odcinka, miesięczne pytanie przy robotach =====
    Wybór żółtej kamery („Odcinkowy”) w oknie zgłoszenia fotoradaru (js/20) uruchamia ten panel zamiast ręcznego wskazywania kamer (administrator ma stare narzędzie js/64).
    Start: żółta ikona po lewej stronie drogi (do przesunięcia) + liczenie średniej. Koniec: druga żółta ikona (ostatnia, do przesunięcia) + pytanie: stały pomiar czy roboty drogowe.
@@ -24579,8 +24494,7 @@ safeInit("odcinkowy pomiar — start/koniec", () => {
   const fresh = () => lastPos && Date.now() - lastPos.t < 15000;
   const r5 = v => Math.round(v * 1e5) / 1e5;
   function leftPoint(){
-    const b = (currentHeading - 90) * Math.PI / 180;
-    return { lat: lastPos.lat + ASD.SIDE_M * Math.cos(b) / 111320, lon: lastPos.lon + ASD.SIDE_M * Math.sin(b) / (111320 * Math.cos(lastPos.lat * Math.PI / 180)) };
+    return offsetLatLon(lastPos.lat, lastPos.lon, ASD.SIDE_M, currentHeading - 90);
   }
   function camMarker(label){
     const el = document.createElement("div"); el.className = "asdCam";
@@ -24594,7 +24508,7 @@ safeInit("odcinkowy pomiar — start/koniec", () => {
     bar.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if(b) act(b.dataset.a); });
     document.body.appendChild(bar);
   }
-  function btns(list){ sel("#asdBtns").innerHTML = list.map(([a, t, c]) => '<button type="button" data-a="' + a + '" class="' + (c || "") + '">' + t + '</button>').join(""); }
+  function btns(list){ const h = list.map(([a, t, c]) => '<button type="button" data-a="' + a + '" class="' + (c || "") + '">' + t + '</button>').join(""); if(bar._bh !== h){ bar._bh = h; sel("#asdBtns").innerHTML = h; } }
   function render(){
     if(!bar) build();
     bar.classList.toggle("show", !!asd);
@@ -24604,8 +24518,8 @@ safeInit("odcinkowy pomiar — start/koniec", () => {
     const s = asd.state;
     sel("#asdTitle").textContent = s === "check" ? "Odcinkowy pomiar — roboty drogowe" : "Odcinkowy pomiar prędkości";
     if(s === "idle"){ sel("#asdTxt").textContent = "Naciśnij w chwili, gdy mijasz pierwszą kamerę."; btns([["start", "▶ Rozpocznij pomiar", "go"]]); }
-    else if(s === "run"){ const v = mph(); sel("#asdTxt").textContent = "Średnia " + (v == null ? "–" : v + " mph") + " · " + (asd.dist / 1609.344).toFixed(1) + " mi. Żółtą ikonę możesz przesunąć."; btns([["end", "■ Zakończ odcinkowy pomiar prędkości", "stop"]]); }
-    else if(s === "ask"){ sel("#asdTxt").textContent = "Przesuń ikony na właściwe miejsca. Co to za odcinek?"; btns([["fixed", "Stały odcinkowy pomiar"], ["roadworks", "Roboty drogowe"], ["x", "Anuluj"]]); }
+    else if(s === "run"){ const v = mph(); sel("#asdTxt").textContent = "Średnia " + (v == null ? "–" : v + " mph") + " · " + (asd.dist / 1609.344).toFixed(1) + " mi. Ikonę START możesz przesunąć palcem."; btns([["end", "■ Zakończ odcinkowy pomiar prędkości", "stop"]]); }
+    else if(s === "ask"){ sel("#asdTxt").textContent = "Żółte ikony START i OSTATNIA możesz przesunąć palcem. Co to za odcinek?"; btns([["fixed", "Stały odcinkowy pomiar"], ["roadworks", "Roboty drogowe"], ["x", "Anuluj"]]); }
     else if(s === "check"){ sel("#asdTxt").textContent = "Czy ten odcinkowy pomiar prędkości nadal działa?"; btns([["yes", "Tak, działa"], ["no", "Nie działa"], ["x", "Nie wiem"]]); }
     else { sel("#asdTxt").textContent = asd.note || ""; btns([["x", "OK"]]); }
   }
@@ -24682,7 +24596,7 @@ safeInit("odcinkowy pomiar — start/koniec", () => {
       dead = new Set(Object.keys(g).filter(k => { const a = g[k]; return a.length >= ASD.NEED && a.filter(r => !r.still).length * 2 > a.length && a.filter(r => r.mph != null && r.mph > r.lim).length * 2 > a.length; }).map(Number));
     }catch(e){}
   }
-  setInterval(async () => {
+  addTick(async () => {
     try{
       if(!map || !cvEdits) return;
       loadVotes();
@@ -24699,6 +24613,141 @@ safeInit("odcinkowy pomiar — start/koniec", () => {
       }
     }catch(e){}
   }, 5000);
+});
+</script>
+<script>
+/* ===== js/73-share-hold.js (+ link do pinezki w NASZEJ aplikacji ?pin=lat,lon&n=nazwa; okno satelity Google gSatOpen) — przytrzymanie palca na mapie (~0,7 s) → okno „Udostępnić tę lokalizację?” =====
+   Kropka w miejscu przytrzymania, adres (darmowe odwrotne geokodowanie, jeśli dostępne), „Udostępnij” = systemowe udostępnianie
+   (link do naszej aplikacji), bez niego kopiowanie do schowka. Nie działa w trybach, w których przytrzymanie ma już inne znaczenie. */
+safeInit("udostępnianie lokalizacji przytrzymaniem", () => whenMapReady(() => {
+  const HOLD_MS = 700, MOVE_PX = 12;
+  const box = document.getElementById("shareAsk"), addrEl = document.getElementById("shareAddr");
+  let timer = null, start = null, dot = null, cur = null, seq = 0;
+  const cancel = () => { if(timer){ clearTimeout(timer); timer = null; } start = null; };
+  function busy(pt){
+    const b = document.body.classList;
+    if(window.nmMoving || window.alPicking || window.cvPicking || window.pickMapPicking || window.cmMoving) return true;
+    if(b.contains("flag-placing") || b.contains("avg-drive")) return true;
+    if(typeof routeEditMode !== "undefined" && routeEditMode) return true;
+    if(typeof navUiState !== "undefined" && navUiState === "picker") return true;
+    if(typeof psGatePlacing !== "undefined" && psGatePlacing) return true;
+    try{ if(typeof destPinPhase === "function" && destPinPhase()) return true; }catch(e){}
+    try{ if(typeof isAdmin === "function" && isAdmin()){ if(typeof seSignAt === "function" && seSignAt(pt)) return true; if(typeof cmHit === "function" && cmHit(pt)) return true; } }catch(e){}
+    return false;
+  }
+  function down(e){
+    cancel();
+    const oe = e.originalEvent;
+    if((e.points && e.points.length > 1) || (oe && oe.touches && oe.touches.length > 1)) return;
+    const t = oe && oe.target; if(t && t.closest && t.closest(".maplibregl-marker")) return;
+    if(busy(e.point)) return;
+    start = { x: e.point.x, y: e.point.y, ll: e.lngLat };
+    timer = setTimeout(fire, HOLD_MS);
+  }
+  function move(e){ if(start && Math.hypot(e.point.x - start.x, e.point.y - start.y) > MOVE_PX) cancel(); }
+  function fire(){
+    timer = null; if(!start) return;
+    const ll = start.ll; start = null;
+    window.shareHoldAt = Date.now();
+    try{ navigator.vibrate && navigator.vibrate(30); }catch(e){}
+    open(ll.lat, ll.lng);
+  }
+  async function open(lat, lon){
+    cur = { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6, addr: "" };
+    if(!dot){ const el = document.createElement("div"); el.className = "shareDot"; dot = new maplibregl.Marker({ element: el }); }
+    dot.setLngLat([cur.lon, cur.lat]).addTo(map);
+    addrEl.textContent = cur.lat.toFixed(5) + ", " + cur.lon.toFixed(5);
+    box.classList.add("show");
+    const my = ++seq;
+    try{
+      if(typeof freeReverse !== "function") return;
+      const a = await freeReverse(cur.lat, cur.lon);
+      if(my !== seq || !a) return;
+      const txt = [[a.streetNumber, a.streetName].filter(Boolean).join(" "), a.municipality, a.postalCode].filter(Boolean).join(", ");
+      if(txt){ cur.addr = txt; addrEl.textContent = txt; }
+    }catch(e){}
+  }
+  function close(){ seq++; box.classList.remove("show"); if(dot) dot.remove(); cur = null; }
+  async function share(){
+    const c = cur; if(!c) return; close();
+    appShareLocation(c.lat, c.lon, "", c.addr);
+  }
+  document.getElementById("shareNo").addEventListener("click", close);
+  document.getElementById("shareYes").addEventListener("click", share);
+  map.on("click", () => { if(box.classList.contains("show") && Date.now() - (window.shareHoldAt || 0) > 800) close(); });
+  map.on("touchstart", down); map.on("mousedown", down);
+  map.on("touchmove", move); map.on("mousemove", move);
+  ["touchend", "touchcancel", "mouseup", "dragstart", "zoomstart", "rotatestart", "pitchstart"].forEach(ev => map.on(ev, cancel));
+  map.getCanvasContainer().addEventListener("contextmenu", e => e.preventDefault());
+}));
+
+/* ---------- link do pinezki w naszej aplikacji (bez Google Maps) ---------- */
+function appPinLink(lat, lon, name){
+  const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : null;
+  if(!base) return null;
+  return base + "?pin=" + (Math.round(lat * 1e6) / 1e6) + "," + (Math.round(lon * 1e6) / 1e6) + (name ? "&n=" + encodeURIComponent(String(name).slice(0, 80)) : "");
+}
+async function appShareLocation(lat, lon, name, addr){
+  const url = appPinLink(lat, lon, name);
+  if(!url){ showBanner("UDOSTĘPNIANIE", "Link działa w aplikacji otwartej z internetu (GitHub Pages), nie z pliku na telefonie", false); return; }
+  const text = (name || "Lokalizacja") + (addr ? " — " + addr : "");
+  try{ if(navigator.share){ await navigator.share({ title: name || "Lokalizacja", text, url }); return; } }catch(e){ if(e && e.name === "AbortError") return; }
+  try{ await navigator.clipboard.writeText(text + "\n" + url); showBanner("SKOPIOWANO", "Link do lokalizacji jest w schowku", false); }catch(e){ showBanner("LINK", url, false); }
+}
+// otwarcie aplikacji z linku ?pin=… → mapa w tym miejscu + karta miejsca (Jedź / Zaplanuj trasę)
+safeInit("pinezka z udostępnionego linku", () => {
+  let q; try{ q = new URLSearchParams(location.search); }catch(e){ return; }
+  const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(q.get("pin") || ""); if(!m) return;
+  const lat = +m[1], lon = +m[2], name = (q.get("n") || "").trim() || "Udostępniona lokalizacja";
+  if(!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return;
+  try{ history.replaceState(history.state, "", location.pathname); }catch(e){}
+  whenMapReady(() => setTimeout(() => {
+    try{ map.fire("dragstart"); }catch(e){}           // pierwszy odczyt GPS nie przeniesie mapy na pojazd
+    followUser = false; try{ updateLocateBtnVisibility(); }catch(e){}
+    map.jumpTo({ center: [lon, lat], zoom: 16 });
+    try{ showPoiAsk(name, lat, lon); }catch(e){ console.warn("Pinezka z linku:", e); }
+  }, 900));
+});
+
+/* ---------- satelita Google w okienku: animacja „przycisk rośnie na cały ekran”, gesty Google (szczypanie, 2× dotknięcie), obrót przyciskami, powrót przyciskiem ---------- */
+const gSat = { from: null };
+function gSatRect(el){
+  const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null, W = innerWidth, H = innerHeight;
+  if(!r || !r.width) return "inset(50% 50% 50% 50% round 30px)";
+  return "inset(" + r.top + "px " + (W - r.right) + "px " + (H - r.bottom) + "px " + r.left + "px round " + Math.min(r.width, r.height) / 2 + "px)";
+}
+function gSatOpen(lat, lon, fromEl){
+  const v = document.getElementById("gSatView"), f = document.getElementById("gSatFrame");
+  if(!v || !f || lat == null || lon == null) return;
+  gSat.from = fromEl || null;
+  f.src = "https://maps.google.com/maps?q=" + lat + "," + lon + "&t=k&z=18&hl=pl&output=embed";
+  gSatSize(); gSatTurn(null);
+  v.style.transition = "none"; v.style.clipPath = gSatRect(fromEl);
+  v.classList.add("show"); v.setAttribute("aria-hidden", "false");
+  void v.offsetWidth;
+  v.style.transition = ""; v.style.clipPath = "inset(0px 0px 0px 0px round 0px)";
+}
+function gSatClose(){
+  const v = document.getElementById("gSatView"), f = document.getElementById("gSatFrame");
+  if(!v || !v.classList.contains("show")) return;
+  const src = gSat.from && document.body.contains(gSat.from) && gSat.from.offsetParent ? gSat.from : null;
+  v.style.clipPath = gSatRect(src);
+  setTimeout(() => { v.classList.remove("show"); v.setAttribute("aria-hidden", "true"); v.style.clipPath = ""; if(f) f.src = "about:blank"; }, 380);
+}
+// obrót podglądu (Google w osadzonym oknie nie obraca mapy sam — obracamy całe okno; gesty w środku działają dalej)
+function gSatSize(){ const v = document.getElementById("gSatView"); if(v) v.style.setProperty("--gsd", Math.ceil(Math.hypot(innerWidth, innerHeight)) + "px"); }
+function gSatTurn(step){
+  const v = document.getElementById("gSatView"); if(!v) return;
+  gSat.rot = step == null ? 0 : (gSat.rot || 0) + step;
+  v.style.setProperty("--gsr", gSat.rot + "deg");
+}
+safeInit("okno satelity Google", () => {
+  document.getElementById("gSatRotL").addEventListener("click", () => gSatTurn(-30));
+  document.getElementById("gSatRotR").addEventListener("click", () => gSatTurn(30));
+  document.getElementById("gSatNorth").addEventListener("click", () => gSatTurn(null));
+  addEventListener("resize", gSatSize);
+  document.getElementById("gSatClose").addEventListener("click", gSatClose);
+  document.getElementById("psSat").addEventListener("click", e => { const t = poiAskTarget; if(t) gSatOpen(t.lat, t.lon, e.currentTarget); });
 });
 </script>
 <div id="satAttrib">© Mapbox © Maxar © OpenStreetMap</div>
