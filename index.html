@@ -828,10 +828,12 @@
   /* lista podpowiedzi startu / punktu pośredniego otwarta → panel celu chowa się, żeby jej nie zasłaniał */
   body:has(#navOriginSuggestions.open) #navTopBar #navDestRow, body:has(.navWaypointWrap .navSuggestions.open) #navTopBar #navDestRow{ display:none; }
   #pickAddWrap{ position:relative; }
-  #pickAddWrap #pickAddInput{ padding-right:112px; box-sizing:border-box; }
+  #pickAddWrap #pickAddInput{ padding-right:164px; box-sizing:border-box; }
   #pickAddMapBtn{ position:absolute; right:6px; top:6px; bottom:6px; display:flex; align-items:center; gap:5px; padding:0 11px; border:none; border-radius:10px;
     background:color-mix(in srgb, var(--accent, #0b7a6d) 16%, transparent); color:var(--accent, #0b7a6d); font-size:13px; font-weight:700; cursor:pointer; }
   #pickAddMapBtn svg{ width:16px; height:16px; }
+  #pickAddGoBtn{ position:absolute; right:104px; top:50%; margin-top:-18px; height:36px; width:40px; display:flex; align-items:center; justify-content:center; border:none; border-radius:10px; background:var(--accent, #0b7a6d); color:#fff; padding:0; }
+  #pickAddGoBtn svg{ width:20px; height:20px; }
   #pickAddMapBtn.on{ background:var(--accent, #0b7a6d); color:#fff; }
   body.pick-map-point #map{ cursor:crosshair; }
   /* X do szybkiego czyszczenia pól (widoczny tylko gdy w polu jest tekst) */
@@ -1633,6 +1635,20 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   #avdBar #avdProblem{ min-height:32px; font-size:12px; font-weight:600; opacity:.75; }
   #avdBar #avdDel{ color:#ff6b5e; }
   body.avd-open #speedCluster, body.avd-open #btnLocate{ translate:0 calc(-1 * var(--avd-h, 0px)); }
+
+  /* odcinkowy pomiar: start / koniec (js/72) */
+  #asdBar{ display:none; position:fixed; left:10px; right:10px; max-width:460px; margin:0 auto; z-index:61; flex-direction:column; gap:8px; padding:10px 12px; border-radius:16px; background:var(--panel-bg, #fff); color:var(--panel-fg, #111); border:1px solid var(--panel-border, #ccc); box-shadow:0 6px 24px rgba(0,0,0,.35); }
+  #asdBar.show{ display:flex; }
+  #asdBar .asdHead{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:800; font-size:16px; }
+  #asdBar #asdTxt{ font-size:15px; line-height:1.3; }
+  #asdBar .asdBtns{ display:flex; flex-wrap:wrap; gap:8px; }
+  #asdBar button{ border:1px solid var(--panel-border, #ccc); background:transparent; color:inherit; border-radius:12px; font:800 15px 'Inter',sans-serif; padding:12px 14px; min-height:48px; cursor:pointer; }
+  #asdBar .asdBtns button{ flex:1 1 140px; }
+  #asdBar .asdBtns button.go{ background:#19a974; border-color:#19a974; color:#fff; }
+  #asdBar .asdBtns button.stop{ background:#d9302c; border-color:#d9302c; color:#fff; }
+  .asdCam{ display:flex; flex-direction:column; align-items:center; cursor:grab; touch-action:none; }
+  .asdCam svg{ filter:drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+  .asdCam b{ margin-top:2px; padding:1px 6px; border-radius:6px; background:#111; color:#FFD400; font:800 10px 'Inter',sans-serif; letter-spacing:.5px; }
   /* ---------- Konsola debugowania ---------- */
   #debugConsole{
     position:fixed; left:10px; right:10px;
@@ -2740,6 +2756,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       <div id="pickStops"></div>
       <div id="pickAddWrap" class="navStopWrap" style="display:none">
         <input type="text" id="pickAddInput" class="navStopInput" placeholder="Dodaj przystanek…" autocomplete="off" enterkeyhint="search">
+        <button id="pickAddGoBtn" type="button" title="Szukaj wzdłuż trasy" aria-label="Szukaj wzdłuż trasy"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></button>
         <button id="pickAddMapBtn" type="button" title="Wskaż miejsce na mapie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.200 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.600" fill="#fff"/></svg>Na mapie</button>
         <div id="pickAddSuggestions" class="navSuggestions"></div>
       </div>
@@ -10865,17 +10882,34 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(input.value.trim().length < NAV_SUGGEST_MIN_CHARS && !(opts.hasSelection && opts.hasSelection())) renderSaved();
     });
 
+    function status(msg){
+      box.classList.remove("saved"); box.innerHTML = "";
+      const e = document.createElement("div"); e.className = "navSavedEmpty"; e.textContent = msg;
+      box.appendChild(e); box.classList.add("open");
+    }
+    function routeSearch(q){
+      q = (q || input.value).trim();
+      if(!opts.routeSuggest) return;
+      const say = (t, m) => { try{ showBanner(t, m, false); }catch(e){} };
+      if(q.length < 3){ status("Wpisz co najmniej 3 litery (np. KFC)."); say("WPISZ NAZWĘ", "Co najmniej 3 litery, np. KFC"); return; }
+      if(timer) clearTimeout(timer);
+      input.blur();
+      status("Szukam „" + q + "” wzdłuż trasy… (do pół minuty)");
+      say("SZUKAM…", "„" + q + "” wzdłuż trasy — to może potrwać");
+      Promise.resolve().then(() => opts.routeSuggest(q)).catch(e => { console.warn("Szukanie wzdłuż trasy:", e); return null; }).then(list => {
+        if(input.value.trim() !== q) return;
+        if(list && list.length){ suggestionsFor = q; render(list, "Wzdłuż trasy: " + q); say("ZNALEZIONO " + list.length, "„" + q + "” — numerowane punkty są na mapie"); }
+        else { const m = list === null ? "Nie udało się wyszukać — wybierz najpierw trasę albo sprawdź internet" : "Nie ma „" + q + "” wzdłuż tej trasy"; status(m); say("BRAK WYNIKÓW", m); }
+      });
+    }
+    input._routeSearch = routeSearch;
     input.addEventListener("keydown", (e) => {
-      if(e.key !== "Enter") return;
+      if(!(e.key === "Enter" || e.keyCode === 13 || e.which === 13)) return;
       e.preventDefault();
       if(timer) clearTimeout(timer);
       if(opts.hasSelection && opts.hasSelection()){ if(opts.onEnterConfirm) opts.onEnterConfirm(); return; }
       const q = e.target.value.trim();
-      if(opts.routeSuggest && q.length >= 3){      // lupa / Enter: pokaż wszystkie miejsca wzdłuż trasy (bez dodawania pierwszego z brzegu)
-        input.blur();
-        Promise.resolve(opts.routeSuggest(q)).catch(() => []).then(list => { if(input.value.trim() !== q) return; if(list && list.length){ suggestionsFor = q; render(list, "Wzdłuż trasy: " + q); } else fetchSuggestions(q); });
-        return;
-      }
+      if(opts.routeSuggest){ routeSearch(q); return; }      // lupa / Enter: pokaż wszystkie miejsca wzdłuż trasy (bez dodawania pierwszego z brzegu)
       if(opts.onSearch){ opts.onSearch(); return; }          // pole celu: Enter / „Szukaj” = pinezki w okolicy (js/68)
       const first = box.querySelector(".navSuggestion");
       // podpowiedzi muszą pasować do wpisanego tekstu (inaczej są nieaktualne)
@@ -11502,6 +11536,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   // firmy o pasującej nazwie (restauracje, stacje, sklepy…) leżące wzdłuż zaplanowanej trasy, od początku trasy
   const routeFindCache = {};
   let routePins = [];
+  window.routeSuggestAlong = (q) => pickRouteSuggest(q);
+  window.routeCardOpenAlong = (r) => routeCardOpen(r);
+  window.routePinsClearAlong = () => routePinsClear();
   function routeCardOpen(r){
     window.routeStopTarget = r;
     const bx = document.getElementById("pickAddSuggestions"); if(bx) bx.classList.remove("open", "saved");
@@ -11510,6 +11547,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     try{ showPoiAsk(r.poi.name, r.position.lat, r.position.lon); }catch(e){}
   }
   function routeStopAdd(r){
+    if(window.routeStopCtx === "al" && typeof alAdd === "function"){ routePinsClear(); window.routeStopTarget = null; window.routeStopCtx = null; alAdd({ lat: r.position.lat, lon: r.position.lon, label: navResultLabel(r) }); return; }
     if(pickWraps().length >= NAV_MAX_WAYPOINTS) return;
     const label = navResultLabel(r), pos = r.position;
     addWaypointRow();
@@ -11537,11 +11575,46 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       });
       routePins.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([r.position.lon, r.position.lat]).addTo(map));
     });
-    try{ const b = new maplibregl.LngLatBounds(); res.forEach(r => b.extend([r.position.lon, r.position.lat])); const c = (pendingRoutes[pickSel()] || {}).coords || []; c.forEach(q => b.extend(q)); if(!b.isEmpty()) map.fitBounds(b, { padding: { top: 120, bottom: 260, left: 40, right: 40 }, duration: 600, maxZoom: 14 }); }catch(e){}
+    try{ const b = new maplibregl.LngLatBounds(); res.forEach(r => b.extend([r.position.lon, r.position.lat])); const c = ((pendingRoutes && pendingRoutes[pickSel()]) || (typeof activeRoute !== "undefined" && activeRoute) || {}).coords || []; c.forEach(q => b.extend(q)); if(!b.isEmpty()) map.fitBounds(b, { padding: { top: 120, bottom: 260, left: 40, right: 40 }, duration: 600, maxZoom: 14 }); }catch(e){}
+  }
+  // Uzupełnienie z TomTom (własny klucz albo tt-proxy): ta sama firma w punktach co ~25 km wzdłuż trasy; dane tylko w pamięci telefonu
+  let routeTTOffUntil = 0;
+  async function routeTTFind(q, c, cum){
+    try{
+      const haveKey = !!tomtomApiKey, haveProxy = typeof supaConfigured === "function" && supaConfigured() && Date.now() > routeTTOffUntil;
+      if(!haveKey && !haveProxy) return [];
+      const at = []; let nextAt = 0;
+      for(let i = 0; i < c.length; i++){ if(cum[i] >= nextAt){ at.push(c[i]); nextAt = cum[i] + 25000; } }
+      const last = c[c.length - 1]; if(at.length && (at[at.length - 1] !== last)) at.push(last);
+      if(at.length > 14){ const k = Math.ceil(at.length / 14); for(let i = at.length - 1; i >= 0; i--) if(i % k) at.splice(i, 1); }
+      const out = [];
+      await Promise.all(at.map(async pt => {
+        const p = { lat: String(pt[1]), lon: String(pt[0]), radius: "15000", limit: "50", countrySet: NAV_DEFAULT_COUNTRY };
+        let j = null;
+        try{
+          if(haveKey){
+            const r = await fetch("https://api.tomtom.com/search/2/poiSearch/" + encodeURIComponent(q) + ".json?" + new URLSearchParams(Object.assign({ key: tomtomApiKey }, p)));
+            if(r.ok) j = await r.json();
+          } else {
+            const path = "/search/2/poiSearch/" + encodeURIComponent(q) + ".json?" + new URLSearchParams(p);
+            const r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: { "Accept": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey } });
+            if(r.ok) j = await r.json();
+            else if(r.status === 503 || r.status === 404) routeTTOffUntil = Date.now() + 30 * 60 * 1000;
+          }
+        }catch(e){}
+        const word = q.toLowerCase().replace(/[^a-z0-9ąćęłńóśźż]/g, "");
+        ((j && j.results) || []).forEach(x => {
+          const nm = (x.poi && x.poi.name) || "";
+          if(!x.position || nm.toLowerCase().replace(/[^a-z0-9ąćęłńóśźż]/g, "").indexOf(word) < 0) return;
+          out.push({ lat: x.position.lat, lon: x.position.lon, name: nm, addr: (x.address && (x.address.streetName || x.address.municipality)) || "" });
+        });
+      }));
+      return out;
+    }catch(e){ return []; }
   }
   async function pickRouteSuggest(q){
-    const S = pendingRoutes && pendingRoutes[pickSel()];
-    if(!S || !S.coords || S.coords.length < 2) return [];
+    const S = (pendingRoutes && (pendingRoutes[pickSel()] || pendingRoutes.main || pendingRoutes.alt || pendingRoutes.easy)) || (typeof activeRoute !== "undefined" && activeRoute);
+    if(!S || !S.coords || S.coords.length < 2) return null;
     const ck = (S.distanceM | 0) + "|" + q.toLowerCase();
     if(routeFindCache[ck]){ routePinsDraw(routeFindCache[ck]); return routeFindCache[ck]; }
     const c = S.coords, cum = trCum(S);
@@ -11553,10 +11626,14 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const re = esc.replace(/"/g, "");
     const ar = "(around:3000," + pts.join(",") + ")";
     const query = '[out:json][timeout:25];(nwr["name"~"' + re + '",i]' + ar + ';nwr["brand"~"' + re + '",i]' + ar + ';);out center tags 120;';
-    const data = await tryEndpoints(query, 1, 25000, true);
+    const [data, ttList] = await Promise.all([tryEndpoints(query, 1, 25000, true).catch(() => null), routeTTFind(q, c, cum)]);
     const found = [];
-    ((data && data.elements) || []).forEach(e => {
-      const t = e.tags || {}, lat = e.lat !== undefined ? e.lat : e.center && e.center.lat, lon = e.lon !== undefined ? e.lon : e.center && e.center.lon;
+    const cands = ((data && data.elements) || []).map(e => {
+      const t = e.tags || {};
+      return { lat: e.lat !== undefined ? e.lat : e.center && e.center.lat, lon: e.lon !== undefined ? e.lon : e.center && e.center.lon, name: t.name || t.brand, addr: t["addr:street"] || t["addr:city"] || t["addr:town"] || "" };
+    }).concat(ttList || []);
+    cands.forEach(t => {
+      const lat = t.lat, lon = t.lon;
       if(lat === undefined || lon === undefined) return;
       let best = null;
       for(let i = 0; i < c.length - 1; i++){
@@ -11568,10 +11645,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       }
       if(!best || best.off > 3000) return;
       if(found.some(f => haversine(f.lat, f.lon, lat, lon) < 60)) return;
-      found.push({ lat, lon, name: t.name || t.brand, addr: t["addr:street"] || t["addr:city"] || t["addr:town"] || "", off: best.off, m: best.m });
+      found.push({ lat, lon, name: t.name, addr: t.addr, off: best.off, m: best.m });
     });
     found.sort((a, b) => a.m - b.m);
-    const res = found.slice(0, 25).map(f => {
+    const res = found.slice(0, 40).map(f => {
       const sub = (f.m / 1609.34).toFixed(0) + " mi od startu · " + (f.off / 1609.34).toFixed(1) + " mi od trasy" + (f.addr ? " · " + f.addr : "");
       return { _route: true, position: { lat: f.lat, lon: f.lon }, poi: { name: f.name }, address: { freeformAddress: f.name + (f.addr ? ", " + f.addr : ""), municipality: f.addr }, _title: f.name, _sub: sub };
     });
@@ -11582,7 +11659,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   safeInit("pasek wyboru trasy", () => {
     const addWrap = document.getElementById("pickAddWrap"), addInput = document.getElementById("pickAddInput");
     createStopSearch(addWrap, addInput, document.getElementById("pickAddSuggestions"), {
-      routeSuggest: pickRouteSuggest,
+      routeSuggest: q => { window.routeStopCtx = null; return pickRouteSuggest(q); },
       onSelect: (r) => {
         if(r._route){ routeCardOpen(r); return; }        // miejsce z listy „wzdłuż trasy”: najpierw karta firmy, dodanie przyciskiem „Dodaj przystanek”
         if(pickWraps().length >= NAV_MAX_WAYPOINTS) return;
@@ -11597,6 +11674,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       }
     });
     addInput.addEventListener("input", () => { if(addInput.value.trim().length < 3) routePinsClear(); });
+    document.getElementById("pickAddGoBtn").addEventListener("click", () => { if(addInput._routeSearch) addInput._routeSearch(addInput.value); });
     document.getElementById("pickAddBtn").addEventListener("click", () => {
       addWrap.style.display = ""; addInput.focus();
     });
@@ -11716,6 +11794,26 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(changed && navUiState === "picker"){ showBanner("PARAMETRY POJAZDU", "Przeliczam trasę dla nowych wymiarów", false); planTruckRoute(); }
     }).observe(document.getElementById("navSettingsPanel"), { attributes: true, attributeFilter: ["class"] });
     pickTruckRefresh();
+  });
+
+  // Dwa razy spacja w polu nazwy (start / cel) = przeskok do pola kodu pocztowego
+  safeInit("spacja → kod pocztowy", () => {
+    [["navOrigin", "navOriginPc", "navOriginSuggestions"], ["navDest", "navPostcode", "navSuggestions"]].forEach(([nameId, pcId, boxId]) => {
+      const nameEl = document.getElementById(nameId), pcEl = document.getElementById(pcId);
+      if(!nameEl || !pcEl) return;
+      let prev = nameEl.value;
+      nameEl.addEventListener("input", () => {
+        const v = nameEl.value, base = prev.replace(/\s+$/, "");
+        const dbl = base.length > 0 && /\s$/.test(prev) && (v === prev + " " || v === prev.slice(0, -1) + ". " || v === prev.slice(0, -1) + ".");
+        if(dbl && pcEl.offsetParent !== null){
+          nameEl.value = base; prev = base;
+          const box = document.getElementById(boxId); if(box) box.classList.remove("open", "saved");
+          pcEl.focus(); try{ pcEl.select(); }catch(e){}
+          return;
+        }
+        prev = v;
+      }, true);
+    });
   });
 </script>
 <script>
@@ -19146,7 +19244,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     document.querySelectorAll("#alongSheet .alTabs button[data-k]").forEach(b => b.addEventListener("click", () => alSet(b.dataset.k)));
     createStopSearch(alEl("alViaWrap"), alEl("alViaInput"), alEl("alViaSuggestions"), {
       bias: () => lastPos ? { lat: lastPos.lat, lon: lastPos.lon } : null,
-      onSelect: r => { alEl("alViaInput").value = ""; alAdd({ lat: r.position.lat, lon: r.position.lon, label: navResultLabel(r) }); }
+      routeSuggest: q => (window.routeSuggestAlong ? (window.routeStopCtx = "al", window.routeSuggestAlong(q)) : Promise.resolve([])),
+      onSelect: r => { if(r._route && window.routeCardOpenAlong){ window.routeStopCtx = "al"; window.routeCardOpenAlong(r); return; } if(window.routePinsClearAlong) window.routePinsClearAlong(); alEl("alViaInput").value = ""; alAdd({ lat: r.position.lat, lon: r.position.lon, label: navResultLabel(r) }); }
     });
   });
 </script>
@@ -24260,6 +24359,142 @@ safeInit("szybkie zgłoszenie fotoradaru", () => {
     } else if(shown){ mk.remove(); shown = false; }
   }
   setInterval(tick, 400);
+});
+</script>
+<script>
+/* ===== js/72-section-drive.js — Odcinkowy pomiar prędkości: kierowca „Rozpocznij → Zakończ”, typ odcinka, miesięczne pytanie przy robotach =====
+   Wybór żółtej kamery („Odcinkowy”) w oknie zgłoszenia fotoradaru (js/20) uruchamia ten panel zamiast ręcznego wskazywania kamer (administrator ma stare narzędzie js/64).
+   Start: żółta ikona po lewej stronie drogi (do przesunięcia) + liczenie średniej. Koniec: druga żółta ikona (ostatnia, do przesunięcia) + pytanie: stały pomiar czy roboty drogowe.
+   Zapis jak w js/66: camera_flags new_section (pending), extra: pts, path, len, token, avg, type = fixed | roadworks. Roboty drogowe: raz w miesiącu pytanie do ~5 kierowców
+   (sql/section_checks.sql); gdy większość odpowiada „nie działa” i większość jedzie szybciej niż limit — odcinek znika u wszystkich. */
+safeInit("odcinkowy pomiar — start/koniec", () => {
+  const ASD = { MIN_M: 200, STEP_M: 25, MAX_PTS: 140, SIDE_M: 9, PER_MONTH: 5, NEED: 3 };
+  let asd = null, bar = null, dead = new Set(), curMph = null, lastSeen = null, deadAt = 0;
+  const sel = id => bar.querySelector(id);
+  const hav = (a, b, c, d) => haversine(a, b, c, d);
+  const fresh = () => lastPos && Date.now() - lastPos.t < 15000;
+  const r5 = v => Math.round(v * 1e5) / 1e5;
+  function leftPoint(){
+    const b = (currentHeading - 90) * Math.PI / 180;
+    return { lat: lastPos.lat + ASD.SIDE_M * Math.cos(b) / 111320, lon: lastPos.lon + ASD.SIDE_M * Math.sin(b) / (111320 * Math.cos(lastPos.lat * Math.PI / 180)) };
+  }
+  function camMarker(label){
+    const el = document.createElement("div"); el.className = "asdCam";
+    el.innerHTML = '<svg viewBox="0 0 46 50" width="44" height="48" aria-hidden="true"><rect x="1" y="1" width="44" height="48" rx="5" fill="#FFD400" stroke="#111" stroke-width="2.4"/><rect x="9" y="12" width="22" height="17" rx="3" fill="#111"/><path d="M31 17l8-4v16l-8-4z" fill="#111"/><circle cx="20" cy="20.500" r="4.600" fill="#FFD400"/><rect x="12" y="35" width="22" height="6" rx="2" fill="#111"/></svg><b>' + label + '</b>';
+    const p = leftPoint();
+    return new maplibregl.Marker({ element: el, draggable: true, anchor: "center" }).setLngLat([p.lon, p.lat]).addTo(map);
+  }
+  function build(){
+    bar = document.createElement("div"); bar.id = "asdBar";
+    bar.innerHTML = '<div class="asdHead"><span id="asdTitle"></span><button type="button" data-a="x" aria-label="Zamknij">✕</button></div><div id="asdTxt"></div><div class="asdBtns" id="asdBtns"></div>';
+    bar.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if(b) act(b.dataset.a); });
+    document.body.appendChild(bar);
+  }
+  function btns(list){ sel("#asdBtns").innerHTML = list.map(([a, t, c]) => '<button type="button" data-a="' + a + '" class="' + (c || "") + '">' + t + '</button>').join(""); }
+  function render(){
+    if(!bar) build();
+    bar.classList.toggle("show", !!asd);
+    if(!asd) return;
+    const nav = typeof getNavBottomChromeHeight === "function" ? getNavBottomChromeHeight() || 0 : 0;
+    bar.style.bottom = "calc(env(safe-area-inset-bottom, 0px) + " + (nav + 8) + "px)";
+    const s = asd.state;
+    sel("#asdTitle").textContent = s === "check" ? "Odcinkowy pomiar — roboty drogowe" : "Odcinkowy pomiar prędkości";
+    if(s === "idle"){ sel("#asdTxt").textContent = "Naciśnij w chwili, gdy mijasz pierwszą kamerę."; btns([["start", "▶ Rozpocznij pomiar", "go"]]); }
+    else if(s === "run"){ const v = mph(); sel("#asdTxt").textContent = "Średnia " + (v == null ? "–" : v + " mph") + " · " + (asd.dist / 1609.344).toFixed(1) + " mi. Żółtą ikonę możesz przesunąć."; btns([["end", "■ Zakończ odcinkowy pomiar prędkości", "stop"]]); }
+    else if(s === "ask"){ sel("#asdTxt").textContent = "Przesuń ikony na właściwe miejsca. Co to za odcinek?"; btns([["fixed", "Stały odcinkowy pomiar"], ["roadworks", "Roboty drogowe"], ["x", "Anuluj"]]); }
+    else if(s === "check"){ sel("#asdTxt").textContent = "Czy ten odcinkowy pomiar prędkości nadal działa?"; btns([["yes", "Tak, działa"], ["no", "Nie działa"], ["x", "Nie wiem"]]); }
+    else { sel("#asdTxt").textContent = asd.note || ""; btns([["x", "OK"]]); }
+  }
+  const mph = () => { const s = (Date.now() - asd.t0) / 1000; return s >= 5 && asd.dist >= 80 ? Math.round(asd.dist / s * 2.236936) : null; };
+  function clearMk(){ ["a", "b"].forEach(k => { if(asd && asd[k]){ try{ asd[k].remove(); }catch(e){} asd[k] = null; } }); }
+  function close(){ clearMk(); asd = null; render(); }
+  function open(){
+    if(asd && (asd.state === "run" || asd.state === "ask")){ render(); return; }
+    try{ hidePoiAsk(); cvHideCard(); }catch(e){}
+    asd = { state: "idle" }; render();
+  }
+  async function send(type){
+    if(typeof accNeedLogin === "function" && accNeedLogin("zgłosić odcinkowy pomiar prędkości")) return;
+    const ll = k => { const p = asd[k].getLngLat(); return [r5(p.lat), r5(p.lng)]; };
+    const pts = [ll("a"), ll("b")], token = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+    const step = Math.max(1, Math.ceil(asd.path.length / ASD.MAX_PTS));
+    const path = asd.path.filter((p, i) => i % step === 0 || i === asd.path.length - 1).map(p => [r5(p[0]), r5(p[1])]);
+    try{
+      await cvPostFlag({ kind: "avg", name: type === "roadworks" ? "Odcinek pomiarowy — ROBOTY DROGOWE" : "Odcinek pomiarowy — stały", lat: pts[0][0], lon: pts[0][1], status: "pending", action: "new_section",
+        extra: { pts, path, len: Math.round(asd.dist), token, avg: mph(), type } }, false);
+      const o = cvAvgLocal(); o.sections.push({ pts, path, token }); cvAvgLocalSave(o); cvRefreshAll();
+      clearMk(); asd.state = "done"; asd.note = "Zgłoszone — dziękujemy. Administrator sprawdzi odcinek."; render();
+    }catch(e){ console.warn("Zgłoszenie odcinka:", e); showBanner("NIE WYSŁANO", "Sprawdź internet i spróbuj ponownie", false); }
+  }
+  async function answer(still){
+    const sec = asd.sec; close();
+    try{ await psRest("POST", "section_checks", [{ sid: sec.id, device: getDeviceId(), still, mph: curMph, lim: (sec.raw && sec.raw.mph) || 50 }], "return=minimal"); }catch(e){ console.warn("Pytanie o odcinek:", e); }
+  }
+  function act(a){
+    if(a === "x"){ if(asd && asd.state === "run" && !window.confirm("Przerwać pomiar?")) return; close(); return; }
+    if(!asd) return;
+    if(a === "start"){
+      if(!fresh()){ showBanner("BRAK GPS", "Pomiar ruszy, gdy telefon złapie pozycję", false); return; }
+      Object.assign(asd, { state: "run", t0: Date.now(), dist: 0, last: { lat: lastPos.lat, lon: lastPos.lon }, path: [[lastPos.lat, lastPos.lon]], a: camMarker("START") }); render();
+    } else if(a === "end"){
+      if(fresh()){ asd.path.push([lastPos.lat, lastPos.lon]); asd.b = camMarker("OSTATNIA"); }
+      if(asd.dist < ASD.MIN_M || !asd.b){ clearMk(); asd.state = "done"; asd.note = "Odcinek za krótki, żeby go zgłosić."; } else asd.state = "ask";
+      render();
+    } else if(a === "fixed" || a === "roadworks") send(a);
+    else if(a === "yes") answer(true); else if(a === "no") answer(false);
+  }
+  // sekundowy pomiar: odległość, prędkość chwilowa
+  addTick(() => {
+    if(!fresh()) return;
+    if(lastSeen && lastPos.t > lastSeen.t){ const d = hav(lastSeen.lat, lastSeen.lon, lastPos.lat, lastPos.lon), dt = (lastPos.t - lastSeen.t) / 1000; if(dt > 0 && dt < 20) curMph = Math.round(d / dt * 2.236936); }
+    lastSeen = { lat: lastPos.lat, lon: lastPos.lon, t: lastPos.t };
+    if(asd && asd.state === "run"){
+      const seg = hav(asd.last.lat, asd.last.lon, lastPos.lat, lastPos.lon);
+      if(seg >= 3){ asd.dist += seg; asd.last = { lat: lastPos.lat, lon: lastPos.lon }; }
+      const p = asd.path[asd.path.length - 1];
+      if(hav(p[0], p[1], lastPos.lat, lastPos.lon) >= ASD.STEP_M) asd.path.push([lastPos.lat, lastPos.lon]);
+      render();
+    }
+  }, 1000);
+  // kierowca wybrał żółtą kamerę („Odcinkowy”) w oknie zgłoszenia — nowy sposób zamiast ręcznego wskazywania kamer (administrator zostaje przy starym)
+  document.addEventListener("click", e => {
+    if(!(e.target.closest && e.target.closest('#flagCamType button[data-cam="avg"]'))) return;
+    if(typeof isAdmin === "function" && isAdmin()) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    try{ dropFlagDraft(); }catch(err){}
+    open();
+  }, true);
+  /* ---------- roboty drogowe: raz w miesiącu pytanie do ok. 5 kierowców, a gdy odcinek nieaktualny — znika ---------- */
+  const monthKey = () => new Date().toISOString().slice(0, 7);
+  const roadworks = () => (cvEdits.sections || []).filter(s => typeof s.id === "number" && s.raw && s.raw.type === "roadworks" && !s.off);
+  async function loadVotes(){
+    if(!supaConfigured() || Date.now() - deadAt < 6 * 3600 * 1000) return;
+    deadAt = Date.now();
+    try{
+      const since = new Date(Date.now() - 31 * 864e5).toISOString();
+      const rows = await psRest("GET", "section_checks?select=sid,still,mph,lim&created_at=gte." + encodeURIComponent(since) + "&limit=5000");
+      if(!Array.isArray(rows)) return;
+      const g = {}; rows.forEach(r => (g[r.sid] = g[r.sid] || []).push(r));
+      dead = new Set(Object.keys(g).filter(k => { const a = g[k]; return a.length >= ASD.NEED && a.filter(r => !r.still).length * 2 > a.length && a.filter(r => r.mph != null && r.mph > r.lim).length * 2 > a.length; }).map(Number));
+    }catch(e){}
+  }
+  setInterval(async () => {
+    try{
+      if(!map || !cvEdits) return;
+      loadVotes();
+      if(dead.size && (cvEdits.sections || []).some(s => dead.has(s.id))){ cvEdits.sections = cvEdits.sections.filter(s => !dead.has(s.id)); cvRefreshAll(); }
+      if(asd || !fresh() || !supaConfigured() || typeof cvDriving !== "function" || !cvDriving()) return;
+      for(const s of roadworks()){
+        const k = "nav_sc_ask_" + s.id;
+        if(hav(lastPos.lat, lastPos.lon, s.pts[0][0], s.pts[0][1]) > 300 || localStorage.getItem(k) === monthKey()) continue;
+        localStorage.setItem(k, monthKey());
+        const since = new Date(Date.now() - 31 * 864e5).toISOString();
+        const rows = await psRest("GET", "section_checks?select=sid&sid=eq." + s.id + "&created_at=gte." + encodeURIComponent(since) + "&limit=20");
+        if(Array.isArray(rows) && rows.length < ASD.PER_MONTH && Math.random() < 0.5){ asd = { state: "check", sec: s }; render(); }
+        return;
+      }
+    }catch(e){}
+  }, 5000);
 });
 </script>
 <div id="satAttrib">© Mapbox © Maxar © OpenStreetMap</div>
