@@ -1609,9 +1609,12 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
 
   /* kierowca: pomiar odcinka Start — linia — Stop (js/66) */
   /* wspólna dolna karta (odcinek kierowcy js/66, odcinkowy pomiar js/72, udostępnianie js/73) */
-  :is(#avdBar, #asdBar, #shareAsk){ display:none; position:fixed; left:10px; right:10px; max-width:460px; margin:0 auto; flex-direction:column; gap:8px; padding:10px 12px; border-radius:16px;
+  :is(#avdBar, #asdBar, #shareAsk, #brkCard, #rlBar){ display:none; position:fixed; left:10px; right:10px; max-width:460px; margin:0 auto; flex-direction:column; gap:8px; padding:10px 12px; border-radius:16px;
     background:var(--panel-bg-solid); color:var(--text-main); box-shadow:0 8px 24px rgba(0,0,0,.4); font-family:'Inter',system-ui,sans-serif; }
-  :is(#avdBar, #asdBar, #shareAsk).show{ display:flex; }
+  :is(#avdBar, #asdBar, #shareAsk, #brkCard, #rlBar).show{ display:flex; }
+  /* w dzień jasna karta z ciemnym tekstem (wcześniej tło zostawało ciemne, a tekst robił się ciemny → nieczytelne) */
+  body:not(.night) :is(#avdBar, #asdBar, #shareAsk, #brkCard, #rlBar){ --panel-bg-solid:#f7faf8; --text-main:#0d1c24; --text-dim:#31495a; --panel-border:rgba(0,0,0,.2); }
+  body.night :is(#avdBar, #asdBar, #shareAsk, #brkCard, #rlBar){ --text-main:#EAF3F1; }
   #avdBar{ z-index:60; border:2px solid #FFD400; }
   #avdBar .avdHead{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:800; font-size:16px; font-variant-numeric:tabular-nums; }
   #avdBar button{ border:1px solid var(--panel-border); background:transparent; color:inherit; border-radius:12px; font:800 15px 'Inter',sans-serif; cursor:pointer; }
@@ -2166,12 +2169,14 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
 
 /* udostępnianie lokalizacji po przytrzymaniu palca na mapie (js/73) */
 #shareAsk{ bottom:calc(env(safe-area-inset-bottom, 0px) + 14px); z-index:260; padding:12px; border:1px solid var(--panel-border); }
-#shareAsk .shTitle{ font-weight:800; font-size:17px; }
+#brkCard{ bottom:calc(env(safe-area-inset-bottom, 0px) + 14px); z-index:255; padding:12px; border:2px solid #f5a623; }
+#brkCard .brkTxt{ font-size:15px; line-height:1.4; white-space:pre-line; }
+:is(#shareAsk, #brkCard) .shTitle{ font-weight:800; font-size:17px; }
 #shareAsk .shAddr{ font-size:14px; opacity:.8; line-height:1.3; }
 #shareAsk .shAddr:empty{ display:none; }
-#shareAsk .shBtns{ display:flex; gap:10px; }
-#shareAsk .shBtns button{ flex:1; min-height:50px; border-radius:14px; border:1px solid var(--panel-border); background:transparent; color:inherit; font:800 16px 'Inter',sans-serif; }
-#shareAsk .shBtns button.go{ background:#26756d; border-color:#26756d; color:#fff; }
+:is(#shareAsk, #brkCard) .shBtns{ display:flex; gap:10px; }
+:is(#shareAsk, #brkCard) .shBtns button{ flex:1; min-height:50px; border-radius:14px; border:1px solid var(--panel-border); background:transparent; color:inherit; font:800 16px 'Inter',sans-serif; }
+:is(#shareAsk, #brkCard) .shBtns button.go{ background:#26756d; border-color:#26756d; color:#fff; }
 .shareDot{ width:22px; height:22px; border-radius:50%; background:#e2312b; border:3px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.5); }
 
 /* satelita Google w okienku w aplikacji (js/50 gSatOpen) */
@@ -2187,8 +2192,27 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
 #gSatClose{ position:absolute; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom, 0px) + 34px); min-width:190px; height:54px; border-radius:27px; display:flex; align-items:center; justify-content:center; gap:6px; padding:0 20px; border:2px solid rgba(255,255,255,.85); background:var(--panel-bg-solid); color:var(--text-main); font:800 16px 'Inter',system-ui,sans-serif; box-shadow:0 4px 14px rgba(0,0,0,.5); }
 #gSatClose{ z-index:1; }
 /* okrągły przycisk satelity w karcie firmy (obok ✕) */
-#poiAsk button.psSatBtn{ flex:0 0 auto; width:40px; height:40px; padding:0; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(128,128,128,.22); border-color:transparent; }
-#poiAsk button.psSatBtn svg{ width:24px; height:24px; }
+#poiAsk button.psSatBtn{ flex:0 0 auto; width:42px; height:42px; padding:0; border-radius:50%; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#5f7a3e; border:2px solid #fff; box-shadow:0 1px 6px rgba(0,0,0,.45); }
+#poiAsk button.psSatBtn svg{ width:100%; height:100%; display:block; }
+
+/* pasy na drodze — narzędzie administratora (js/75) */
+#rlBar{ bottom:calc(env(safe-area-inset-bottom, 0px) + 14px); z-index:255; border:2px solid #ffd400; }
+#rlBar .shTitle{ font-weight:800; font-size:17px; }
+#rlBar .rlTxt{ font-size:15px; line-height:1.4; }
+#rlBar .rlBtns{ display:flex; flex-wrap:wrap; gap:8px; }
+#rlBar .rlBtns > button{ flex:1 1 40%; min-height:48px; border-radius:14px; border:1px solid var(--panel-border); background:transparent; color:inherit; font:800 15px 'Inter',sans-serif; }
+#rlBar .rlNums{ display:flex; gap:8px; flex:1 1 100%; }
+#rlBar .rlNums button{ flex:1; min-height:54px; border-radius:14px; border:none; background:#26756d; color:#fff; font:800 22px 'Inter',sans-serif; }
+.rlPin{ width:30px; height:30px; border-radius:50%; background:#ffd400; color:#111; border:3px solid #fff; display:flex; align-items:center; justify-content:center; font:900 15px 'Inter',sans-serif; box-shadow:0 2px 6px rgba(0,0,0,.5); pointer-events:none; }
+
+/* przełącznik Satelita / Z drogi (Street View) w oknie Google (js/73) */
+#gSatMode{ position:absolute; left:12px; top:calc(env(safe-area-inset-top, 0px) + 12px); z-index:1; display:flex; padding:4px; gap:4px; border-radius:27px; background:var(--panel-bg-solid); border:2px solid rgba(255,255,255,.85); box-shadow:0 4px 14px rgba(0,0,0,.5); }
+#gSatMode button{ height:42px; padding:0 16px; border-radius:21px; border:0; background:transparent; color:var(--text-main); font:800 15px 'Inter',system-ui,sans-serif; }
+#gSatMode button.on{ background:#26756d; color:#fff; }
+#gSvTip{ display:none; position:absolute; left:12px; right:74px; top:calc(env(safe-area-inset-top, 0px) + 72px); z-index:1; font:600 12px 'Inter',sans-serif; color:#fff; text-shadow:0 1px 3px #000; pointer-events:none; }
+#gSatView.sv #gSvTip{ display:block; animation:gSvTipOut 6s forwards; }
+#gSatView.sv #gSatTools{ display:none; }
+@keyframes gSvTipOut{ 0%,75%{ opacity:1 } 100%{ opacity:0 } }
 /* ===== css/16-accounts.css — okno logowania / konta i lista użytkowników (administrator) ===== */
 #accModal{ position:fixed; inset:0; z-index:300; display:none; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); }
 #accModal.show{ display:flex; }
@@ -2398,6 +2422,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   <div class="reportSubMenu" id="reportSubMenu">
     <div class="ctrl-btn" id="btnReportCamera" title="Zgłoś fotoradar w tym miejscu"><svg class="ico" viewBox="0 0 46 50" aria-hidden="true"><rect x="1" y="1" width="44" height="48" rx="5" fill="#f7f7f7"/><rect x="3.5" y="3.5" width="39" height="43" rx="3.5" fill="none" stroke="#111" stroke-width="2.6"/><rect x="11" y="8" width="17" height="17" rx="2.5" fill="#111"/><circle cx="15.8" cy="20" r="3.4" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="22.6" cy="12.4" r="1.8" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M29.4 10.5V23M31 11V22.5M32.6 11.5V22M28.2 22.8H32.8" stroke="#111" stroke-width=".9" fill="none"/><rect x="34" y="14" width="3.5" height="5" fill="#111"/><text x="23" y="35.5" font-size="8.4" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="#111">Speed</text><text x="23" y="44" font-size="7.6" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="#111">cameras</text></svg></div>
     <div class="ctrl-btn" id="btnReportParking" title="Zgłoś parking HGV w tym miejscu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="pkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b8cf0"/><stop offset="1" stop-color="#1558b8"/></linearGradient></defs><rect x="1.8" y="1.8" width="20.4" height="20.4" rx="5.4" fill="url(#pkG)" stroke="#fff" stroke-width="1.3"/><path d="M9.4 18.4V5.9h4a3.5 3.5 0 0 1 0 7H9.4" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="ctrl-btn adminOnly" id="btnReportLanes" title="Pasy na drodze (administrator)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.8" y="1.8" width="20.4" height="20.4" rx="5.4" fill="#3d4650" stroke="#fff" stroke-width="1.3"/><path d="M6 20L8.5 4M18 20L15.5 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M12 5v2.5M12 10.5v3M12 16.5v3" stroke="#ffd400" stroke-width="2" stroke-linecap="round"/></svg></div>
     <div class="ctrl-btn" id="btnReportWeight" title="Zgłoś ograniczenie tonażu (3,5 / 7,5 / 18 t)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fff" stroke="#d1131f" stroke-width="2.8"/><g transform="translate(12 12.3) scale(.8) translate(-12 -12)"><rect x="3.4" y="6.4" width="11" height="8.6" rx="1" fill="#222"/><path d="M14.9 8.4h2.7l2.8 3.3v3.3h-5.5z" fill="#222"/><text x="8.9" y="13.1" text-anchor="middle" font-size="6.2" font-weight="900" font-family="Arial,sans-serif" fill="#fff">7.5</text><circle cx="7.2" cy="16.3" r="1.8" fill="#222" stroke="#fff" stroke-width=".9"/><circle cx="17" cy="16.3" r="1.8" fill="#222" stroke="#fff" stroke-width=".9"/></g></svg></div>
     <div class="ctrl-btn" id="btnReportHeight" title="Zgłoś niski most lub ograniczenie wysokości"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fff" stroke="#d1131f" stroke-width="2.8"/><path d="M12 5.8v12.4M9 8.8l3-3 3 3M9 15.2l3 3 3-3" fill="none" stroke="#111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   </div>
@@ -2438,7 +2463,15 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         <div class="poiAddr" id="poiAskAddr"></div>
         <div class="amenRow" id="poiAmen"></div>
       </div>
-      <button id="psSat" type="button" class="psSatBtn" aria-label="Widok satelitarny"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#si-sat"/></svg></button>
+      <button id="psSat" type="button" class="psSatBtn" aria-label="Widok satelitarny"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="psSatSh" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></radialGradient></defs>
+<rect width="40" height="40" fill="#5f7a3e"/><path d="M0 0h17l-4 15H0z" fill="#7d8f4a"/><path d="M24 0h16v12l-13 4z" fill="#4c6a33"/><path d="M0 26l12-3 3 17H0z" fill="#8a9a58"/>
+<path d="M-2 33L42 9" stroke="#6b6e70" stroke-width="7"/><path d="M-2 33L42 9" stroke="#e9e2b8" stroke-width=".7" stroke-dasharray="2.5 2"/>
+<path d="M19 -2L26 42" stroke="#76797a" stroke-width="3.4"/>
+<rect x="23" y="19" width="13" height="9" rx=".6" fill="#c9cdd0" transform="rotate(-29 29 23)"/><rect x="24.5" y="20.6" width="10" height="2" fill="#aeb3b7" transform="rotate(-29 29 23)"/>
+<rect x="4" y="6" width="9" height="6" fill="#b3523f" transform="rotate(-29 8 9)"/><rect x="6" y="15" width="6" height="4.5" fill="#d8d4c8" transform="rotate(-29 9 17)"/>
+<rect x="27" y="29" width="9" height="7" fill="#8e9195" transform="rotate(-29 31 32)"/><path d="M28.5 30.5l1 4M31 29.5l1 4M33.5 28.5l1 4" stroke="#e7e7e7" stroke-width=".5" transform="rotate(-29 31 32)"/>
+<g fill="#2f4a22"><circle cx="15" cy="4" r="2.2"/><circle cx="31" cy="5" r="2"/><circle cx="35" cy="14" r="1.8"/><circle cx="5" cy="35" r="2.3"/><circle cx="16" cy="36" r="1.9"/></g>
+<rect width="40" height="40" fill="url(#psSatSh)"/></svg></button>
       <button id="poiAskNo" type="button" class="psClose" aria-label="Zamknij">✕</button>
     </div>
     <div class="psActions" id="psActions">
@@ -2632,8 +2665,22 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     <button type="button" id="gSatNorth" aria-label="Północ u góry"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.5l4 9.5h-8z" fill="#e2312b"/><path d="M12 21.5l-4-9.5h8z" fill="currentColor" opacity=".6"/></svg></button>
     <button type="button" id="gSatRotR" aria-label="Obróć w prawo"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M17.5 2.5v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
+  <div id="gSatMode" role="group" aria-label="Rodzaj widoku"><button type="button" data-m="sat" class="on">Satelita</button><button type="button" data-m="sv">Z drogi</button></div>
+  <div id="gSvTip">Pusty ekran = brak zdjęć z drogi w tym miejscu</div>
   <div id="gSatCredit">Zdjęcia © Google</div>
   <button type="button" id="gSatClose" aria-label="Wróć do mapy"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Wróć do mapy</button>
+</div>
+
+<div id="rlBar" role="dialog" aria-live="polite">
+  <div class="shTitle">🛣 Pasy na drodze</div>
+  <div class="rlTxt" id="rlTxt"></div>
+  <div class="rlBtns" id="rlBtns"></div>
+</div>
+
+<div id="brkCard" role="dialog" aria-live="assertive">
+  <div class="shTitle">☕ Czas na przerwę</div>
+  <div class="brkTxt" id="brkTxt"></div>
+  <div class="shBtns"><button type="button" id="brkOk">OK</button><button type="button" id="brkShow" class="go">Pokaż parkingi</button></div>
 </div>
 
 <div id="shareAsk" role="dialog" aria-live="polite">
@@ -5549,6 +5596,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const mpp0 = 78271.517 * Math.cos(MW.latRef * Math.PI / 180), z0 = Math.floor(MW.minZoom);
     return ["interpolate", ["exponential", 2], ["zoom"], z0, m * Math.pow(2, z0) / mpp0, 22, m * Math.pow(2, 22) / mpp0];
   }
+  // to samo dla wartości zależnej od odcinka (np. liczby pasów "ln" z js/75): expr w metrach
+  function mwPxE(expr){
+    const mpp0 = 78271.517 * Math.cos(MW.latRef * Math.PI / 180), z0 = Math.floor(MW.minZoom);
+    return ["interpolate", ["exponential", 2], ["zoom"], z0, ["*", expr, Math.pow(2, z0) / mpp0], 22, ["*", expr, Math.pow(2, 22) / mpp0]];
+  }
   function mwMakeSprite(theme){
     const S = 128, cv = document.createElement("canvas"); cv.width = cv.height = S;
     const ctx = cv.getContext("2d");
@@ -5597,23 +5649,26 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     let lastRoadLine = -1; styleLayers.forEach((l, i) => { if(l.type === "line" && l["source-layer"] === "transportation") lastRoadLine = i; });
     const afterRoads = lastRoadLine >= 0 && styleLayers[lastRoadLine + 1] ? styleLayers[lastRoadLine + 1].id : undefined;
     mwLayerIds = []; mwMarkIds = []; mwTexIds = [];
-    // jezdnia główna (3 pasy) oraz zjazdy/dojazdy (ramp=1, 1 pas) — oba z asfaltem
-    [["", 0, N], ["-rp", 1, 1]].forEach(([rsfx, ramp, LN]) => {
+    // najpierw zjazdy/dojazdy (ramp=1), potem jezdnia główna — główna leży NAD zjazdami (asfalt i linie zjazdu nie wchodzą na autostradę)
+    // liczba pasów z właściwości "ln" odcinka (js/75: korekta administratora > OSM > 3 / 1)
+    const LNe = ["coalesce", ["get", "ln"], ["case", ["==", ["get", "ramp"], 1], 1, N]];
     [["", before, ["!=", ["get", "bridge"], 1]], ["-br", afterRoads || before, ["==", ["get", "bridge"], 1]]].forEach(([sfx0, bef, bf]) => {
+    [["-rp", 1, 3], ["", 0, 6]].forEach(([rsfx, ramp, maxLn]) => {
       const sfx = sfx0 + rsfx;
-      const filter = ["all", bf, ["==", ["get", "ramp"], ramp]];
-      const base = { type:"line", source: MW_SRC, minzoom: MW.minZoom, filter };
+      const flt = ["all", bf, ["==", ["get", "ramp"], ramp]];
+      const base = { type:"line", source: MW_SRC, minzoom: MW.minZoom, filter: flt };
       const tex = MW_TEX + sfx;
-      map.addLayer(Object.assign({ id: tex, layout: layoutTex, paint: { "line-pattern": "mw-asphalt-" + th, "line-width": mwPx(LN * W + 2 * MW.shoulder) } }, base), bef);
+      map.addLayer(Object.assign({ id: tex, layout: layoutTex, paint: { "line-pattern": "mw-asphalt-" + th, "line-width": mwPxE(["+", ["*", LNe, W], 2 * MW.shoulder]) } }, base), bef);
       mwLayerIds.push(tex); mwTexIds.push(tex);
       [-1, 1].forEach(side => {                       // krawędzie jezdni
         const id = "mw-edge-" + (side < 0 ? "l" : "r") + sfx;
-        map.addLayer(Object.assign({ id, layout, paint: { "line-color": MW.marking[th], "line-width": mw, "line-offset": mwPx(side * LN * W / 2) } }, base), bef);
+        map.addLayer(Object.assign({ id, layout, paint: { "line-color": MW.marking[th], "line-width": mw, "line-offset": mwPxE(["*", LNe, side * W / 2]) } }, base), bef);
         mwLayerIds.push(id); mwMarkIds.push(id);
       });
-      for(let k = 1; k < LN; k++){                     // podziały pasów (przerywane)
+      for(let k = 1; k < maxLn; k++){                  // podziały pasów (przerywane) — tylko tam, gdzie jest więcej niż k pasów
         const id = "mw-div-" + k + sfx;
-        map.addLayer(Object.assign({ id, layout, paint: { "line-color": MW.marking[th], "line-width": mw, "line-dasharray": [10, 35], "line-offset": mwPx(k * W - LN * W / 2) } }, base), bef);
+        map.addLayer(Object.assign({ id, layout, paint: { "line-color": MW.marking[th], "line-width": mw, "line-dasharray": [10, 35], "line-offset": mwPxE(["-", k * W, ["*", LNe, W / 2]]) } },
+          base, { filter: ["all", flt, [">", LNe, k]] }), bef);
         mwLayerIds.push(id); mwMarkIds.push(id);
       }
     });
@@ -5687,7 +5742,18 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(g.type === "LineString") dst.push(g.coordinates);
       else if(g.type === "MultiLineString") g.coordinates.forEach(c => dst.push(c));
     });
-    const mk = (ls, br, rp) => mwClipToWindow(ls, lat, lon, hdg).map(c => ({ type:"Feature", properties:{ bridge: br, ramp: rp }, geometry:{ type:"LineString", coordinates: mwSmooth(c, rp ? 3 : 2) } }));
+    if(typeof rlEnsure === "function") try{ rlEnsure(lat, lon); }catch(e){}
+    const mk = (ls, br, rp) => {
+      const out = [];
+      mwClipToWindow(ls, lat, lon, hdg).forEach(c => {
+        const sm = mwSmooth(c, rp ? 3 : 2);
+        let parts = null;
+        if(typeof rlSplit === "function") try{ parts = rlSplit(sm, rp); }catch(e){ parts = null; }
+        if(!parts) parts = [{ c: sm, ln: rp ? 1 : MW.lanes }];
+        parts.forEach(p => out.push({ type:"Feature", properties:{ bridge: br, ramp: rp, ln: p.ln }, geometry:{ type:"LineString", coordinates: p.c } }));
+      });
+      return out;
+    };
     const out = mk(lines, 0, 0).concat(mk(bridges, 1, 0), mk(rLines, 0, 1), mk(rBridges, 1, 1));
     src.setData({ type:"FeatureCollection", features: out });
   }
@@ -6532,33 +6598,39 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   });
   // ikona 3D przycisku „Avatar i trasa”: wszystkie avatary na neonowej trasie (widok z góry pochylony + „grubość” z przyciemnionych kopii)
   function drawAvatarBtnArt(){
-    // płaska, czytelna ikona: ciągnik z naczepą na świecącej trasie + próbki kolorów (avatar, trasa, kolory)
+    // duża ciężarówka i trójkąt nawigacji na pierwszym planie, w tle świecąca trasa uciekająca w dal
     const el = document.getElementById("avatarBtnArt"); if(!el) return;
-    const wheel = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="#0a0f18" stroke="#8fa3c2" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="2.4" fill="#8fa3c2"/>`;
+    const wheel = (x, y) => `<circle cx="${x}" cy="${y}" r="8.5" fill="#0a0f18" stroke="#c9d6ea" stroke-width="2.2"/><circle cx="${x}" cy="${y}" r="3" fill="#c9d6ea"/>`;
+    const route = "M176 100 C172 74 146 58 112 46 S48 24 -6 18";
     el.innerHTML = `<defs>
-      <linearGradient id="aaBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c3a66"/><stop offset="1" stop-color="#070d19"/></linearGradient>
+      <linearGradient id="aaBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16294d"/><stop offset="1" stop-color="#060b16"/></linearGradient>
       <linearGradient id="aaBr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ff3ff"/><stop offset=".5" stop-color="#2d7bff"/><stop offset="1" stop-color="#2dff96"/></linearGradient>
-      <linearGradient id="aaTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6aa8ff"/><stop offset="1" stop-color="#2f6fe0"/></linearGradient>
-      <linearGradient id="aaCb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5df2d6"/><stop offset="1" stop-color="#14a897"/></linearGradient>
-      <filter id="aaBlur" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
+      <linearGradient id="aaTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb6ff"/><stop offset="1" stop-color="#2a64d6"/></linearGradient>
+      <linearGradient id="aaCb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbe5c"/><stop offset="1" stop-color="#ea6a12"/></linearGradient>
+      <linearGradient id="aaAr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dfcff"/><stop offset="1" stop-color="#14b8d6"/></linearGradient>
+      <filter id="aaBlur" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3.2"/></filter>
+      <filter id="aaSh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity=".6"/></filter>
       <clipPath id="aaClip"><rect x="1.5" y="1.5" width="205" height="93" rx="17"/></clipPath>
     </defs>
     <g clip-path="url(#aaClip)">
       <rect width="208" height="96" fill="url(#aaBg)"/>
-      <path d="M-4 86 H212" stroke="#19ff8c" stroke-width="12" opacity=".7" filter="url(#aaBlur)"/>
-      <path d="M-4 86 H212" stroke="#2dff96" stroke-width="6" stroke-linecap="round"/>
-      <path d="M-4 86 H212" stroke="#effff6" stroke-width="1.6" stroke-dasharray="9 7"/>
-      <rect x="12" y="22" width="72" height="42" rx="4" fill="url(#aaTr)"/>
-      <path d="M26 22 V64 M40 22 V64 M54 22 V64 M68 22 V64" stroke="#fff" stroke-opacity=".28" stroke-width="1.6"/>
-      <rect x="12" y="22" width="72" height="5" rx="2.5" fill="#fff" opacity=".25"/>
-      <rect x="12" y="64" width="116" height="6" rx="2" fill="#1b2538"/>
-      <path d="M90 64 V36 q0-8 8-8 h14 q6 0 9 5 l9 13 v18 z" fill="url(#aaCb)"/>
-      <path d="M100 37 h11 l8 12 h-19 z" fill="#a8dcff"/>
-      <rect x="126" y="56" width="5" height="4" rx="1" fill="#fff6c8"/>
-      ${wheel(34, 72)}${wheel(52, 72)}${wheel(104, 72)}${wheel(120, 72)}
-      <circle cx="154" cy="26" r="7" fill="#ff5a5f"/><circle cx="174" cy="26" r="7" fill="#ffd23f"/><circle cx="194" cy="26" r="7" fill="#3ddc97"/>
-      <circle cx="164" cy="44" r="7" fill="#4ea1ff"/><circle cx="184" cy="44" r="7" fill="#b779ff"/>
-      <rect x="0" y="0" width="208" height="34" fill="#fff" opacity=".08"/>
+      <path d="${route}" fill="none" stroke="#19ff8c" stroke-width="16" opacity=".55" filter="url(#aaBlur)"/>
+      <path d="${route}" fill="none" stroke="#2dff96" stroke-width="7" stroke-linecap="round"/>
+      <path d="${route}" fill="none" stroke="#effff6" stroke-width="1.6" stroke-dasharray="8 7"/>
+      <g filter="url(#aaSh)">
+        <rect x="4" y="18" width="88" height="50" rx="4" fill="url(#aaTr)"/>
+        <path d="M22 18 V68 M40 18 V68 M58 18 V68 M76 18 V68" stroke="#fff" stroke-opacity=".25" stroke-width="1.8"/>
+        <rect x="4" y="18" width="88" height="6" rx="3" fill="#fff" opacity=".3"/>
+        <rect x="4" y="68" width="134" height="7" rx="2.5" fill="#1b2538"/>
+        <path d="M96 68 V34 q0-9 9-9 h15 q7 0 10.5 5.5 l9.5 14.5 v23 z" fill="url(#aaCb)"/>
+        <path d="M107 34 h12.5 l9 13.5 h-21.5 z" fill="#bfe6ff"/>
+        <rect x="134" y="58" width="6" height="5" rx="1.2" fill="#fff6c8"/>
+        ${wheel(26, 78)}${wheel(46, 78)}${wheel(112, 78)}${wheel(130, 78)}
+      </g>
+      <path d="M178 10 L203 80 L178 64 L153 80 Z" fill="#00e5ff" opacity=".45" filter="url(#aaBlur)"/>
+      <path d="M178 10 L203 80 L178 64 L153 80 Z" fill="url(#aaAr)" stroke="#fff" stroke-width="3" stroke-linejoin="round" filter="url(#aaSh)"/>
+      <path d="M178 10 L178 64 L153 80 Z" fill="#fff" opacity=".22"/>
+      <rect x="0" y="0" width="208" height="30" fill="#fff" opacity=".06"/>
     </g>
     <rect x="1.5" y="1.5" width="205" height="93" rx="17" fill="none" stroke="url(#aaBr)" stroke-width="2.4"/>`;
   }
@@ -12753,7 +12825,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   function setupPoiClick(){
     map.on("click", (e) => {
-      if(Date.now() - (window.shareHoldAt || 0) < 800) return;            // puszczenie palca po przytrzymaniu (udostępnianie, js/73)
+      if(Date.now() - (window.shareHoldAt || 0) < 800) return;
+      if(window.rlPicking) return;                                           // zaznaczanie odcinka pasów (js/75)            // puszczenie palca po przytrzymaniu (udostępnianie, js/73)
       if(window.nmMoving){ const f = window.nmMoving; f(e.lngLat); return; }       // administrator wskazuje miejsce dla nazwy (js/44)
       if(window.alPicking || window.cvPicking) return;                    // wybór punktu pośredniego na mapie (js/50)
       if(typeof psGatePlacing !== "undefined" && psGatePlacing) return;   // administrator ustawia bramę wjazdową (js/52)
@@ -17391,7 +17464,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       try{
         await supaAdminRequest("POST", "hgv_company_overrides?on_conflict=osm_id",
           [{ osm_id: id, name: prev.name || t.name, hidden: false, lat: ll.lat, lon: ll.lng, set_by: adminEmail(), updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal");
-      }catch(err){ warn = " (tylko na tym urządzeniu — baza: " + (err.message || err) + ")"; }
+      }catch(err){
+        const m = String(err.message || err);
+        warn = /PGRST204|'lat' column|'lon' column/.test(m)
+          ? " (tylko na tym urządzeniu — w bazie brak kolumn położenia: uruchom sql/company_name_edits.sql w Supabase)"
+          : " (tylko na tym urządzeniu — baza: " + m + ")";
+      }
       companyOverrides.set(id, Object.assign({}, prev, { name: prev.name || t.name, hidden: false, lat: ll.lat, lon: ll.lng }));
       saveCompanyOverridesLocal(); reapplyCompanyOverrides();
     } else if(kind === "place"){
@@ -24001,6 +24079,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     [() => hasCls("accModal", "show"), () => click("accClose")],
     [() => hasCls("gSatView", "show"), () => click("gSatClose")],
     [() => hasCls("shareAsk", "show"), () => click("shareNo")],
+    [() => hasCls("brkCard", "show"), () => click("brkOk")],
+    [() => hasCls("rlBar", "show"), () => rlClose()],
     [() => hasCls("psViewer", "show"), () => hide("psViewer")],
     [() => hasCls("camCard", "show"), () => click("camClose")],
     [() => hasCls("avgPickBar", "show"), () => click("avgPickCancel")],
@@ -24626,7 +24706,7 @@ safeInit("udostępnianie lokalizacji przytrzymaniem", () => whenMapReady(() => {
   const cancel = () => { if(timer){ clearTimeout(timer); timer = null; } start = null; };
   function busy(pt){
     const b = document.body.classList;
-    if(window.nmMoving || window.alPicking || window.cvPicking || window.pickMapPicking || window.cmMoving) return true;
+    if(window.nmMoving || window.alPicking || window.rlPicking || window.cvPicking || window.pickMapPicking || window.cmMoving) return true;
     if(b.contains("flag-placing") || b.contains("avg-drive")) return true;
     if(typeof routeEditMode !== "undefined" && routeEditMode) return true;
     if(typeof navUiState !== "undefined" && navUiState === "picker") return true;
@@ -24719,9 +24799,8 @@ function gSatRect(el){
 function gSatOpen(lat, lon, fromEl){
   const v = document.getElementById("gSatView"), f = document.getElementById("gSatFrame");
   if(!v || !f || lat == null || lon == null) return;
-  gSat.from = fromEl || null;
-  f.src = "https://maps.google.com/maps?q=" + lat + "," + lon + "&t=k&z=18&hl=pl&output=embed";
-  gSatSize(); gSatTurn(null);
+  gSat.from = fromEl || null; gSat.lat = lat; gSat.lon = lon;
+  gSatMode("sat");
   v.style.transition = "none"; v.style.clipPath = gSatRect(fromEl);
   v.classList.add("show"); v.setAttribute("aria-hidden", "false");
   void v.offsetWidth;
@@ -24732,7 +24811,19 @@ function gSatClose(){
   if(!v || !v.classList.contains("show")) return;
   const src = gSat.from && document.body.contains(gSat.from) && gSat.from.offsetParent ? gSat.from : null;
   v.style.clipPath = gSatRect(src);
-  setTimeout(() => { v.classList.remove("show"); v.setAttribute("aria-hidden", "true"); v.style.clipPath = ""; if(f) f.src = "about:blank"; }, 380);
+  setTimeout(() => { v.classList.remove("show"); v.setAttribute("aria-hidden", "true"); v.style.clipPath = ""; if(f) f.src = "about:blank"; v.classList.remove("sv"); }, 380);
+}
+// Satelita / Z drogi (Street View bez klucza; aplikacja nie widzi, co dzieje się w środku okna Google)
+function gSatMode(m){
+  const v = document.getElementById("gSatView"), f = document.getElementById("gSatFrame");
+  if(!v || !f || gSat.lat == null) return;
+  const sv = m === "sv";
+  f.src = sv ? "https://maps.google.com/maps?layer=c&cbll=" + gSat.lat + "," + gSat.lon + "&cbp=11,0,0,0,0&hl=pl&output=svembed"
+             : "https://maps.google.com/maps?q=" + gSat.lat + "," + gSat.lon + "&t=k&z=18&hl=pl&output=embed";
+  f.title = sv ? "Widok z drogi" : "Widok satelitarny";
+  v.classList.toggle("sv", sv);
+  v.querySelectorAll("#gSatMode button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  gSatSize(); gSatTurn(null);
 }
 // obrót podglądu (Google w osadzonym oknie nie obraca mapy sam — obracamy całe okno; gesty w środku działają dalej)
 function gSatSize(){ const v = document.getElementById("gSatView"); if(v) v.style.setProperty("--gsd", Math.ceil(Math.hypot(innerWidth, innerHeight)) + "px"); }
@@ -24747,7 +24838,399 @@ safeInit("okno satelity Google", () => {
   document.getElementById("gSatNorth").addEventListener("click", () => gSatTurn(null));
   addEventListener("resize", gSatSize);
   document.getElementById("gSatClose").addEventListener("click", gSatClose);
+  document.getElementById("gSatMode").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if(b && !b.classList.contains("on")) gSatMode(b.dataset.m); });
   document.getElementById("psSat").addEventListener("click", e => { const t = poiAskTarget; if(t) gSatOpen(t.lat, t.lon, e.currentTarget); });
+});
+</script>
+<script>
+/* ===== js/74-trip-care.js — opieka nad kursem: (1) „może być zamknięte o przyjeździe”, (2) przypomnienie o przerwie =====
+   Minimalny koszt: (1) godziny otwarcia pobierane RAZ podczas planowania (psFetchInfo z js/52, wspólny cache z oknem firmy),
+   komunikat RAZ na początku trasy; (2) próbka położenia co 5 min (bez zapytań do sieci), historia sprawdzana raz,
+   gdy mogą minąć 4 h jazdy; parking szukany tylko w chwili przypomnienia. */
+"use strict";
+
+/* ---------- 1) zamknięte o przyjeździe: cel i nazwane punkty pośrednie ---------- */
+const tcHM = d => d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+const tcDayKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+// przedziały dnia z danych byDate ({ "RRRR-MM-DD": [{a,b}] }, minuty; b > 1440 = przez północ); null = brak danych na ten dzień
+function tcRanges(byDate, d){
+  const k = tcDayKey(d); if(!byDate || !(k in byDate)) return null;
+  const out = (byDate[k] || []).map(r => ({ a: r.a, b: r.b }));
+  const prev = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 12), pk = tcDayKey(prev);
+  (byDate[pk] || []).forEach(r => { if(r.b > 1440) out.push({ a: 0, b: r.b - 1440 }); });     // nocna zmiana z poprzedniego dnia
+  return out;
+}
+// stan o danej godzinie: { open, closeAt, openAt } albo null (nie wiadomo)
+function tcStateAt(byDate, when){
+  const rs = tcRanges(byDate, when); if(rs == null) return null;
+  const mins = when.getHours() * 60 + when.getMinutes(), day0 = new Date(when.getFullYear(), when.getMonth(), when.getDate());
+  const at = m => new Date(day0.getTime() + m * 60000);
+  const cur = rs.find(r => mins >= r.a && mins < r.b);
+  if(cur){
+    let closeAt = at(cur.b);
+    if(cur.b >= 1440){                                     // do północy lub dłużej: zamknięcie tylko wtedy, gdy następny dzień nie zaczyna się od 00:00
+      const nd = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() + 1, 12), nr = tcRanges(byDate, nd);
+      if(!nr || nr.some(r => r.a === 0)) closeAt = null;
+    }
+    return { open: true, closeAt };
+  }
+  // najbliższe otwarcie: dziś później, potem kolejne dni (do 7)
+  const later = rs.filter(r => r.a > mins).sort((x, y) => x.a - y.a)[0];
+  if(later) return { open: false, openAt: at(later.a) };
+  for(let i = 1; i <= 7; i++){
+    const d = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() + i, 12), r2 = tcRanges(byDate, d);
+    if(r2 && r2.length){ const f = r2.slice().sort((x, y) => x.a - y.a)[0]; return { open: false, openAt: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, f.a) }; }
+  }
+  return { open: false, openAt: null };
+}
+function tcTargets(){
+  const out = [];
+  try{ (getOrderedWaypoints() || []).forEach(w => { const n = w && (w.name || w.label); if(n && w.lat != null) out.push({ name: String(n).split(",")[0], lat: +w.lat, lon: +w.lon }); }); }catch(e){}
+  const d = navSelectedDest;
+  if(d && d.lat != null){ const n = d.name || d.label; if(n) out.push({ name: String(n).split(",")[0], lat: +d.lat, lon: +d.lon, dest: true }); }
+  return out;
+}
+// czas przyjazdu do punktu na początku trasy: cel = czas trasy; punkt pośredni = proporcjonalnie do drogi wzdłuż trasy
+function tcEta(t, t0){
+  const r = activeRoute;
+  if(t.dest || !r.distanceM) return new Date(t0 + r.timeS * 1000);
+  try{
+    const p = alOnRoute(t.lat, t.lon, 0);
+    if(!p || p.offM > 500) return null;
+    return new Date(t0 + r.timeS * 1000 * Math.min(1, Math.max(0, p.m / r.distanceM)));
+  }catch(e){ return null; }
+}
+const tcKey = t => t.name + "@" + t.lat.toFixed(4) + "," + t.lon.toFixed(4);
+const tcInfo = new Map();          // klucz → Promise z danymi (jedno zapytanie na miejsce)
+function tcPrefetch(list){ list.forEach(t => { const k = tcKey(t); if(!tcInfo.has(k)) tcInfo.set(k, psFetchInfo(t).catch(() => null)); }); }
+async function tcAnnounce(){
+  const t0 = Date.now(), list = tcTargets(), msgs = [];
+  tcPrefetch(list);
+  for(const t of list){
+    const info = await tcInfo.get(tcKey(t)); if(!info || !info.byDate) continue;
+    if(!activeRoute || activeRoute.planning) return;
+    const eta = tcEta(t, t0); if(!eta) continue;
+    const st = tcStateAt(info.byDate, eta); if(!st || st.open) continue;
+    // przyjazd po zamknięciu tego dnia = „może być już zamknięte”, przed otwarciem = „może być jeszcze zamknięte”
+    const sameDay = st.openAt && tcDayKey(st.openAt) === tcDayKey(eta);
+    msgs.push({ t, eta, st, still: sameDay });
+  }
+  if(!msgs.length) return;
+  const m = msgs[0], word = m.still ? "jeszcze" : "już";
+  const when = m.st.openAt ? " (otwierają " + (m.still ? "o " : m.st.openAt.toLocaleDateString("pl-PL", { weekday: "long" }) + " o ") + tcHM(m.st.openAt) + ")" : "";
+  showBanner("MOŻE BYĆ ZAMKNIĘTE", m.t.name + " — przyjazd ok. " + tcHM(m.eta) + when + (msgs.length > 1 ? " · i " + (msgs.length - 1) + " inne miejsce na trasie" : ""), true);
+  try{ guideSay(m.t.name + " może być " + word + " zamknięte, gdy dojedziesz."); }catch(e){}
+}
+// planowanie (okno wyboru trasy): pobierz godziny wcześniej; start trasy: jeden komunikat
+let tcPlanKey = "", tcRoute = null;
+addTick(() => {
+  try{
+    if(typeof navUiState !== "undefined" && navUiState === "picker" && navSelectedDest){
+      const list = tcTargets(), k = list.map(tcKey).join("|");
+      if(k && k !== tcPlanKey){ tcPlanKey = k; tcPrefetch(list); }
+    }
+    const r = activeRoute && !activeRoute.planning ? activeRoute : null;
+    if(!r){ tcRoute = null; return; }
+    if(tcRoute === null){ tcRoute = r; tcAnnounce().catch(e => console.warn("Godziny otwarcia na trasie:", e)); }      // tylko na początku trasy
+    else tcRoute = r;                                       // przeliczenia / objazdy w trakcie jazdy — bez nowego komunikatu
+  }catch(e){}
+}, 5000);
+
+/* ---------- 2) przerwa: 4,5 h jazdy bez przerwy 45 min (lub 15 + później 30 min) ----------
+   Co 5 min jedna próbka: czy pojazd przesunął się o >400 m od poprzedniej próbki (bez prędkości, bez sieci).
+   Historię (maks. 6 h próbek) przegląda się tylko wtedy, gdy od ostatniej przerwy mogły minąć 4 h jazdy. */
+const BRK_KEY = "nav_break_v2", BRK_STEP = 5 * 60000, BRK_DRIVE = 4 * 3600000, BRK_KEEP = 72;
+let brk = Object.assign({ s: [], pt: null, t: 0, next: 0, warned: 0 }, lsJson(BRK_KEY, {}));
+const brkSave = () => { try{ localStorage.setItem(BRK_KEY, JSON.stringify(brk)); }catch(e){} };
+// jazda od ostatniej przerwy (ms) i początek tego odcinka jazdy, wg próbek (1 = jazda, 0 = postój)
+function brkScan(){
+  const s = brk.s; let drive = 0, run = 0, at30 = -1;        // at30 = jazda po drugiej części (30 min) przerwy dzielonej
+  for(let i = s.length - 1; i >= 0; i--){
+    if(s[i]){
+      if(run){ if(run >= 9) return drive; if(at30 >= 0 && run >= 3) return at30; if(run >= 6 && at30 < 0) at30 = drive; run = 0; }
+      drive += BRK_STEP;
+    } else run++;
+  }
+  return drive;
+}
+addTick(() => {
+  const now = Date.now();
+  if(brk.t && now - brk.t > 45 * 60000){ brk.s = []; brk.warned = 0; brk.next = 0; }     // aplikacja zamknięta / brak próbek ≥ 45 min = przerwa
+  if(brk.t && now - brk.t < BRK_STEP - 15000) return;
+  brk.t = now;
+  const p = lastPos ? { lat: lastPos.lat, lon: lastPos.lon } : null;
+  const moved = !!(p && brk.pt && haversine(brk.pt.lat, brk.pt.lon, p.lat, p.lon) > 400);
+  if(p) brk.pt = p;
+  brk.s.push(moved ? 1 : 0); if(brk.s.length > BRK_KEEP) brk.s = brk.s.slice(-BRK_KEEP);
+  if(!moved){
+    let run = 0; for(let i = brk.s.length - 1; i >= 0 && !brk.s[i]; i--) run++;
+    if(run >= 9){ brk.warned = 0; brk.next = 0; }          // trwa przerwa 45 min — nowe przypomnienie dopiero po kolejnych 4 h
+  }
+  if(moved && now >= brk.next){                            // przegląd historii: najwyżej raz na kilka godzin
+    const drive = brkScan();
+    if(drive >= BRK_DRIVE && !brk.warned){ brk.warned = 1; brkRemind(drive); brk.next = now + 60 * 60000; }
+    else brk.next = now + Math.max(BRK_STEP, BRK_DRIVE - drive);
+  }
+  brkSave();
+}, 60000, true);
+// najbliższy parking / stacja przed nami (przy trasie: wzdłuż trasy; bez trasy: najbliższy parking HGV w linii prostej)
+async function brkNearest(kind){
+  try{
+    if(activeRoute && !activeRoute.planning && lastPos){
+      let raw = kind === "parking" ? alLocalParking() : [];
+      try{ raw = raw.concat(await alCorridor(kind)); }catch(e){}
+      const res = alRank(raw).filter(it => !alIsHidden(it));
+      return res[0] || null;
+    }
+    if(kind !== "parking" || !lastPos) return null;
+    const list = alLocalParking().map(it => Object.assign({}, it, { distM: haversine(lastPos.lat, lastPos.lon, it.lat, it.lon) })).filter(it => it.distM < 40000);
+    list.sort((a, b) => a.distM - b.distM);
+    return list[0] || null;
+  }catch(e){ return null; }
+}
+async function brkRemind(driveMs){
+  const mins = Math.round(driveMs / 60000), h = Math.floor(mins / 60), m = mins % 60, left = Math.max(0, 270 - mins);
+  const title = left > 0 ? "PRZERWA ZA " + left + " MIN" : "CZAS NA PRZERWĘ";
+  const head = "Jedziesz ok. " + h + " h " + String(m).padStart(2, "0") + " min bez przerwy 45 min.";
+  const box = document.getElementById("brkCard"), txt = document.getElementById("brkTxt");
+  txt.textContent = head + " Szukam parkingu…";
+  box.classList.add("show");
+  try{ guideSay(left > 0 ? "Za " + left + " minut potrzebujesz przerwy." : "Czas na przerwę. Minęło cztery i pół godziny jazdy."); }catch(e){}
+  const [pk, fu] = await Promise.all([brkNearest("parking"), brkNearest("fuel")]);
+  const mi = it => (it.distM / 1609.344 < 10 ? (it.distM / 1609.344).toFixed(1) : Math.round(it.distM / 1609.344)) + " mi";
+  const lines = [];
+  if(pk) lines.push("🅿 " + pk.name + " — " + mi(pk));
+  if(fu) lines.push("⛽ " + fu.name + " — " + mi(fu));
+  txt.textContent = head + (lines.length ? "\n" + lines.join("\n") : "\nNie znalazłem parkingu w pobliżu.");
+  document.getElementById("brkShow").style.display = activeRoute && !activeRoute.planning ? "" : "none";
+  if(pk) try{ setTimeout(() => guideSay("Najbliższy parking: " + pk.name + ", " + mi(pk).replace(" mi", " mil") + "."), 2500); }catch(e){}
+  showBanner(title, lines[0] || head, true);
+}
+safeInit("przypomnienie o przerwie", () => {
+  const box = document.getElementById("brkCard");
+  document.getElementById("brkOk").addEventListener("click", () => box.classList.remove("show"));
+  document.getElementById("brkShow").addEventListener("click", () => { box.classList.remove("show"); try{ alOpen(); alSet("parking"); }catch(e){} });
+});
+</script>
+<script>
+/* ===== js/75-road-lanes.js — liczba pasów autostrad dla asfaltu 3D (js/11a) =====
+   Źródła: 1) korekty administratora (tabela lane_overrides, sql/lane_overrides.sql) — pierwszeństwo, 0 = ukryj jezdnię;
+           2) OpenStreetMap: tag lanes na drogach motorway / motorway_link (kafelki 0,25°×0,4°, telefon IndexedDB 30 dni, Overpass tylko na braki);
+           3) brak danych = jak dawniej (jezdnia 3 pasy, zjazd 1 pas).
+   rlSplit(coords, ramp) dzieli linię asfaltu na kawałki o tej samej liczbie pasów — woła go mwRefresh (js/11a), tylko przy przesunięciu okna asfaltu.
+   Narzędzie administratora: menu zgłoszeń (trójkąt z plusem) → 🛣 Pasy (#btnReportLanes) → karta #rlBar. */
+"use strict";
+
+const RL = { TLAT: 0.25, TLON: 0.4, MAX_AGE: 30 * 86400000, PREFIX: "rl_", CLAT: 0.002, CLON: 0.003, NEAR_M: 12, OV_KEY: "nav_rl_ov_v1", OV_TTL: 24 * 3600000 };
+const rlMem = new Map();             // kafelek → { t, w: [[lanes, [lon,lat,lon,lat,…]], …] }
+let rlOv = [], rlGrid = null, rlLoading = new Set(), rlDirty = true;
+
+/* ---------- dane: kafelki OSM ---------- */
+const rlTileId = (lat, lon) => Math.floor(lat / RL.TLAT) + "_" + Math.floor(lon / RL.TLON);
+async function rlTileLoad(id){
+  if(rlMem.has(id) || rlLoading.has(id)) return false;
+  rlLoading.add(id);
+  try{
+    let d = null;
+    try{ const L = await idbGet(RL.PREFIX + id); if(L && L.w && Date.now() - L.t < RL.MAX_AGE) d = L; }catch(e){}
+    if(!d){
+      const q = id.split("_"), iy = +q[0], ix = +q[1], f = x => +x.toFixed(5);
+      const b = `${f(iy * RL.TLAT)},${f(ix * RL.TLON)},${f((iy + 1) * RL.TLAT)},${f((ix + 1) * RL.TLON)}`;
+      const json = await tryEndpoints(`[out:json][timeout:25];way["highway"~"^motorway(_link)?$"]["lanes"](${b});out tags geom;`);
+      const w = [];
+      (json.elements || []).forEach(el => {
+        const n = parseInt(el.tags && el.tags.lanes, 10);
+        if(!(n >= 1 && n <= 8) || !el.geometry || el.geometry.length < 2) return;
+        const flat = []; el.geometry.forEach(p => flat.push(Math.round(p.lon * 1e5) / 1e5, Math.round(p.lat * 1e5) / 1e5));
+        w.push([Math.min(n, 6), flat]);
+      });
+      d = { t: Date.now(), w };
+      try{ await idbSet(RL.PREFIX + id, d); }catch(e){}
+    }
+    rlMem.set(id, d); if(rlMem.size > 12) rlMem.delete(rlMem.keys().next().value);
+    rlDirty = true;
+    return true;
+  }catch(e){ console.warn("Pasy OSM:", e); return false; }
+  finally{ rlLoading.delete(id); }
+}
+// kafelki wokół okna asfaltu (±ok. 6 km); po dociągnięciu nowych danych asfalt przerysowuje się sam
+function rlEnsure(lat, lon){
+  const ids = new Set();
+  [-0.06, 0, 0.06].forEach(dy => [-0.09, 0, 0.09].forEach(dx => ids.add(rlTileId(lat + dy, lon + dx))));
+  const todo = [...ids].filter(id => !rlMem.has(id));
+  if(!todo.length) return;
+  Promise.all(todo.map(rlTileLoad)).then(r => { if(r.some(Boolean)) try{ motorwayAsphaltTick(true); }catch(e){} });
+}
+
+/* ---------- dane: korekty administratora ---------- */
+async function rlOvLoad(force){
+  const c = lsJson(RL.OV_KEY, null);
+  if(c && c.rows){ rlOv = c.rows; rlDirty = true; }
+  if(!force && c && Date.now() - c.t < RL.OV_TTL) return;
+  if(typeof supaConfigured !== "function" || !supaConfigured()) return;
+  try{
+    const rows = await psRest("GET", "lane_overrides?select=id,lanes,path&limit=5000");
+    if(Array.isArray(rows)){
+      rlOv = rows.filter(r => Array.isArray(r.path) && r.path.length > 1);
+      try{ localStorage.setItem(RL.OV_KEY, JSON.stringify({ t: Date.now(), rows: rlOv })); }catch(e){}
+      rlDirty = true; try{ motorwayAsphaltTick(true); }catch(e){}
+    }
+  }catch(e){ /* brak tabeli (nie uruchomiono SQL) = tylko dane z OSM */ }
+}
+
+/* ---------- indeks przestrzenny (siatka ok. 220 m) ---------- */
+function rlBuildGrid(){
+  const g = new Map();
+  const add = (a, b, lanes, ov) => {
+    const seg = { a, b, lanes, ov, brg: bearingBetween(a[1], a[0], b[1], b[0]) };
+    const len = haversine(a[1], a[0], b[1], b[0]), n = Math.max(1, Math.ceil(len / 100));
+    const keys = new Set();
+    for(let i = 0; i <= n; i++){
+      const lat = a[1] + (b[1] - a[1]) * i / n, lon = a[0] + (b[0] - a[0]) * i / n;
+      keys.add(Math.floor(lat / RL.CLAT) + ":" + Math.floor(lon / RL.CLON));
+    }
+    keys.forEach(k => { let L = g.get(k); if(!L) g.set(k, L = []); L.push(seg); });
+  };
+  rlMem.forEach(d => d.w.forEach(([n, f]) => { for(let i = 0; i + 3 < f.length; i += 2) add([f[i], f[i + 1]], [f[i + 2], f[i + 3]], n, false); }));
+  rlOv.forEach(r => { for(let i = 0; i + 1 < r.path.length; i++) add(r.path[i], r.path[i + 1], r.lanes, true); });
+  rlGrid = g; rlDirty = false;
+}
+// liczba pasów w punkcie (kierunek jazdy brg): korekta > OSM > null
+function rlLookup(lat, lon, brg){
+  if(rlDirty || !rlGrid) rlBuildGrid();
+  const cy = Math.floor(lat / RL.CLAT), cx = Math.floor(lon / RL.CLON);
+  let best = null;
+  for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){
+    const L = rlGrid.get((cy + dy) + ":" + (cx + dx)); if(!L) continue;
+    for(const s of L){
+      const dA = Math.abs(((s.brg - brg + 540) % 360) - 180); if(Math.min(dA, 180 - dA) > 35) continue;   // droga w poprzek (inna droga); druga jezdnia odpada przez odległość
+      const d = projectPointToSegment(lat, lon, s.a, s.b).distM;
+      if(d > RL.NEAR_M) continue;
+      const score = d - (s.ov ? 1000 : 0);                                        // korekta administratora zawsze wygrywa
+      if(!best || score < best.score) best = { score, lanes: s.lanes };
+    }
+  }
+  return best ? best.lanes : null;
+}
+// dzieli linię asfaltu ([lon,lat]…) na kawałki o tej samej liczbie pasów; 0 = jezdnia ukryta (pomijana)
+function rlSplit(coords, ramp){
+  const def = ramp ? 1 : 3, out = [];
+  if(!coords || coords.length < 2) return out;
+  let cur = null;
+  for(let i = 0; i < coords.length - 1; i++){
+    const a = coords[i], b = coords[i + 1];
+    let ln = rlLookup((a[1] + b[1]) / 2, (a[0] + b[0]) / 2, bearingBetween(a[1], a[0], b[1], b[0]));
+    if(ln == null) ln = def;
+    if(cur && cur.ln === ln) cur.c.push(b);
+    else { cur = { ln, c: [a, b] }; out.push(cur); }
+  }
+  return out.filter(p => p.ln > 0);
+}
+
+/* ---------- narzędzie administratora: odcinek od punktu 1 do punktu 2 + liczba pasów ---------- */
+const RLE = { st: "", a: null, b: null, path: null, marks: [] };
+const rlEl = id => document.getElementById(id);
+function rlFC(rows){ return { type: "FeatureCollection", features: rows }; }
+function rlDrawEdit(){
+  if(!map) return;
+  const feats = rlOv.map(r => ({ type: "Feature", properties: { ln: r.lanes, id: r.id }, geometry: { type: "LineString", coordinates: r.path } }));
+  if(RLE.path) feats.push({ type: "Feature", properties: { ln: -1 }, geometry: { type: "LineString", coordinates: RLE.path } });
+  if(!map.getSource("rl-edit")){
+    map.addSource("rl-edit", { type: "geojson", data: rlFC(feats) });
+    map.addLayer({ id: "rl-edit-line", type: "line", source: "rl-edit", layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-width": 6, "line-opacity": 0.85, "line-color": ["case", ["==", ["get", "ln"], -1], "#ffd400", ["==", ["get", "ln"], 0], "#e2312b", "#2f8cff"],
+               "line-dasharray": ["literal", [2, 1]] } });
+    map.addLayer({ id: "rl-edit-label", type: "symbol", source: "rl-edit", filter: [">=", ["get", "ln"], 0],
+      layout: { "symbol-placement": "line", "text-field": ["case", ["==", ["get", "ln"], 0], "ukryta", ["concat", ["to-string", ["get", "ln"]], " pasy"]], "text-size": 13, "text-font": ["Noto Sans Bold"] },
+      paint: { "text-color": "#fff", "text-halo-color": "#000", "text-halo-width": 1.4 } });
+  } else map.getSource("rl-edit").setData(rlFC(feats));
+  ["rl-edit-line", "rl-edit-label"].forEach(id => { if(map.getLayer(id)) map.setLayoutProperty(id, "visibility", RLE.st ? "visible" : "none"); });
+}
+function rlMarksClear(){ RLE.marks.forEach(m => m.remove()); RLE.marks = []; }
+function rlMark(ll, txt){
+  const el = document.createElement("div"); el.className = "rlPin"; el.textContent = txt;
+  RLE.marks.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(ll).addTo(map));
+}
+function rlRender(){
+  const bar = rlEl("rlBar"), txt = rlEl("rlTxt"), btns = rlEl("rlBtns");
+  const B = list => list.map(([a, t, c]) => `<button type="button" data-a="${a}" class="${c || ""}">${t}</button>`).join("");
+  bar.classList.toggle("show", !!RLE.st);
+  window.rlPicking = RLE.st === "a" || RLE.st === "b" || RLE.st === "del";
+  if(RLE.st === "a"){ txt.textContent = "Dotknij drogi w miejscu, gdzie zaczyna się odcinek (zaznaczaj w kierunku jazdy)."; btns.innerHTML = B([["del", "Usuń korektę"], ["x", "Zamknij"]]); }
+  else if(RLE.st === "b"){ txt.textContent = "Dotknij drogi w miejscu, gdzie odcinek się kończy."; btns.innerHTML = B([["back", "Od nowa"], ["x", "Zamknij"]]); }
+  else if(RLE.st === "wait"){ txt.textContent = "Dopasowuję odcinek do drogi…"; btns.innerHTML = B([["x", "Anuluj"]]); }
+  else if(RLE.st === "n"){
+    txt.textContent = "Ile pasów ma ten odcinek (żółta linia)?";
+    btns.innerHTML = '<div class="rlNums">' + B([["n1", "1"], ["n2", "2"], ["n3", "3"], ["n4", "4"], ["n5", "5"]]) + "</div>" + B([["n0", "Ukryj tę jezdnię"], ["back", "Od nowa"]]);
+  }
+  else if(RLE.st === "del"){ txt.textContent = "Dotknij korekty (niebieska lub czerwona linia), którą chcesz usunąć."; btns.innerHTML = B([["back", "Wróć"], ["x", "Zamknij"]]); }
+  rlDrawEdit();
+}
+function rlOpen(){ RLE.st = "a"; RLE.a = RLE.b = RLE.path = null; rlMarksClear(); rlOvLoad(true); rlRender(); }
+function rlClose(){ RLE.st = ""; RLE.a = RLE.b = RLE.path = null; rlMarksClear(); rlRender(); }
+async function rlMakePath(){
+  RLE.st = "wait"; rlRender();
+  try{
+    const res = await valhallaRequest({ locations: [{ lat: RLE.a.lat, lon: RLE.a.lng, type: "break" }, { lat: RLE.b.lat, lon: RLE.b.lng, type: "break" }], costing: "auto", directions_options: { units: "kilometers" } });
+    const leg = res && res.ok && res.data && res.data.trip && res.data.trip.legs && res.data.trip.legs[0];
+    if(!leg) throw new Error("brak trasy");
+    const pts = decodePolyline(leg.shape, 6);
+    if(pts.length < 2) throw new Error("za krótki");
+    const path = [pts[0]]; let last = pts[0];                                  // co ok. 15 m — wystarczy do dopasowania
+    for(let i = 1; i < pts.length; i++){ if(haversine(last[1], last[0], pts[i][1], pts[i][0]) >= 15 || i === pts.length - 1){ path.push(pts[i]); last = pts[i]; } }
+    RLE.path = path.map(p => [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]);
+    if(RLE.st !== "wait") return;
+    RLE.st = "n";
+  }catch(e){
+    showBanner("PASY", "Nie udało się dopasować odcinka do drogi — spróbuj jeszcze raz", false);
+    RLE.st = "a"; RLE.a = RLE.b = null; rlMarksClear();
+  }
+  rlRender();
+}
+async function rlSave(lanes){
+  const path = RLE.path; if(!path) return;
+  RLE.st = "wait"; rlRender();
+  try{
+    const r = await psRest("POST", "lane_overrides", [{ lanes, path, set_by: (typeof accNick === "function" && accNick()) || "admin" }], "return=representation");
+    const row = r && r[0]; if(row) rlOv.push({ id: row.id, lanes: row.lanes, path: row.path });
+    showBanner("PASY ZAPISANE", lanes ? lanes + " " + (lanes === 1 ? "pas" : lanes < 5 ? "pasy" : "pasów") + " na odcinku" : "Jezdnia ukryta na odcinku", false);
+  }catch(e){
+    showBanner("PASY", "Nie zapisano w bazie (" + (e.message || e) + ") — uruchom sql/lane_overrides.sql w Supabase i zaloguj się jako administrator", false);
+  }
+  try{ localStorage.setItem(RL.OV_KEY, JSON.stringify({ t: Date.now(), rows: rlOv })); }catch(e){}
+  rlDirty = true; try{ motorwayAsphaltTick(true); }catch(e){}
+  RLE.st = "a"; RLE.a = RLE.b = RLE.path = null; rlMarksClear(); rlRender();
+}
+async function rlDeleteAt(pt){
+  let best = null;
+  rlOv.forEach(r => { for(let i = 0; i + 1 < r.path.length; i++){ const d = projectPointToSegment(pt.lat, pt.lng, r.path[i], r.path[i + 1]).distM; if(d < 25 && (!best || d < best.d)) best = { d, r }; } });
+  if(!best){ showBanner("PASY", "Tu nie ma korekty — dotknij bliżej linii", false); return; }
+  if(!confirm("Usunąć tę korektę pasów (" + (best.r.lanes ? best.r.lanes + " pas." : "ukryta jezdnia") + ")?")) return;
+  try{ await psRest("DELETE", "lane_overrides?id=eq." + best.r.id); }
+  catch(e){ showBanner("PASY", "Nie usunięto z bazy (" + (e.message || e) + ")", false); return; }
+  rlOv = rlOv.filter(r => r !== best.r);
+  try{ localStorage.setItem(RL.OV_KEY, JSON.stringify({ t: Date.now(), rows: rlOv })); }catch(e){}
+  rlDirty = true; try{ motorwayAsphaltTick(true); }catch(e){}
+  rlRender();
+}
+safeInit("pasy autostrad", () => {
+  rlEl("btnReportLanes").addEventListener("click", () => { try{ closeReportMenu(); }catch(e){} if(isAdmin()) rlOpen(); });
+  rlEl("rlBtns").addEventListener("click", e => {
+    const b = e.target.closest("button[data-a]"); if(!b) return;
+    const a = b.dataset.a;
+    if(a === "x") rlClose();
+    else if(a === "back"){ RLE.st = "a"; RLE.a = RLE.b = RLE.path = null; rlMarksClear(); rlRender(); }
+    else if(a === "del"){ RLE.st = "del"; rlRender(); }
+    else if(/^n\d$/.test(a)) rlSave(+a.slice(1));
+  });
+  whenMapReady(() => {
+    rlOvLoad(false);
+    map.on("click", e => {
+      if(RLE.st === "a"){ RLE.a = e.lngLat; rlMark(e.lngLat, "1"); RLE.st = "b"; rlRender(); }
+      else if(RLE.st === "b"){ RLE.b = e.lngLat; rlMark(e.lngLat, "2"); rlMakePath(); }
+      else if(RLE.st === "del") rlDeleteAt(e.lngLat);
+    });
+  });
 });
 </script>
 <div id="satAttrib">© Mapbox © Maxar © OpenStreetMap</div>
