@@ -2213,6 +2213,13 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
 #gSatView.sv #gSvTip{ display:block; animation:gSvTipOut 6s forwards; }
 #gSatView.sv #gSatTools{ display:none; }
 @keyframes gSvTipOut{ 0%,75%{ opacity:1 } 100%{ opacity:0 } }
+
+/* zgłoszenia → „Pokaż na mapie”: pływający przycisk satelity / Street View (js/53) */
+#rpSatBar{ display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom, 0px) + 24px); z-index:240; align-items:center; gap:10px; padding:6px 8px 6px 6px; border-radius:36px; background:var(--panel-bg-solid); color:var(--text-main); border:2px solid rgba(255,255,255,.85); box-shadow:0 4px 14px rgba(0,0,0,.5); font:800 15px 'Inter',system-ui,sans-serif; }
+#rpSatBar.show{ display:flex; }
+#rpSatBtn{ width:58px; height:58px; padding:0; border-radius:50%; overflow:hidden; border:2px solid #fff; background:#5f7a3e; box-shadow:0 1px 6px rgba(0,0,0,.45); }
+#rpSatBtn svg{ width:100%; height:100%; display:block; }
+#rpSatX{ width:40px; height:40px; border-radius:50%; border:0; background:rgba(128,128,128,.25); color:inherit; font:800 16px 'Inter',sans-serif; }
 /* ===== css/16-accounts.css — okno logowania / konta i lista użytkowników (administrator) ===== */
 #accModal{ position:fixed; inset:0; z-index:300; display:none; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); }
 #accModal.show{ display:flex; }
@@ -2670,6 +2677,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   <div id="gSatCredit">Zdjęcia © Google</div>
   <button type="button" id="gSatClose" aria-label="Wróć do mapy"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Wróć do mapy</button>
 </div>
+
+<div id="rpSatBar"><button type="button" id="rpSatBtn" aria-label="Satelita i widok z drogi"></button><span>Satelita / Z drogi</span><button type="button" id="rpSatX" aria-label="Zamknij">✕</button></div>
 
 <div id="rlBar" role="dialog" aria-live="polite">
   <div class="shTitle">🛣 Pasy na drodze</div>
@@ -5337,16 +5346,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
       // źródło dróg z ograniczeniem prędkości (do celów wizualnych - opcjonalne podświetlenie)
       map.addSource("roads-maxspeed", { type:"geojson", data: emptyFC() });
-      map.addLayer({
-        id:"roads-maxspeed-line",
-        type:"line",
-        source:"roads-maxspeed",
-        paint:{
-          "line-color": "#1FD6C1",
-          "line-width": 1.5,
-          "line-opacity": 0.25
-        }
-      }, "cameras-glow");
+      // (linia podglądu dróg ze znanym limitem usunięta 05.12.2026 — zaśmiecała mapę; dane limitów działają bez niej)
 
       // podgląd dróg bez limitu prędkości (tylko administrator): przerywana bursztynowa linia, dotknięcie = wpisanie limitu
       map.addSource("roads-nolimit", { type:"geojson", data: emptyFC() });
@@ -5592,10 +5592,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   const mwSprites = {};
   const mwTheme = () => document.body.classList.contains("night") ? "night" : "day";
   // metry → piksele (skaluje się 2× na zoom)
-  function mwPx(m){
-    const mpp0 = 78271.517 * Math.cos(MW.latRef * Math.PI / 180), z0 = Math.floor(MW.minZoom);
-    return ["interpolate", ["exponential", 2], ["zoom"], z0, m * Math.pow(2, z0) / mpp0, 22, m * Math.pow(2, 22) / mpp0];
-  }
+
   // to samo dla wartości zależnej od odcinka (np. liczby pasów "ln" z js/75): expr w metrach
   function mwPxE(expr){
     const mpp0 = 78271.517 * Math.cos(MW.latRef * Math.PI / 180), z0 = Math.floor(MW.minZoom);
@@ -8110,6 +8107,56 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(parkCache && haversine(lat, lon, parkCache.lat, parkCache.lon) < 8000) return;
     if(!parkCache && Date.now() - parkFailAt < 300000) return;
     parkFetching = true;
+    // pamięć telefonu (IndexedDB, 7 dni): wynik dla okolicy w siatce ok. 11 × 7 km — powrót w to samo miejsce nie pyta Overpass
+    const pkKey = "park_v1:" + Math.round(lat * 10) + "_" + Math.round(lon * 10);
+    const pkUse = (pc) => {
+      parkCache = pc;
+      const data = { elements: lastRoadsElements.concat(parkCache.elements) };
+      applyOverpassResult(data, supaRepInBox(lat, lon));
+      lastOverpassData = data;
+    };
+    Promise.resolve(typeof idbGet === "function" ? idbGet(pkKey).catch(() => null) : null).then(L => {
+      if(L && L.elements && Date.now() - L.t < 7 * 86400000 && haversine(lat, lon, L.lat, L.lon) < 8000){ pkUse({ lat: L.lat, lon: L.lon, elements: L.elements }); parkFetching = false; return; }
+      // wspólna baza parkingów (kafelki along_tiles z „Po drodze”, js/50): telefon → Supabase; Overpass tylko gdy któregoś kafelka brak
+      parkFromSharedTiles(lat, lon).then(els => {
+        if(els){
+          pkUse({ lat, lon, elements: els });
+          try{ if(typeof idbSet === "function") idbSet(pkKey, { t: Date.now(), lat, lon, elements: els }).catch(() => {}); }catch(e){}
+          parkFetching = false; return;
+        }
+        maybeFetchParkingNet(lat, lon, pkKey, pkUse);
+      });
+    });
+  }
+  // parkingi HGV / MOP-y z kafelków wspólnej bazy (bez Overpass); null = brakuje danych dla któregoś kafelka
+  async function parkFromSharedTiles(lat, lon){
+    try{
+      if(typeof ALT === "undefined" || typeof altShared !== "function") return null;
+      const R = HGV_PARKING_RADIUS_M, dLat = R / 111320, dLon = R / (111320 * Math.cos(lat * Math.PI / 180));
+      const ids = [];
+      for(let iy = Math.floor((lat - dLat) / ALT.TLAT); iy <= Math.floor((lat + dLat) / ALT.TLAT); iy++)
+        for(let ix = Math.floor((lon - dLon) / ALT.TLON); ix <= Math.floor((lon + dLon) / ALT.TLON); ix++) ids.push("p_" + iy + "_" + ix);
+      const have = {}, need = [];
+      for(const id of ids){
+        let d = altMem.get(id);
+        if(!d){ const L = await idbGet(ALT.PREFIX + id).catch(() => null); if(L && L.p && Date.now() - L.t < ALT.MAX_AGE) d = L; }
+        if(d) have[id] = d; else need.push(id);
+      }
+      if(need.length){
+        const rows = await altShared(need);
+        for(const id of need){ const r = rows[id]; if(!r || Date.now() - r.t >= ALT.MAX_AGE) return null; have[id] = r; await altRemember(id, r); }
+      }
+      const els = [];
+      Object.keys(have).forEach(id => have[id].p.forEach(a => {
+        if(haversine(lat, lon, a[0], a[1]) > R) return;
+        const nm = a[2] || "", tags = /^Stacja przy autostradzie$/.test(nm) ? { highway: "services" } : /^Miejsce odpoczynku$/.test(nm) ? { highway: "rest_area" }
+          : /^Parking HGV$/.test(nm) ? { amenity: "parking", hgv: "designated" } : { amenity: "parking", hgv: "designated", name: nm };
+        els.push({ type: "node", id: "t" + a[0].toFixed(5) + "_" + a[1].toFixed(5), lat: a[0], lon: a[1], tags });
+      }));
+      return els;
+    }catch(e){ return null; }
+  }
+  function maybeFetchParkingNet(lat, lon, pkKey, pkUse){
     const q = `
       [out:json][timeout:60];
       (
@@ -8123,10 +8170,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       out center;
     `;
     tryEndpoints(q, 0, 45000, true).then(pd => {
-      parkCache = { lat, lon, elements: pd.elements || [] };
-      const data = { elements: lastRoadsElements.concat(parkCache.elements) };
-      applyOverpassResult(data, supaRepInBox(lat, lon));
-      lastOverpassData = data;
+      const els = pd.elements || [];
+      pkUse({ lat, lon, elements: els });
+      try{ if(typeof idbSet === "function") idbSet(pkKey, { t: Date.now(), lat, lon, elements: els }).catch(() => {}); }catch(e){}
     }).catch(err => {
       parkFailAt = Date.now();
       console.warn("Overpass — parkingi/MOP-y nie pobrane (ponowię za kilka minut):", err && err.message || err);
@@ -9857,15 +9903,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   }
   function toDeg(r){ return r * 180 / Math.PI; }
 
-  function describeGeoError(err){
-    if(!err) return "Nieznany błąd lokalizacji.";
-    switch(err.code){
-      case 1: return "Odmowa dostępu do lokalizacji (PERMISSION_DENIED). Sprawdź uprawnienia witryny w ustawieniach przeglądarki.";
-      case 2: return "Lokalizacja niedostępna (POSITION_UNAVAILABLE). Sprawdź GPS urządzenia lub połączenie.";
-      case 3: return "Przekroczono czas oczekiwania na GPS (TIMEOUT). Spróbuj ponownie na zewnątrz lub przy oknie.";
-      default: return "Błąd geolokalizacji (kod " + err.code + "): " + (err.message || "");
-    }
-  }
+
 
   function onPositionError(err){
     console.warn("Błąd geolokalizacji:", err);
@@ -12528,12 +12566,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }
     return inside;
   }
-  function buildingContains(f, lat, lon){
-    try{
-      const g = f.geometry, polys = g.type === "Polygon" ? [g.coordinates] : (g.type === "MultiPolygon" ? g.coordinates : []);
-      return polys.some(poly => ringContains(poly[0], lon, lat) && !poly.slice(1).some(h => ringContains(h, lon, lat)));
-    }catch(e){ return false; }
-  }
+
   // pred(lat, lon) — opcjonalny dodatkowy warunek (np. „punkt leży w tym budynku”)
   function findKnownNameNear(lat, lon, maxM, pred){
     let best = null, bestD = maxM;
@@ -13895,17 +13928,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     return `<span class="rb rb-${ukRoadClass(n)}">${escHtml(n)}</span>`;
   };
   // tekst z numerami dróg zamienionymi na plakietki (np. kierunkowskaz „A4600 Birmingham”)
-  function ukRichText(text){
-    const src = String(text || ""); let out = "", last = 0, m;
-    const re = new RegExp(UK_REF_IN_TEXT.source, "gi");
-    while((m = re.exec(src))){
-      const n = ukNormRef(m[0]);
-      if(!n) continue;
-      out += escHtml(src.slice(last, m.index)) + ukBadge(n);
-      last = m.index + m[0].length;
-    }
-    return out + escHtml(src.slice(last));
-  }
+
 
   // odległość jak na brytyjskiej tablicy: yds do ¼ mili, potem ułamki mili (¼ ½ ¾ 1½ …), od 10 mi całe
   function ukDist(m){ return unitSystem !== "mph" ? guideDistLabel(m) : ukDistMiles(m); }
@@ -15153,7 +15176,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     document.getElementById("vpFreqDesc").textContent = VOICE_FREQ_DESC[prefVoiceFreq];
   }
   function openVoicePanel(){ voiceOpenedAt = Date.now(); syncVoicePanel(); openNavSettings("sound"); }
-  function closeVoicePanel(){ closeNavSettings(); }
+
   safeInit("okno głosu", () => {
   document.getElementById("vpOn").addEventListener("change", e => setPrefVoice(e.target.checked));
   const vpVol = document.getElementById("vpVol");
@@ -16480,11 +16503,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   let nightFrom = loadNightHour(NIGHT_FROM_KEY, "20:00"), nightTo = loadNightHour(NIGHT_TO_KEY, "06:00");
   function hhmmToMin(t){ const p = String(t).split(":"); return (+p[0]) * 60 + (+p[1]); }
   // czy teraz jest w oknie nocnym (okno może przechodzić przez północ, np. 20:00 → 06:00)
-  function inNightWindow(d){
-    const now = d.getHours() * 60 + d.getMinutes(), a = hhmmToMin(nightFrom), b = hhmmToMin(nightTo);
-    if(a === b) return false;
-    return a < b ? (now >= a && now < b) : (now >= a || now < b);
-  }
+
   // wysokość Słońca nad horyzontem w stopniach (uproszczony algorytm astronomiczny, dokładność ~0,1°)
   function sunAltitudeDeg(date, lat, lon){
     const rad = Math.PI / 180, mod = (a, m) => ((a % m) + m) % m;
@@ -17037,13 +17056,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   const signs = [];   // {lat, lon, hdg, bbId}
   // Skala znaku = skala avatara (avatarScale, js/11c) × wielkość billboardu z panelu (30–250 %)
   let curScale = 1;
-  function signScale(){
-    try{
-      let a = AVATARS[vehicleAvatar]; if(!a || !isFinite(a.lenM)) a = AVATARS.truck;
-      const v = avatarScale(a);
-      return isFinite(v) && v > 0 ? v : 1;
-    }catch(e){ return 1; }
-  }
+
   const findBB = id => BB.find(b => b.id === id);
   function render(){
     if(!ensureLayer()) return;
@@ -20008,30 +20021,26 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     return info;
   }
 
-  async function psFetchInfo(t){
-    const ck = psKey(t);
-    if(PS.infoCache.has(ck)) return PS.infoCache.get(ck);
-    const ov = await psOverrideGet(t);      // 0) dane wpisane przez administratora — najważniejsze
-    const complete = !!(ov && ov.phone && ov.url && ov.hours);
-    let osm = null;
-    const row = complete ? null : await psInfoDbGet(t);                                   // 1) nasza baza (dane z OSM zapisane wcześniej)
-    if(row){
-      const age = Date.now() - new Date(row.fetched_at).getTime(), full = row.phone || row.url || row.hours;
-      if(age < (full ? PS_INFO_TTL_FULL : PS_INFO_TTL_EMPTY)) osm = { phone: row.phone, url: row.url, hours: row.hours };
-    }
-    if(!osm && !complete){ osm = await psOsmLookup(t); if(osm) psInfoDbPut(t, osm); }   // 2) OpenStreetMap, wynik zapisujemy w bazie
+  /* Kolejność (najtaniej najpierw): 1) nasza baza — nadpisania administratora i zapisane dane OSM (oba zapytania naraz, własny Supabase);
+     jeśli nasza baza ma cokolwiek (godziny, telefon lub www) — karta pokazuje to od razu i NIE pytamy nikogo więcej.
+     2) tylko gdy w bazie brak świeżego wpisu: OpenStreetMap (wynik zapisany w naszej bazie dla wszystkich);
+     3) tylko gdy nadal nic: TomTom (bez zapisu w bazie); pusty wynik TomTom zapamiętany na telefonie na 14 dni, żeby nie pytać w kółko.
+     onBase(info) — wywoływane wcześniej z danymi z naszej bazy, zanim polecą zapytania na zewnątrz. */
+  const PS_TT_NONE = "ps_tt_none_v1", PS_TT_NONE_TTL = 14 * 86400000;
+  function psTtNoneHas(ck){ const m = lsJson(PS_TT_NONE, {}); return m[ck] && Date.now() - m[ck] < PS_TT_NONE_TTL; }
+  function psTtNoneSet(ck){
+    const m = lsJson(PS_TT_NONE, {}), now = Date.now();
+    Object.keys(m).forEach(k => { if(now - m[k] > PS_TT_NONE_TTL) delete m[k]; });
+    m[ck] = now; try{ localStorage.setItem(PS_TT_NONE, JSON.stringify(m)); }catch(e){}
+  }
+  function psBuildInfo(ov, osm, tt){
     const info = { phone: (osm && osm.phone) || "", url: (osm && osm.url) || "", hoursRaw: (osm && osm.hours) || "", byDate: null, src: { osm: !!(osm && (osm.phone || osm.url || osm.hours)), tomtom: false },
       from: { phone: osm && osm.phone ? "osm" : "", url: osm && osm.url ? "osm" : "", hours: osm && osm.hours ? "osm" : "" } };   // from: osm | tt (TomTom) | ov (nasze potwierdzone)
     if(info.hoursRaw){ const wk = psOsmHours(info.hoursRaw); if(wk) info.byDate = psWeekToDates(wk); }
-    if(!complete && (!info.phone || !info.url || (!info.byDate && !info.hoursRaw))){   // 3) TomTom tylko na braki, bez zapisu
-      try{
-        const tt = await psTomTomInfo(t);
-        if(tt){
-          if(!info.phone && tt.phone){ info.phone = tt.phone; info.src.tomtom = true; info.from.phone = "tt"; }
-          if(!info.url && tt.url){ info.url = tt.url; info.src.tomtom = true; info.from.url = "tt"; }
-          if(!info.byDate && !info.hoursRaw && Object.keys(tt.hours).length){ info.byDate = tt.hours; info.src.tomtom = true; info.from.hours = "tt"; }
-        }
-      }catch(e){}
+    if(tt){
+      if(!info.phone && tt.phone){ info.phone = tt.phone; info.src.tomtom = true; info.from.phone = "tt"; }
+      if(!info.url && tt.url){ info.url = tt.url; info.src.tomtom = true; info.from.url = "tt"; }
+      if(!info.byDate && !info.hoursRaw && tt.hours && Object.keys(tt.hours).length){ info.byDate = tt.hours; info.src.tomtom = true; info.from.hours = "tt"; }
     }
     info.ov = ov; info.note = "";
     if(ov){                                  // nadpisania administratora mają pierwszeństwo
@@ -20039,6 +20048,31 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(ov.url){ info.url = ov.url; info.from.url = "ov"; }
       if(ov.hours){ info.hoursRaw = ov.hours; info.from.hours = "ov"; const wk = psOsmHours(ov.hours); info.byDate = wk ? psWeekToDates(wk) : null; }
       info.note = ov.note || ""; info.src.admin = true;
+    }
+    return info;
+  }
+  const psHasAny = i => !!(i && (i.phone || i.url || i.hoursRaw || i.byDate));
+  async function psFetchInfo(t, onBase){
+    const ck = psKey(t);
+    if(PS.infoCache.has(ck)) return PS.infoCache.get(ck);
+    const [ov, row] = await Promise.all([psOverrideGet(t), Promise.resolve().then(() => psInfoDbGet(t)).catch(() => null)]);   // 1) nasza baza: oba naraz
+    let osm = null, fresh = false;
+    if(row){
+      const age = Date.now() - new Date(row.fetched_at).getTime(), full = row.phone || row.url || row.hours;
+      if(age < (full ? PS_INFO_TTL_FULL : PS_INFO_TTL_EMPTY)){ osm = { phone: row.phone, url: row.url, hours: row.hours }; fresh = true; }
+    }
+    let info = psBuildInfo(ov, osm, null);
+    if(!psHasAny(info) && !fresh){                                                            // 2) OSM tylko gdy nasza baza nic nie wie
+      if(onBase) try{ onBase(info, true); }catch(e){}
+      osm = await psOsmLookup(t); if(osm) psInfoDbPut(t, osm);
+      info = psBuildInfo(ov, osm, null);
+    }
+    if(!psHasAny(info) && !psTtNoneHas(ck)){                                                 // 3) TomTom tylko gdy nadal nic
+      try{
+        const tt = await psTomTomInfo(t);
+        info = psBuildInfo(ov, osm, tt);
+        if(!info.src.tomtom) psTtNoneSet(ck);
+      }catch(e){}
     }
     PS.infoCache.set(ck, info);
     return info;
@@ -20049,7 +20083,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const base = (gate ? `<div class="psRow"><span class="ic">🚪</span><div>Brama wjazdowa ustawiona — trasa poprowadzi do niej.</div></div>` : "");
     box.innerHTML = base + `<div class="psRow psMuted"><span class="ic">⏳</span><div>Wczytuję godziny i telefon…</div></div>`;
     let info = null;
-    try{ info = await psFetchInfo(t); }catch(e){ info = null; }
+    try{ info = await psFetchInfo(t, (b, more) => { if(seq === PS.seq && more) box.innerHTML = base + `<div class="psRow psMuted"><span class="ic">⏳</span><div>Brak danych w naszej bazie — szukam w OpenStreetMap…</div></div>`; }); }catch(e){ info = null; }
     if(seq !== PS.seq) return;
     PS.curInfo = info;
     if(info && info.ov && info.ov.new_name && t === poiAskTarget && t.name !== info.ov.new_name){      // nazwa zmieniona przez administratora (poczta, bank, hotel…)
@@ -20987,9 +21021,24 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       followUser = false; if(typeof updateLocateBtnVisibility === "function") updateLocateBtnVisibility();
       document.getElementById("navSettingsCard").classList.remove("show");
       map.easeTo({ center: [lon, lat], zoom: 17, pitch: 0, duration: 700 });
-      setTimeout(() => { if(hgvPin){ hgvPin.remove(); hgvPin = null; } }, 60000);
+      hgvSatShow(lat, lon);
+      clearTimeout(hgvShowOnMap._t);
+      hgvShowOnMap._t = setTimeout(hgvPinHide, 180000);
     }catch(e){}
   }
+  // pływający przycisk satelity / Street View przy pokazanym zgłoszeniu (okno Google z js/73)
+  function hgvPinHide(){ if(hgvPin){ hgvPin.remove(); hgvPin = null; } const b = document.getElementById("rpSatBar"); if(b) b.classList.remove("show"); }
+  function hgvSatShow(lat, lon){
+    const bar = document.getElementById("rpSatBar"), btn = document.getElementById("rpSatBtn"); if(!bar || !btn) return;
+    if(!btn.firstChild){ const src = document.getElementById("psSat"); if(src) btn.innerHTML = src.innerHTML.replace(/psSatSh/g, "rpSatSh"); }
+    bar._ll = [lat, lon]; bar.classList.add("show");
+  }
+  safeInit("zgłoszenia: satelita", () => {
+    document.getElementById("rpSatBtn").addEventListener("click", e => { const ll = document.getElementById("rpSatBar")._ll; if(ll) gSatOpen(ll[0], ll[1], e.currentTarget); });
+    document.getElementById("rpSatX").addEventListener("click", hgvPinHide);
+    const card = document.getElementById("navSettingsCard");      // powrót do zgłoszeń = przycisk znika (pinezka zostaje do zamknięcia / 3 min)
+    if(card) new MutationObserver(() => { if(card.classList.contains("show")) document.getElementById("rpSatBar").classList.remove("show"); }).observe(card, { attributes: true, attributeFilter: ["class"] });
+  });
   async function hgvPanelAct(btn){
     if(btn.dataset.act === "rdelall"){
       if(!window.confirm("Usunąć WSZYSTKIE zgłoszenia z archiwum? Zmiany na mapie zostają.")) return;
@@ -21826,10 +21875,33 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     mp2Terrain();
   }
 
+  /* ---------- pamięć kafelków na telefonie (Cache API): raz pobrany kafelek nie jest ściągany ponownie ----------
+     Adres "kesz://https://…" = najpierw telefon, potem internet. Maks. ok. 1500 kafelków (najstarsze wylatują). Bez https (plik lokalny) = zwykłe pobieranie. */
+  const KESZ = { NAME: "nav-tiles-v1", MAX: 1500, puts: 0 };
+  function keszInit(){
+    if(window._keszOk || typeof maplibregl === "undefined" || !maplibregl.addProtocol) return;
+    window._keszOk = true;
+    maplibregl.addProtocol("kesz", async (p, ac) => {
+      const url = p.url.replace(/^kesz:\/\//, "");
+      let c = null;
+      try{ if(window.caches){ c = await caches.open(KESZ.NAME); const hit = await c.match(url); if(hit) return { data: await hit.arrayBuffer() }; } }catch(e){ c = null; }
+      const r = await fetch(url, { signal: ac && ac.signal });
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      const buf = await r.arrayBuffer();
+      if(c){
+        try{ await c.put(url, new Response(buf.slice(0), { headers: { "content-type": r.headers.get("content-type") || "application/octet-stream" } })); }catch(e){}
+        if(++KESZ.puts % 50 === 0) c.keys().then(k => { for(let i = 0; i < k.length - KESZ.MAX; i++) c.delete(k[i]); }).catch(() => {});
+      }
+      return { data: buf };
+    });
+  }
+
   /* ---------- wzgórza i woda ---------- */
   function mp2Terrain(){
     try{
-      if(!map.getSource("mp2-dem")) map.addSource("mp2-dem", { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 14, encoding: "terrarium", attribution: "Terrarium (AWS)" });
+      keszInit();
+      // wzgórza: kafelki zapisywane na telefonie (kesz://); maxzoom 12 — przy delikatnym cieniowaniu wygląda tak samo, a kafelków jest 16× mniej
+      if(!map.getSource("mp2-dem")) map.addSource("mp2-dem", { type: "raster-dem", tiles: [(window._keszOk ? "kesz://" : "") + "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 12, encoding: "terrarium", attribution: "Terrarium (AWS)" });
       const ls = map.getStyle().layers, first = ls.find(l => l["source-layer"] === "transportation" || l["source-layer"] === "building");
       const night = mp2Night();
       if(!map.getLayer("mp2-hillshade")) map.addLayer({
@@ -22843,8 +22915,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     };
     soft("mpd-park-soft", "park", null, 10);
     soft("mpd-wood-soft", "landcover", ["==", ["get", "class"], "wood"], 11);
-    shadow("mpd-road-shadow-major", ["motorway", "trunk"], 9, [9, 4, 12, 9, 15, 22, 18, 52], 0.22);
-    shadow("mpd-road-shadow-mid", ["primary", "secondary", "tertiary"], 13, [13, 5, 15, 12, 18, 30], 0.16);
+    // cienie pod drogami (mpd-road-shadow-*) wyłączone 05.12.2026 — przy rondach i węzłach dawały rozmytą szarą plamę
     if(bld && !map.getLayer("mpd-building-shadow")){
       map.addLayer({ id: "mpd-building-shadow", type: "fill", source: bld.source, "source-layer": "building", minzoom: 15,
         paint: { "fill-color": "#000000", "fill-opacity": Z([15, 0, 16, 0.18]), "fill-translate": [3, 4], "fill-translate-anchor": "map" } }, bld.id);
@@ -24081,6 +24152,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     [() => hasCls("shareAsk", "show"), () => click("shareNo")],
     [() => hasCls("brkCard", "show"), () => click("brkOk")],
     [() => hasCls("rlBar", "show"), () => rlClose()],
+    [() => hasCls("rpSatBar", "show") && !hasCls("gSatView", "show"), () => click("rpSatX")],
     [() => hasCls("psViewer", "show"), () => hide("psViewer")],
     [() => hasCls("camCard", "show"), () => click("camClose")],
     [() => hasCls("avgPickBar", "show"), () => click("avgPickCancel")],
@@ -25015,7 +25087,7 @@ safeInit("przypomnienie o przerwie", () => {
 <script>
 /* ===== js/75-road-lanes.js — liczba pasów autostrad dla asfaltu 3D (js/11a) =====
    Źródła: 1) korekty administratora (tabela lane_overrides, sql/lane_overrides.sql) — pierwszeństwo, 0 = ukryj jezdnię;
-           2) OpenStreetMap: tag lanes na drogach motorway / motorway_link (kafelki 0,25°×0,4°, telefon IndexedDB 30 dni, Overpass tylko na braki);
+           2) OpenStreetMap: tag lanes na drogach motorway / motorway_link (kafelki 0,25°×0,4°: telefon IndexedDB 30 dni → wspólna baza lane_tiles → Overpass tylko na braki);
            3) brak danych = jak dawniej (jezdnia 3 pasy, zjazd 1 pas).
    rlSplit(coords, ramp) dzieli linię asfaltu na kawałki o tej samej liczbie pasów — woła go mwRefresh (js/11a), tylko przy przesunięciu okna asfaltu.
    Narzędzie administratora: menu zgłoszeń (trójkąt z plusem) → 🛣 Pasy (#btnReportLanes) → karta #rlBar. */
@@ -25027,39 +25099,59 @@ let rlOv = [], rlGrid = null, rlLoading = new Set(), rlDirty = true;
 
 /* ---------- dane: kafelki OSM ---------- */
 const rlTileId = (lat, lon) => Math.floor(lat / RL.TLAT) + "_" + Math.floor(lon / RL.TLON);
-async function rlTileLoad(id){
-  if(rlMem.has(id) || rlLoading.has(id)) return false;
-  rlLoading.add(id);
+function rlKeep(id, d){ rlMem.set(id, d); if(rlMem.size > 12) rlMem.delete(rlMem.keys().next().value); rlDirty = true; }
+// wspólna baza (sql/lane_tiles.sql): jedno zapytanie po kilka kafelków naraz
+async function rlShared(ids){
+  if(!ids.length || typeof supaConfigured !== "function" || !supaConfigured() || (typeof supaMissingTables !== "undefined" && supaMissingTables.has("lane_tiles"))) return {};
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
   try{
-    let d = null;
-    try{ const L = await idbGet(RL.PREFIX + id); if(L && L.w && Date.now() - L.t < RL.MAX_AGE) d = L; }catch(e){}
-    if(!d){
-      const q = id.split("_"), iy = +q[0], ix = +q[1], f = x => +x.toFixed(5);
-      const b = `${f(iy * RL.TLAT)},${f(ix * RL.TLON)},${f((iy + 1) * RL.TLAT)},${f((ix + 1) * RL.TLON)}`;
-      const json = await tryEndpoints(`[out:json][timeout:25];way["highway"~"^motorway(_link)?$"]["lanes"](${b});out tags geom;`);
-      const w = [];
-      (json.elements || []).forEach(el => {
-        const n = parseInt(el.tags && el.tags.lanes, 10);
-        if(!(n >= 1 && n <= 8) || !el.geometry || el.geometry.length < 2) return;
-        const flat = []; el.geometry.forEach(p => flat.push(Math.round(p.lon * 1e5) / 1e5, Math.round(p.lat * 1e5) / 1e5));
-        w.push([Math.min(n, 6), flat]);
-      });
-      d = { t: Date.now(), w };
-      try{ await idbSet(RL.PREFIX + id, d); }catch(e){}
-    }
-    rlMem.set(id, d); if(rlMem.size > 12) rlMem.delete(rlMem.keys().next().value);
-    rlDirty = true;
-    return true;
-  }catch(e){ console.warn("Pasy OSM:", e); return false; }
-  finally{ rlLoading.delete(id); }
+    const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/lane_tiles?select=id,data,fetched_at&id=in.(" + ids.map(encodeURIComponent).join(",") + ")", { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal: ctl.signal });
+    if(r.status === 404){ if(typeof supaMissingTables !== "undefined") supaMissingTables.add("lane_tiles"); return {}; }
+    if(!r.ok) return {};
+    const out = {}; (await r.json()).forEach(row => { if(row && row.data && Array.isArray(row.data.w)) out[row.id] = { t: Date.parse(row.fetched_at) || Date.now(), w: row.data.w }; });
+    return out;
+  }catch(e){ return {}; } finally{ clearTimeout(to); }
 }
-// kafelki wokół okna asfaltu (±ok. 6 km); po dociągnięciu nowych danych asfalt przerysowuje się sam
-function rlEnsure(lat, lon){
+async function rlFromOverpass(id){
+  const q = id.split("_"), iy = +q[0], ix = +q[1], f = x => +x.toFixed(5);
+  const b = `${f(iy * RL.TLAT)},${f(ix * RL.TLON)},${f((iy + 1) * RL.TLAT)},${f((ix + 1) * RL.TLON)}`;
+  const json = await tryEndpoints(`[out:json][timeout:25];way["highway"~"^motorway(_link)?$"]["lanes"](${b});out tags geom;`);
+  const w = [];
+  (json.elements || []).forEach(el => {
+    const n = parseInt(el.tags && el.tags.lanes, 10);
+    if(!(n >= 1 && n <= 8) || !el.geometry || el.geometry.length < 2) return;
+    const flat = []; el.geometry.forEach(p => flat.push(Math.round(p.lon * 1e5) / 1e5, Math.round(p.lat * 1e5) / 1e5));
+    w.push([Math.min(n, 6), flat]);
+  });
+  const d = { t: Date.now(), w };
+  if(typeof supaConfigured === "function" && supaConfigured() && typeof supaRpc === "function") supaRpc("put_lane_tile", { p_id: id, p_data: { w } }).catch(() => {});   // zalogowany kierowca / admin zasila wspólną bazę
+  return d;
+}
+// kafelki wokół okna asfaltu (±ok. 6 km): telefon → wspólna baza → Overpass tylko na braki; po dociągnięciu asfalt przerysowuje się sam
+async function rlEnsure(lat, lon){
   const ids = new Set();
   [-0.06, 0, 0.06].forEach(dy => [-0.09, 0, 0.09].forEach(dx => ids.add(rlTileId(lat + dy, lon + dx))));
-  const todo = [...ids].filter(id => !rlMem.has(id));
+  const todo = [...ids].filter(id => !rlMem.has(id) && !rlLoading.has(id));
   if(!todo.length) return;
-  Promise.all(todo.map(rlTileLoad)).then(r => { if(r.some(Boolean)) try{ motorwayAsphaltTick(true); }catch(e){} });
+  todo.forEach(id => rlLoading.add(id));
+  let got = false;
+  try{
+    const need = [];
+    for(const id of todo){
+      let L = null; try{ L = await idbGet(RL.PREFIX + id); }catch(e){}
+      if(L && L.w && Date.now() - L.t < RL.MAX_AGE){ rlKeep(id, L); got = true; } else need.push(id);
+    }
+    if(need.length){
+      const rows = await rlShared(need);
+      for(const id of need){
+        let d = rows[id] && Date.now() - rows[id].t < RL.MAX_AGE ? rows[id] : null;
+        if(!d){ try{ d = await rlFromOverpass(id); }catch(e){ console.warn("Pasy OSM:", e); continue; } }
+        rlKeep(id, d); got = true;
+        try{ await idbSet(RL.PREFIX + id, d); }catch(e){}
+      }
+    }
+  }finally{ todo.forEach(id => rlLoading.delete(id)); }
+  if(got) try{ motorwayAsphaltTick(true); }catch(e){}
 }
 
 /* ---------- dane: korekty administratora ---------- */
@@ -25095,7 +25187,7 @@ function rlBuildGrid(){
   rlOv.forEach(r => { for(let i = 0; i + 1 < r.path.length; i++) add(r.path[i], r.path[i + 1], r.lanes, true); });
   rlGrid = g; rlDirty = false;
 }
-// liczba pasów w punkcie (kierunek jazdy brg): korekta > OSM > null
+// liczba pasów w punkcie (kierunek jazdy brg): { lanes, ov } — korekta > OSM; null = brak danych
 function rlLookup(lat, lon, brg){
   if(rlDirty || !rlGrid) rlBuildGrid();
   const cy = Math.floor(lat / RL.CLAT), cx = Math.floor(lon / RL.CLON);
@@ -25107,22 +25199,74 @@ function rlLookup(lat, lon, brg){
       const d = projectPointToSegment(lat, lon, s.a, s.b).distM;
       if(d > RL.NEAR_M) continue;
       const score = d - (s.ov ? 1000 : 0);                                        // korekta administratora zawsze wygrywa
-      if(!best || score < best.score) best = { score, lanes: s.lanes };
+      if(!best || score < best.score) best = { score, lanes: s.lanes, ov: s.ov };
     }
   }
-  return best ? best.lanes : null;
+  return best;
 }
-// dzieli linię asfaltu ([lon,lat]…) na kawałki o tej samej liczbie pasów; 0 = jezdnia ukryta (pomijana)
+/* dzieli linię asfaltu ([lon,lat]…) na kawałki o tej samej liczbie pasów; 0 = jezdnia ukryta (pomijana).
+   Wygładzanie (tylko dane z OSM, korekty administratora zostają dokładnie jak zaznaczone):
+   - brak danych na kawałku = liczba z sąsiedniego odcinka (bez skoków do domyślnych 3),
+   - krótkie wtrącenia (< 400 m, np. 4 → 5 → 4 na węźle) = liczba z sąsiadów,
+   - zmiana liczby pasów nie jest skokiem: nowy pas otwiera się / zamyka stopniowo na ok. 120 m na pas. */
+const RL_SHORT_M = 400, RL_TAPER_M = 120;
 function rlSplit(coords, ramp){
   const def = ramp ? 1 : 3, out = [];
   if(!coords || coords.length < 2) return out;
-  let cur = null;
-  for(let i = 0; i < coords.length - 1; i++){
+  const n = coords.length - 1, L = new Array(n), O = new Array(n), D = new Array(n);
+  for(let i = 0; i < n; i++){
     const a = coords[i], b = coords[i + 1];
-    let ln = rlLookup((a[1] + b[1]) / 2, (a[0] + b[0]) / 2, bearingBetween(a[1], a[0], b[1], b[0]));
-    if(ln == null) ln = def;
-    if(cur && cur.ln === ln) cur.c.push(b);
-    else { cur = { ln, c: [a, b] }; out.push(cur); }
+    D[i] = haversine(a[1], a[0], b[1], b[0]);
+    const r = rlLookup((a[1] + b[1]) / 2, (a[0] + b[0]) / 2, bearingBetween(a[1], a[0], b[1], b[0]));
+    L[i] = r ? r.lanes : null; O[i] = !!(r && r.ov);
+  }
+  // 1) luki bez danych: wartość z poprzedniego, a na początku z pierwszego znanego
+  let last = null;
+  for(let i = 0; i < n; i++){ if(L[i] == null) L[i] = last; else last = L[i]; }
+  const first = L.find(v => v != null);
+  for(let i = 0; i < n && L[i] == null; i++) L[i] = first != null ? first : def;
+  // 2) krótkie wtrącenia z OSM między dwoma dłuższymi odcinkami
+  const runs = () => { const R = []; for(let i = 0; i < n; i++){ const r = R[R.length - 1]; if(r && r.ln === L[i] && r.ov === O[i]){ r.e = i; r.m += D[i]; } else R.push({ s: i, e: i, ln: L[i], ov: O[i], m: D[i] }); } return R; };
+  for(let pass = 0; pass < 3; pass++){
+    const R = runs(); let changed = false;
+    for(let k = 1; k < R.length - 1; k++){
+      const r = R[k]; if(r.ov || r.m >= RL_SHORT_M) continue;
+      const p = R[k - 1], q = R[k + 1];
+      const v = (p.ln === q.ln) ? p.ln : (p.m >= q.m ? p.ln : q.ln);
+      if(v === 0 && !(p.ov || q.ov)) continue;
+      for(let i = r.s; i <= r.e; i++) L[i] = v;
+      changed = true;
+    }
+    if(!changed) break;
+  }
+  // 3) płynne przejścia: na szerszym odcinku przy granicy szerokość rośnie od węższej wartości (ułamki co 0,25 pasa)
+  const R = runs(), S = [0]; for(let i = 0; i < n; i++) S.push(S[i] + D[i]);
+  const bounds = [];
+  for(let k = 1; k < R.length; k++){
+    const p = R[k - 1], q = R[k];
+    if(p.ln > 0 && q.ln > 0 && p.ln !== q.ln) bounds.push({ at: S[q.s], lo: Math.min(p.ln, q.ln), hi: Math.max(p.ln, q.ln), wideAfter: q.ln > p.ln, T: Math.min(260, RL_TAPER_M * Math.abs(q.ln - p.ln)) });
+  }
+  const eff = (pos, base) => {
+    let v = base;
+    for(const B of bounds){
+      const x = B.wideAfter ? pos - B.at : B.at - pos;
+      if(x >= 0 && x < B.T && base === B.hi) v = Math.min(v, B.lo + (B.hi - B.lo) * (x / B.T));
+    }
+    return Math.max(0, Math.round(v * 4) / 4);
+  };
+  let cur = null;
+  const push = (a, b, ln) => { if(cur && cur.ln === ln) cur.c.push(b); else { cur = { ln, c: [a, b] }; out.push(cur); } };
+  for(let i = 0; i < n; i++){
+    const a = coords[i], b = coords[i + 1];
+    const near = bounds.some(B => S[i + 1] > B.at - B.T - 5 && S[i] < B.at + B.T + 5);
+    if(!near || L[i] === 0){ push(a, b, L[i]); continue; }
+    const steps = Math.max(1, Math.ceil(D[i] / 15));                            // przy przejściu: co ok. 15 m
+    let pa = a;
+    for(let k = 1; k <= steps; k++){
+      const t = k / steps, pb = k === steps ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      push(pa, pb, eff(S[i] + D[i] * (k - 0.5) / steps, L[i]));
+      pa = pb;
+    }
   }
   return out.filter(p => p.ln > 0);
 }
