@@ -1469,6 +1469,14 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   #exitAsk .eaBtns{ display:flex; gap:10px; }
   #exitAsk .eaBtns button{ flex:1; min-height:48px; border-radius:12px; border:1px solid rgba(255,255,255,.18); background:transparent; color:inherit; font:700 16px 'Inter',system-ui,sans-serif; cursor:pointer; }
   #exitAsk #eaLeave{ background:#d9382b; border-color:transparent; color:#fff; }
+
+  /* logowanie administratora: u góry, żeby klawiatura nie zasłaniała pól */
+  #adminGate{ position:fixed; inset:0; z-index:310; display:none; align-items:flex-start; justify-content:center; padding:8vh 16px 0; background:rgba(0,0,0,.6); }
+  #adminGate.show{ display:flex; }
+  #adminGateForm{ width:100%; max-width:360px; display:flex; flex-direction:column; gap:10px; padding:16px; border-radius:16px; background:var(--panel-bg-solid); color:var(--text-main); }
+  #adminGateForm input, #adminGateForm button{ min-height:48px; margin:0; font-size:16px; }
+  #adminGateStatus{ font-size:13px; line-height:1.4; }
+  #adminGateStatus:empty{ display:none; }
   /* ---------- Bottom-left: speed cluster ---------- */
   /* Prędkościomierz stoi tuż nad oknem nawigatora; znak ograniczenia prędkości NAD nim (column-reverse:
      pierwszy element w kodzie = prędkościomierz = na dole). Gdy pojawia się przycisk "Centruj" (widok nie
@@ -3323,6 +3331,16 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   <span id="statusText">Łączenie z GPS…</span>
 </div>
 
+<div id="adminGate" role="dialog" aria-label="Logowanie administratora">
+  <form id="adminGateForm" novalidate>
+    <strong>Logowanie administratora</strong>
+    <input type="email" id="adminGateEmail" class="navApiKeyInput" placeholder="E-mail administratora" autocomplete="username" autocapitalize="off">
+    <input type="password" id="adminGatePass" class="navApiKeyInput" placeholder="Hasło" autocomplete="current-password">
+    <div id="adminGateStatus" aria-live="polite"></div>
+    <button type="submit" id="adminGateBtn" class="navPrefBtn">Zaloguj</button>
+    <button type="button" id="adminGateCancel" class="navPrefBtn">Anuluj</button>
+  </form>
+</div>
 <div id="accModal" role="presentation">
   <div id="accCard" role="dialog" aria-modal="true" aria-labelledby="accTitle">
     <div id="accTitle"></div>
@@ -3909,13 +3927,16 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   let userReportedCameras = loadUserReportedCameras(); // fotoradary zgłoszone lokalnie (fallback, jw.)
   // adres projektu bywa wklejony razem z "/rest/v1" albo ukośnikiem na końcu — to powodowało 404 (…/rest/v1/rest/v1/…)
   function normSupaUrl(u){ return String(u || "").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "").replace(/\/+$/, ""); }
-  // Tryb administratora jest przypisany do urządzenia (localStorage). Tylko administrator może zmieniać dane
+  // Tryb administratora działa tylko po zalogowaniu na konto z rolą admin (logowanie: js/19). Tylko administrator może zmieniać dane
   // połączenia, pobierać duże zestawy z Overpass i zapisywać do Supabase. Pozostałe urządzenia zawsze używają
   // domyślnych danych poniżej i tylko CZYTAJĄ wspólną bazę. Klucz „anon/publishable” i token Mapbox „pk.”
   // są publiczne z założenia (chronią je reguły RLS i ograniczenia w kontach) — nigdy nie wpisuj tu kluczy secret/service_role.
-  const ADMIN_KEY = "nawigator_admin_device", ADMIN_CODE = "555";
-  let adminMode = false;
-  try{ adminMode = localStorage.getItem(ADMIN_KEY) === "1"; }catch(e){}
+  // rola z tokenu logowania steruje tylko widokiem; zapisy w bazie i tak sprawdza Supabase (RLS)
+  function isAdminToken(token){
+    try{ return (JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).app_metadata || {}).role === "admin"; }catch(e){ return false; }
+  }
+  const adminMode = isAdminToken((lsJson("nawigator_admin_session", null) || {}).access_token);
+  try{ localStorage.removeItem("nawigator_admin_device"); }catch(e){}   // dawny tryb włączany kodem
   function isAdmin(){ return adminMode; }
   document.body.classList.toggle("is-admin", adminMode);
   const SUPA_DEFAULT_URL = "https://kbufzpuybktojgfwrzfb.supabase.co";
@@ -8629,7 +8650,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       headers: { "Content-Type": "application/json", "apikey": supaKey },
       body: JSON.stringify(body)
     }).then(r => r.json().catch(() => ({})).then(j => {
-      if(!r.ok) throw new Error(j.error_description || j.msg || j.message || ("HTTP " + r.status));
+      if(!r.ok) throw Object.assign(new Error(j.error_description || j.msg || j.message || ("HTTP " + r.status)), { status: r.status });
       return { access_token: j.access_token, refresh_token: j.refresh_token,
                expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600),
                email: (j.user && j.user.email) || "" };
@@ -8643,7 +8664,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(sess.expires_at - 60 > Date.now() / 1000) return Promise.resolve(sess.access_token);
     return supaAuthRequest("refresh_token", { refresh_token: sess.refresh_token }).then(n => {
       n.email = n.email || sess.email; adminSessionSave(n); updateAdminLoginUi(); return n.access_token;
-    }).catch(() => { adminSessionSave(null); updateAdminLoginUi(); return null; });
+    }).catch(e => {   // wylogowanie tylko, gdy serwer odrzuci sesję — nie przy braku internetu
+      if(e.status === 400 || e.status === 401 || e.status === 403){ adminSessionSave(null); updateAdminLoginUi(); }
+      return null;
+    });
   }
   function updateAdminLoginUi(){
     const st = document.getElementById("adminLoginStatus"); if(!st) return;
@@ -8753,7 +8777,16 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }
     btn.disabled = false;
   }
-  // 4 × „Dźwięk” w ustawieniach → kod → tryb administratora dla tego urządzenia
+  // logowanie administratora; konto bez roli admin jest odrzucane
+  function adminSignIn(email, pass){
+    return supaAuthRequest("password", { email, password: pass }).then(sess => {
+      if(!isAdminToken(sess.access_token)) throw new Error("to konto nie jest administratorem");
+      sess.email = sess.email || email;
+      adminSessionSave(sess);
+    });
+  }
+  function adminSignOut(){ adminSessionSave(null); location.reload(); }
+  // 4 × „Dźwięk” w ustawieniach → okno logowania administratora
   safeInit("tryb administratora", () => {
     const tab = document.querySelector('#navSettingsCard [data-tab="sound"], [data-tab="sound"]');
     let taps = 0, t0 = 0;
@@ -8764,15 +8797,21 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(taps >= 4){
         taps = 0;
         if(isAdmin()) return;
-        const code = window.prompt("Kod administratora:");
-        if(code === ADMIN_CODE){
-          try{ localStorage.setItem(ADMIN_KEY, "1"); }catch(e){}
-          window.alert("Tryb administratora włączony na tym urządzeniu.");
-          location.reload();
-        } else if(code !== null){
-          window.alert("Nieprawidłowy kod.");
-        }
+        gateShow(true);
       }
+    });
+    const gate = document.getElementById("adminGate"), gateSt = document.getElementById("adminGateStatus");
+    const gatePass = document.getElementById("adminGatePass"), gateBtn = document.getElementById("adminGateBtn");
+    function gateShow(on){ gate.classList.toggle("show", on); gatePass.value = ""; gateSt.textContent = ""; }
+    document.getElementById("adminGateCancel").addEventListener("click", () => gateShow(false));
+    document.getElementById("adminGateForm").addEventListener("submit", ev => {
+      ev.preventDefault();
+      const email = document.getElementById("adminGateEmail").value.trim(), pass = gatePass.value;
+      if(!email || !pass){ gateSt.textContent = "Wpisz e-mail i hasło."; return; }
+      gateSt.textContent = "Logowanie…"; gateBtn.disabled = true;
+      adminSignIn(email, pass).then(() => location.reload())
+        .catch(e => { gateSt.textContent = "✗ Logowanie nieudane: " + e.message; })
+        .finally(() => { gateBtn.disabled = false; });
     });
     const loginBtn = document.getElementById("adminLoginBtn");
     if(loginBtn) loginBtn.addEventListener("click", () => {
@@ -8780,23 +8819,18 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const st = document.getElementById("adminLoginStatus");
       if(!email || !pass){ st.textContent = "Wpisz e-mail i hasło."; return; }
       st.textContent = "Logowanie…"; loginBtn.disabled = true;
-      supaAuthRequest("password", { email, password: pass }).then(sess => {
-        sess.email = sess.email || email;
-        adminSessionSave(sess);
+      adminSignIn(email, pass).then(() => {
         document.getElementById("adminPass").value = "";
-        updateAdminLoginUi();
+        if(!isAdmin()) location.reload(); else updateAdminLoginUi();
       }).catch(e => {
         st.textContent = "✗ Logowanie nieudane: " + e.message;
       }).finally(() => { loginBtn.disabled = false; });
     });
     const logoutBtn = document.getElementById("adminLogoutBtn");
-    if(logoutBtn) logoutBtn.addEventListener("click", () => { adminSessionSave(null); updateAdminLoginUi(); });
+    if(logoutBtn) logoutBtn.addEventListener("click", adminSignOut);
     updateAdminLoginUi();
     const off = document.getElementById("adminOffBtn");
-    if(off) off.addEventListener("click", () => {
-      try{ localStorage.removeItem(ADMIN_KEY); localStorage.removeItem(ADMIN_SESSION_KEY); }catch(e){}
-      location.reload();
-    });
+    if(off) off.addEventListener("click", adminSignOut);
   });
   safeInit("synchronizacja lokalna → Supabase", () => {
     document.getElementById("navSupaSyncBtn").addEventListener("click", syncLocalToSupabase);
@@ -24146,6 +24180,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   // okienka od najwyższego: [czy otwarte, jak zamknąć]
   const LAYERS = [
+    [() => hasCls("adminGate", "show"), () => click("adminGateCancel")],
     [() => !!document.querySelector("#areaList"), () => { asListClose(); return true; }],
     [() => hasCls("accModal", "show"), () => click("accClose")],
     [() => hasCls("gSatView", "show"), () => click("gSatClose")],
