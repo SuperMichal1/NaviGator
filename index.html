@@ -8976,7 +8976,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!supaConfigured()) throw new Error("Brak połączenia z wspólną bazą");
     const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/rpc/vote_road_speed", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey },
+      headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": await accAuthHeader() },
       body: JSON.stringify({ p_way_id: way.wayId, p_mph: mph, p_device: getDeviceId(), p_lat: way.lat, p_lon: way.lon, p_highway: way.highway || null })
     });
     if(!r.ok){
@@ -9719,6 +9719,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const w = limitEditTarget, st = document.getElementById("limitEditStatus");
     if(!w) return closeLimitEdit();
     if(!(Number.isInteger(mph) && mph >= 5 && mph <= 70 && mph % 5 === 0)){ st.textContent = "Wybierz limit 5–70 mph (co 5)."; return; }
+    if(!isAdmin() && accNeedLogin("podać limit prędkości")){ closeLimitEdit(); return; }
     const btns = document.querySelectorAll("#limitEdit button"); btns.forEach(b => b.disabled = true);
     st.textContent = "Zapisuję…";
     try{
@@ -18107,10 +18108,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       .then(r => { if(r.status === 404){ trSupaMissing = true; return null; } return r.ok ? r.json() : null; })
       .then(rows => rows && rows[0] && Array.isArray(rows[0].data) ? rows[0].data : null).catch(() => null);
   }
-  function trSupaSet(key, secs){
+  async function trSupaSet(key, secs){   // zapis tylko dla zalogowanych (sql/bezpieczenstwo_zapisy.sql)
     if(trSupaMissing || typeof supaConfigured !== "function" || !supaConfigured()) return;
+    const token = (await accToken()) || (await supaAdminToken());
+    if(!token) return;
     fetch(normSupaUrl(supaUrl) + "/rest/v1/traffic_cache?on_conflict=key", {
-      method: "POST", headers: Object.assign({ "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates,return=minimal" }, trSupaHdr()),
+      method: "POST", headers: Object.assign({ "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates,return=minimal" }, trSupaHdr(), { "Authorization": "Bearer " + token }),
       body: JSON.stringify([{ key, data: secs, updated_at: new Date().toISOString() }])
     }).then(r => { if(r.status === 404) trSupaMissing = true; }).catch(() => {});
   }
@@ -20032,8 +20035,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     return { phone: tg.phone || tg["contact:phone"] || tg.mobile || tg["contact:mobile"] || "", url: tg.website || tg["contact:website"] || tg.url || "", hours: tg.opening_hours || "" };
   }
   async function psInfoDbGet(t){ try{ const rows = await psRest("GET", `poi_info?select=key,phone,url,hours,fetched_at&${psBoxQuery(t)}&limit=1`); return (rows && rows[0]) || null; }catch(e){ return null; } }
-  async function psInfoDbPut(t, o){
-    try{ await psRest("POST", "poi_info?on_conflict=key", [{ key: psKey(t), name: t.name, lat: t.lat, lon: t.lon, phone: o.phone || "", url: o.url || "", hours: o.hours || "", source: "osm", fetched_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); }catch(e){}
+  async function psInfoDbPut(t, o){   // zapis tylko dla zalogowanych (sql/bezpieczenstwo_zapisy.sql)
+    const token = (await accToken()) || (await supaAdminToken());
+    if(!token) return;
+    try{ await psRest("POST", "poi_info?on_conflict=key", [{ key: psKey(t), name: t.name, lat: t.lat, lon: t.lon, phone: o.phone || "", url: o.url || "", hours: o.hours || "", source: "osm", fetched_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal", { "Authorization": "Bearer " + token }); }catch(e){}
   }
 
   /* ---------- TomTom (tylko uzupełnienie braków; wyniki NIE trafiają do bazy — warunki licencji TomTom) ---------- */
@@ -21993,7 +21998,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   let accTab = "login", accPendingEmail = "", accCheckKind = "signup", accRecovery = false;   // karta „Zaloguj / Zarejestruj”, adres czekający na potwierdzenie, powrót z linku „nowe hasło”
   try{ accSess = JSON.parse(localStorage.getItem(ACC_KEY) || "null"); }catch(e){ accSess = null; }
   // ===== UZUPEŁNIJ PRZED PUBLIKACJĄ: kto odpowiada za dane i jak się z nim skontaktować (pokazuje się w Polityce prywatności) =====
-  const ACC_PRIVACY = { version: "2026-11-23", controller: "", contact: "" };
+  const ACC_PRIVACY = { version: "2026-12-09", controller: "HGV NaviGator", contact: "hgvnavigator@gmail.com" };
   function accPolicyText(){
     const who = ACC_PRIVACY.controller || "Administrator aplikacji Nawigator";
     const contact = ACC_PRIVACY.contact ? "Kontakt w sprawach danych: " + ACC_PRIVACY.contact + "." : "Dane kontaktowe administratora zostaną uzupełnione przed publikacją aplikacji.";
@@ -22038,8 +22043,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }).finally(() => { accRefreshing = null; });
     return accRefreshing;
   }
-  // nagłówek Authorization: token zalogowanego użytkownika, a bez logowania klucz anon (jak dotąd)
-  function accAuthHeader(){ return accToken().then(t => "Bearer " + (t || supaKey)); }
+  // nagłówek Authorization: token zalogowanego użytkownika (albo administratora), a bez logowania klucz anon
+  function accAuthHeader(){ return accToken().then(t => t || supaAdminToken()).then(t => "Bearer " + (t || supaKey)); }
 
   // głos 👍/👎 przez bazę: jedno konto = jeden głos, nie na własny wpis, nie dla zablokowanych (funkcja cast_vote, sql/accounts.sql).
   // Zwraca obiekt z wynikiem albo null, gdy trzeba użyć starej ścieżki (brak tokena albo funkcji jeszcze nie ma w bazie).
@@ -24788,7 +24793,7 @@ safeInit("odcinkowy pomiar — start/koniec", () => {
       if(!map || !cvEdits) return;
       loadVotes();
       if(dead.size && (cvEdits.sections || []).some(s => dead.has(s.id))){ cvEdits.sections = cvEdits.sections.filter(s => !dead.has(s.id)); cvRefreshAll(); }
-      if(asd || !fresh() || !supaConfigured() || typeof cvDriving !== "function" || !cvDriving()) return;
+      if(asd || !fresh() || !supaConfigured() || !accLoggedIn() || typeof cvDriving !== "function" || !cvDriving()) return;
       for(const s of roadworks()){
         const k = "nav_sc_ask_" + s.id;
         if(hav(lastPos.lat, lastPos.lon, s.pts[0][0], s.pts[0][1]) > 300 || localStorage.getItem(k) === monthKey()) continue;
