@@ -3131,6 +3131,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       </div>
       <div id="dpMsg" role="status"></div>
     </div>
+    <div id="offlineRow" style="display:none; margin-top:8px;">
+      <label class="navPrefLabel"><input type="checkbox" id="navPrefOffline"> Otwieraj aplikację bez internetu</label>
+      <div id="offlineMsg" class="tollHint" role="status"></div>
+    </div>
   </div>
  </div>
     </div>
@@ -8782,6 +8786,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     return supaAuthRequest("password", { email, password: pass }).then(sess => {
       if(!isAdminToken(sess.access_token)) throw new Error("to konto nie jest administratorem");
       sess.email = sess.email || email;
+      try{ localStorage.removeItem("nawigator_user_session"); }catch(e){}   // jedno konto naraz: logowanie admina wylogowuje kierowcę
       adminSessionSave(sess);
     });
   }
@@ -22173,7 +22178,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const u = j.user || {}, um = u.user_metadata || {};
     accSess = { access_token: j.access_token, refresh_token: j.refresh_token || "", expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600),
       id: u.id || "", email: u.email || "", name: um.nick || um.full_name || um.name || String(u.email || "").split("@")[0] || "Kierowca" };
+    const wasAdmin = isAdmin();
+    try{ localStorage.removeItem("nawigator_admin_session"); }catch(e){}   // jedno konto naraz: logowanie kierowcy wylogowuje administratora
     accSave();
+    if(wasAdmin) setTimeout(() => location.reload(), 300);
   }
   const accKeepResume = () => { try{ if(accPending) localStorage.setItem(ACC_RESUME_KEY, JSON.stringify({ r: accPending, at: Date.now() })); }catch(e){} };
   async function accRegister(email, pass){
@@ -25416,6 +25424,42 @@ safeInit("pasy autostrad", () => {
     });
   });
 });
+</script>
+<script>
+/* ===== js/76-offline.js — opcjonalny tryb offline (tylko zalogowani, na życzenie) =====
+   Haczyk #navPrefOffline w Profilu kierowcy → rejestruje sw.js (leży obok index.html); wyłączenie kasuje pamięć offline.
+   Klasyczny <script> bez IIFE; ładowany ostatni. */
+"use strict";
+  const OFF_KEY = "nav_offline_v1";
+  const offOn = () => { try{ return localStorage.getItem(OFF_KEY) === "1"; }catch(e){ return false; } };
+  const offOk = () => "serviceWorker" in navigator && location.protocol === "https:";
+  async function offEnable(){
+    try{ await navigator.serviceWorker.register("sw.js"); localStorage.setItem(OFF_KEY, "1"); return ""; }
+    catch(e){ return "Nie udało się włączyć (brakuje pliku sw.js obok index.html?)"; }
+  }
+  async function offDisable(){
+    try{ localStorage.removeItem(OFF_KEY); }catch(e){}
+    try{ for(const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }catch(e){}
+    try{ for(const k of await caches.keys()) if(k.indexOf("nav-") === 0) await caches.delete(k); }catch(e){}
+  }
+  safeInit("tryb offline", () => {
+    const box = document.getElementById("navPrefOffline"), row = document.getElementById("offlineRow"), msg = document.getElementById("offlineMsg");
+    if(!box || !row) return;
+    function refresh(){
+      const logged = typeof accLoggedIn === "function" && accLoggedIn();
+      row.style.display = offOk() && logged ? "" : "none";
+      box.checked = offOn();
+    }
+    box.addEventListener("change", async () => {
+      msg.textContent = "";
+      if(box.checked){ const err = await offEnable(); if(err){ box.checked = false; msg.textContent = err; } else msg.textContent = "Włączone. Przy następnym otwarciu z internetem aplikacja się zapamięta."; }
+      else { await offDisable(); msg.textContent = "Wyłączone, pamięć offline wyczyszczona."; }
+    });
+    // wylogowany kierowca nie ma trybu offline; zalogowany z włączonym — rejestracja jest odnawiana
+    const logged = typeof accLoggedIn === "function" && accLoggedIn();
+    if(offOk()){ if(offOn() && logged) offEnable(); else if(offOn() && !logged) offDisable(); }
+    refresh(); addTick(refresh, 3000);
+  });
 </script>
 <div id="satAttrib">© Mapbox © Maxar © OpenStreetMap</div>
 </body>
