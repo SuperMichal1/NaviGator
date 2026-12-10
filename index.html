@@ -3435,6 +3435,16 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(debugConsoleOpen) renderDebugConsole();
   }
 
+  // Zapisuje ważny, ale niegroźny błąd (aplikacja działa dalej) w konsoli 🐞 — zamiast pustego catch. To samo z tego samego miejsca najwyżej raz na minutę.
+  const _debugErrSeen = {};
+  function debugErr(where, e){
+    const msg = String((e && e.message) || e || "");
+    const key = where + "|" + msg, now = Date.now();
+    if(_debugErrSeen[key] && now - _debugErrSeen[key] < 60000) return;
+    _debugErrSeen[key] = now;
+    console.warn(where + ":", msg);
+  }
+
   const _origConsole = { log: console.log.bind(console), warn: console.warn.bind(console), error: console.error.bind(console) };
   console.log   = function(...args){ _origConsole.log(...args);   debugLog("log", ...args); };
   console.warn  = function(...args){ _origConsole.warn(...args);  debugLog("warn", ...args); };
@@ -3517,6 +3527,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
      KONFIGURACJA
   ============================================================ */
   const OFM_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+  const M_PER_DEG = 111320;      // metrów na 1° szerokości geograficznej (długość: × cos szerokości) — jedna stała w całej aplikacji
   const OVERPASS_ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
@@ -3643,7 +3654,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   const TOLL_FLAGGED = new WeakMap();   // trasa Valhalli → zakresy indeksów oznaczone przez mapę jako płatne (zbyt szerokie, same nie wystarczą)
   const TOLL_STATIC = new WeakMap();    // cache: trasa → odcinki płatne z własnej listy
   function tollDistM(lat, lon, pts){
-    const k = Math.cos(lat * Math.PI / 180) * 111320, ky = 110540;
+    const k = Math.cos(lat * Math.PI / 180) * M_PER_DEG, ky = 110540;
     let best = Infinity;
     for(let i = 0; i < pts.length; i++){
       const a = pts[i], b = pts[Math.min(i + 1, pts.length - 1)];
@@ -3989,7 +4000,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   // punkt odsunięty o „m” metrów w kierunku „deg” (0 = północ, 90 = wschód)
   function offsetLatLon(lat, lon, m, deg){
     const b = deg * Math.PI / 180;
-    return { lat: lat + m * Math.cos(b) / 111320, lon: lon + m * Math.sin(b) / (111320 * Math.max(0.2, Math.cos(lat * Math.PI / 180))) };
+    return { lat: lat + m * Math.cos(b) / M_PER_DEG, lon: lon + m * Math.sin(b) / (M_PER_DEG * Math.max(0.2, Math.cos(lat * Math.PI / 180))) };
   }
   function haversine(lat1, lon1, lat2, lon2){
     const R = 6371000;
@@ -4003,8 +4014,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function pointToSegmentMeters(lat, lon, a, b){
     // rzutowanie na lokalny układ metrów wokół punktu
     const lat0 = lat;
-    const mPerDegLat = 111320;
-    const mPerDegLon = 111320 * Math.cos(toRad(lat0));
+    const mPerDegLat = M_PER_DEG;
+    const mPerDegLon = M_PER_DEG * Math.cos(toRad(lat0));
     const px = 0, py = 0;
     const ax = (a[0]-lon) * mPerDegLon, ay = (a[1]-lat) * mPerDegLat;
     const bx = (b[0]-lon) * mPerDegLon, by = (b[1]-lat) * mPerDegLat;
@@ -4018,8 +4029,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   // jak wyżej, ale zwraca też rzutowany punkt (lat,lon) — używane do "dociągania" GPS do pasa drogi
   function projectPointToSegment(lat, lon, a, b){
-    const mPerDegLat = 111320;
-    const mPerDegLon = 111320 * Math.cos(toRad(lat));
+    const mPerDegLat = M_PER_DEG;
+    const mPerDegLon = M_PER_DEG * Math.cos(toRad(lat));
     const ax = (a[0]-lon) * mPerDegLon, ay = (a[1]-lat) * mPerDegLat;
     const bx = (b[0]-lon) * mPerDegLon, by = (b[1]-lat) * mPerDegLat;
     const dx = bx-ax, dy = by-ay;
@@ -4091,65 +4102,36 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     return kmh / 1.60934 > 60.5 ? Math.round(60 * 1.60934) : kmh;
   }
 
-  /* ---------- Znaki wysokości (wiadukty/przejazdy) ----------
-     Tag OSM: "maxheight" (metry, czasem stopy'cale, np. 13'6"). Wartości typu
-     "none"/"default"/"unsigned" oznaczają brak faktycznego ograniczenia — pomijamy je. */
-  function parseMaxheightMeters(tag){
+  /* ---------- Znaki wysokości / tonażu / szerokości ----------
+     Tagi OSM: "maxheight", "maxwidth" (metry, czasem stopy'cale, np. 13'6") i "maxweight" (tony, czasem z jednostką "t").
+     Wartości typu "none"/"default"/"unsigned" oznaczają brak faktycznego ograniczenia — pomijamy je.
+     Jedna wspólna funkcja: max = górna granica sensownej wartości, feetInches = czy rozumieć stopy'cale, round = 100 (0,01) albo 10 (0,1). */
+  function parseOsmLimit(tag, max, feetInches, round){
     if(!tag) return null;
     const s = String(tag).trim().toLowerCase();
     if(!s || s === "none" || s === "default" || s === "unsigned" || s === "no") return null;
-    const ftIn = s.match(/^(\d+)\s*'\s*(\d+(?:\.\d+)?)?\s*"?$/);
-    if(ftIn){
-      const ft = parseFloat(ftIn[1]);
-      const inch = ftIn[2] ? parseFloat(ftIn[2]) : 0;
-      const meters = (ft * 12 + inch) * 0.0254;
-      return Math.round(meters * 100) / 100;
+    if(feetInches){
+      const ftIn = s.match(/^(\d+)\s*'\s*(\d+(?:\.\d+)?)?\s*"?$/);
+      if(ftIn){
+        const ft = parseFloat(ftIn[1]);
+        const inch = ftIn[2] ? parseFloat(ftIn[2]) : 0;
+        const meters = (ft * 12 + inch) * 0.0254;
+        return Math.round(meters * 100) / 100;
+      }
     }
     const m = parseFloat(s.replace(",", ".").replace(/[^0-9.]/g, ""));
-    if(isNaN(m) || m <= 0 || m > 10) return null; // poza sensownym zakresem dla drogi
-    return Math.round(m * 100) / 100;
+    if(isNaN(m) || m <= 0 || m > max) return null;      // poza sensownym zakresem
+    return Math.round(m * round) / round;
   }
-  function formatHeightLabel(m){
-    const v = (Math.round(m * 10) / 10).toFixed(1).replace(/\.0$/, "");
-    return v + "m";
+  function parseMaxheightMeters(tag){ return parseOsmLimit(tag, 10, true, 100); }
+  function parseMaxweightTonnes(tag){ return parseOsmLimit(tag, 100, false, 10); }
+  function parseMaxwidthMeters(tag){ return parseOsmLimit(tag, 6, true, 100); }
+  function formatLimitLabel(v, unit){
+    return (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, "") + unit;
   }
-  /* ---------- Znaki tonażu ----------
-     Tag OSM: "maxweight" (tony, czasem z jednostką "t"). Wartości typu
-     "none"/"default"/"unsigned" oznaczają brak faktycznego ograniczenia — pomijamy je. */
-  function parseMaxweightTonnes(tag){
-    if(!tag) return null;
-    const s = String(tag).trim().toLowerCase();
-    if(!s || s === "none" || s === "default" || s === "unsigned" || s === "no") return null;
-    const t = parseFloat(s.replace(",", ".").replace(/[^0-9.]/g, ""));
-    if(isNaN(t) || t <= 0 || t > 100) return null; // poza sensownym zakresem
-    return Math.round(t * 10) / 10;
-  }
-  function formatWeightLabel(t){
-    const v = (Math.round(t * 10) / 10).toFixed(1).replace(/\.0$/, "");
-    return v + "t";
-  }
-  /* ---------- Znaki szerokości ----------
-     Tag OSM: "maxwidth" (metry, czasem stopy'cale jak maxheight). Wartości typu
-     "none"/"default"/"unsigned" oznaczają brak faktycznego ograniczenia — pomijamy je. */
-  function parseMaxwidthMeters(tag){
-    if(!tag) return null;
-    const s = String(tag).trim().toLowerCase();
-    if(!s || s === "none" || s === "default" || s === "unsigned" || s === "no") return null;
-    const ftIn = s.match(/^(\d+)\s*'\s*(\d+(?:\.\d+)?)?\s*"?$/);
-    if(ftIn){
-      const ft = parseFloat(ftIn[1]);
-      const inch = ftIn[2] ? parseFloat(ftIn[2]) : 0;
-      const meters = (ft * 12 + inch) * 0.0254;
-      return Math.round(meters * 100) / 100;
-    }
-    const m = parseFloat(s.replace(",", ".").replace(/[^0-9.]/g, ""));
-    if(isNaN(m) || m <= 0 || m > 6) return null; // poza sensownym zakresem szerokości drogi
-    return Math.round(m * 100) / 100;
-  }
-  function formatWidthLabel(m){
-    const v = (Math.round(m * 10) / 10).toFixed(1).replace(/\.0$/, "");
-    return v + "m";
-  }
+  function formatHeightLabel(m){ return formatLimitLabel(m, "m"); }
+  function formatWeightLabel(t){ return formatLimitLabel(t, "t"); }
+  function formatWidthLabel(m){ return formatLimitLabel(m, "m"); }
 </script>
 <script>
 /* ===== js/06-alert-sound-banner.js — Dźwięk alertu i banner ostrzeżeń =====
@@ -5711,7 +5693,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   // Wycina linie do prostokąta zorientowanego wg kierunku jazdy: [-behind, +ahead] wzdłuż, ±side w bok (Liang–Barsky)
   function mwClipToWindow(lines, lat, lon, hdgDeg){
-    const mLat = 111320, mLon = 111320 * Math.cos(lat * Math.PI / 180);
+    const mLat = M_PER_DEG, mLon = M_PER_DEG * Math.cos(lat * Math.PI / 180);
     const h = hdgDeg * Math.PI / 180, sn = Math.sin(h), cs = Math.cos(h);
     const toLocal = p => { const x = (p[0] - lon) * mLon, y = (p[1] - lat) * mLat; return [x * sn + y * cs, x * cs - y * sn]; };   // [wzdłuż, w bok]
     const toLL = a => [lon + (a[0] * sn + a[1] * cs) / mLon, lat + (a[0] * cs - a[1] * sn) / mLat];
@@ -6387,7 +6369,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     else if(nowB - bk.t >= 400){ bk.v = currentSpeedKmh; bk.t = nowB; }
     const model = A3_BUILD[vehicleAvatar](avatarAccent(), avSm.ph || 0, sig, nowB < bk.until);
     const s = avatarScale(a, true) * (vehicleAvatar === "truck" ? 0.82 : 1), hr = avSm.hdg * Math.PI / 180, ch = Math.cos(hr), sh = Math.sin(hr);
-    const kLat = 1 / 111320, kLon = 1 / (111320 * Math.max(0.2, Math.cos(avSm.lat * Math.PI / 180)));
+    const kLat = 1 / M_PER_DEG, kLon = 1 / (M_PER_DEG * Math.max(0.2, Math.cos(avSm.lat * Math.PI / 180)));
     const trRot = avSm.trLoc || 0, pv = model.pivot || [0, 0];
     const conv = (pts, tr) => {
       if(tr && trRot) pts = a3Rot(pts, trRot, pv[0], pv[1]);
@@ -6414,7 +6396,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         });
         gs.setData({ type:"FeatureCollection", features: gf }); avSm.glowOn = !!model.glows;
       }
-    }catch(e){}
+    }catch(e){ debugErr("avatar3dUpdate", e); }
   }
 </script>
 <script>
@@ -6617,7 +6599,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       allowTolls = b.dataset.toll === "paid";
       try{ localStorage.setItem(TOLL_KEY, allowTolls ? "1" : "0"); }catch(e){}
       paint();
-      try{ updateTollMarking(); }catch(e){}
+      try{ updateTollMarking(); }catch(e){ debugErr("refreshCustomizeUi", e); }
     });
   });
   // ikona 3D przycisku „Avatar i trasa”: wszystkie avatary na neonowej trasie (widok z góry pochylony + „grubość” z przyciemnionych kopii)
@@ -7034,7 +7016,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         if(++n > 60) break;
         const p = map.project([c.lon, c.lat]);
         const feats = map.queryRenderedFeatures([[p.x - 14, p.y - 14], [p.x + 14, p.y + 14]], { layers: ids });
-        const kLat = 111320, kLon = 111320 * Math.cos(c.lat * Math.PI / 180);
+        const kLat = M_PER_DEG, kLon = M_PER_DEG * Math.cos(c.lat * Math.PI / 180);
         let best = null;
         feats.forEach(f => {
           const g = f.geometry; if(!g) return;
@@ -7093,7 +7075,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const out = [];
     function page(offset){
       return fetch(`${base}&limit=${PAGE}&offset=${offset}`, {
-        headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }
+        headers: supaHeaders()
       })
         .then(r => { if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
         .then(rows => {
@@ -7118,12 +7100,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const batch = cams.slice(i, i + BATCH).map(c => ({ osm_id: c.id, lat: c.lat, lon: c.lon }));
       chain = chain.then(() => fetch(url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": supaKey,
-          "Authorization": "Bearer " + supaKey,
-          "Prefer": "resolution=ignore-duplicates,return=minimal"
-        },
+        headers: supaHeaders(null, { "Content-Type": "application/json", "Prefer": "resolution=ignore-duplicates,return=minimal" }),
         body: JSON.stringify(batch)
       }).then(r => { if(!r.ok) throw new Error("HTTP " + r.status); }));
     }
@@ -8159,7 +8136,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   async function parkFromSharedTiles(lat, lon){
     try{
       if(typeof ALT === "undefined" || typeof altShared !== "function") return null;
-      const R = HGV_PARKING_RADIUS_M, dLat = R / 111320, dLon = R / (111320 * Math.cos(lat * Math.PI / 180));
+      const R = HGV_PARKING_RADIUS_M, dLat = R / M_PER_DEG, dLon = R / (M_PER_DEG * Math.cos(lat * Math.PI / 180));
       const ids = [];
       for(let iy = Math.floor((lat - dLat) / ALT.TLAT); iy <= Math.floor((lat + dLat) / ALT.TLAT); iy++)
         for(let ix = Math.floor((lon - dLon) / ALT.TLON); ix <= Math.floor((lon + dLon) / ALT.TLON); ix++) ids.push("p_" + iy + "_" + ix);
@@ -8220,6 +8197,18 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       () => new Promise(res => setTimeout(res, OVERPASS_QUEUE_GAP_MS))
     );
     return result;
+  }
+
+  // szybkie, jednorazowe zapytanie (karta firmy, brama, geometria drogi): dwa pierwsze serwery po kolei, 9 s na każdy, bez kolejki; null = brak odpowiedzi
+  async function overpassQuick(q){
+    for(let i = 0; i < Math.min(2, OVERPASS_ENDPOINTS.length); i++){
+      try{
+        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
+        const r = await fetch(OVERPASS_ENDPOINTS[i], { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ctl.signal });
+        clearTimeout(to); if(r.ok) return await r.json();
+      }catch(e){ debugErr("overpassQuick", e); }
+    }
+    return null;
   }
 
   // próbuje kolejnych serwerów Overpass po kolei, zaczynając od tego, który ostatnio zadziałał
@@ -8342,7 +8331,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!supaConfigured() || supaMissingTables.has(table)) return Promise.resolve(null);
     return fetch(normSupaUrl(supaUrl) + `/rest/v1/${table}?select=*`, {
       method: "HEAD",
-      headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey, "Prefer": "count=exact", "Range-Unit": "items", "Range": "0-0" }
+      headers: supaHeaders(null, { "Prefer": "count=exact", "Range-Unit": "items", "Range": "0-0" })
     }).then(r => {
       const cr = r.headers.get("content-range");
       const m = cr && cr.match(/\/(\d+)$/);
@@ -8586,6 +8575,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   // zgłasza punkt do wspólnej bazy przez funkcję Postgresa `report_point` (patrz instrukcja SQL);
   // zwraca Promise<boolean> - true jeśli się udało
+  // Jedyne miejsce, gdzie składamy nagłówki do bazy Supabase (apikey + Authorization).
+  // token: pusty = klucz publiczny (odczyt), "surowy" token (zalogowany / administrator) albo gotowe „Bearer …” z accAuthHeader(); extra = dodatkowe nagłówki
+  function supaHeaders(token, extra){
+    const auth = token ? (/^Bearer /.test(token) ? token : "Bearer " + token) : "Bearer " + supaKey;
+    return Object.assign({ "apikey": supaKey, "Authorization": auth }, extra);
+  }
   // Zamienia odpowiedź bazy na zrozumiały powód odmowy. rejected = baza świadomie odmówiła (limit, duplikat, blokada, wygasłe logowanie…):
   // wtedy NIE udajemy zapisu lokalnego. Brak sieci, błąd serwera lub niezainstalowana tabela (404, PGRST…) zostają „zapisem lokalnym”.
   function supaMkErr(status, bodyText){
@@ -8613,11 +8608,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const authP = typeof accAuthHeader === "function" ? accAuthHeader() : Promise.resolve("Bearer " + supaKey);   // zalogowany: token użytkownika (js/61)
     return authP.then(auth => fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": supaKey,
-        "Authorization": auth
-      },
+      headers: supaHeaders(auth, { "Content-Type": "application/json" }),
       body: JSON.stringify({ p_kind: kind, p_lat: lat, p_lon: lon, p_device: getDeviceId() })
     })).then(r => {
       supaLastErr = "";
@@ -8645,7 +8636,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const out = [];
     function page(offset){
       return fetch(`${base}&limit=${PAGE}&offset=${offset}`, {
-        headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }
+        headers: supaHeaders()
       })
         .then(r => {
           if(r.status === 404 && !supaMissingTables.has(table)){
@@ -8725,8 +8716,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         if(!token) throw new Error("Zaloguj się jako administrator (Ustawienia → System)");
         return fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + token,
-                     "Prefer": "resolution=ignore-duplicates,return=minimal" },
+          headers: supaHeaders(token, { "Content-Type": "application/json", "Prefer": "resolution=ignore-duplicates,return=minimal" }),
           body: JSON.stringify(batch)
         });
       }).then(async r => {
@@ -8757,7 +8747,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
           junction_key: `${(f.properties && f.properties.ref) || ""}_${f.geometry.coordinates[1].toFixed(4)}_${f.geometry.coordinates[0].toFixed(4)}`,
           ref: f.properties && f.properties.ref || null, name: f.properties && f.properties.name || null,
           lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] })) });
-    }catch(e){}
+    }catch(e){ debugErr("syncPrepare:zjazdy", e); }
     const mw = readMotorwayCameraCache();
     if(mw) jobs.push({ id:"cameras", label:"Fotoradary autostradowe", table:"motorway_cameras", conflict:"osm_id",
       rows: mw.cams.map(c => ({ osm_id:c.id, lat:c.lat, lon:c.lon })) });
@@ -8766,14 +8756,14 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(a && Array.isArray(a.features)) jobs.push({ id:"avgSpeed", label:"Odcinkowy pomiar prędkości", table:"avg_speed_cameras2", conflict:"osm_id",
         rows: a.features.filter(f => f.geometry && f.properties && f.properties.id != null).map(f => ({
           osm_id: f.properties.id, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] })) });
-    }catch(e){}
+    }catch(e){ debugErr("syncPrepare:odcinkowe", e); }
     try{
       const h = await readHgvCacheAsync();
       if(h && Array.isArray(h.features)) jobs.push({ id:"hgv", label:"Firmy/operatorzy", table:"hgv_companies", conflict:"osm_id", batch:1000,
         rows: dedupeHgvCompanies(h.features).filter(f => f.geometry && f.properties && f.properties.osm_id != null).map(f => ({
           osm_id: f.properties.osm_id, name: f.properties.name || null,
           lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] })) });
-    }catch(e){}
+    }catch(e){ debugErr("syncPrepare:firmy", e); }
     try{
       const r = await idbGet(RESTRICTIONS_CACHE_KEY);
       if(r && Array.isArray(r.heightFeatures)){
@@ -8786,7 +8776,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         add(r.heightFeatures, "height", "maxheight"); add(r.weightFeatures, "weight", "maxweight"); add(r.widthFeatures, "width", "maxwidth");
         jobs.push({ id:"restrictions", label:"Znaki wysokości/tonażu/szerokości", table:"road_restrictions", conflict:"osm_id,kind", rows, batch:200 });
       }
-    }catch(e){}
+    }catch(e){ debugErr("syncPrepare:ograniczenia", e); }
     { const pb = document.getElementById("navSupaProgress"); if(pb) pb.classList.add("show"); }
     if(!jobs.length){ say("Brak zapisanych lokalnie danych do wysłania. Najpierw pozwól aplikacji pobrać dane z Overpass."); btn.disabled = false; return; }
     for(const job of jobs){
@@ -8878,12 +8868,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const batch = rows.slice(i, i + BATCH);
       chain = chain.then(() => fetch(url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": supaKey,
-          "Authorization": "Bearer " + supaKey,
-          "Prefer": "resolution=ignore-duplicates,return=minimal"
-        },
+        headers: supaHeaders(null, { "Content-Type": "application/json", "Prefer": "resolution=ignore-duplicates,return=minimal" }),
         body: JSON.stringify(batch)
       }).then(r => { if(!r.ok) throw new Error("HTTP " + r.status); }));
     }
@@ -8916,7 +8901,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function fetchSupaReportsRaw(cover){
     const base = normSupaUrl(supaUrl) + "/rest/v1/shared_reports?select=";
     const box = `&lat=gte.${cover.latMin}&lat=lte.${cover.latMax}&lon=gte.${cover.lonMin}&lon=lte.${cover.lonMax}`;
-    const get = q => fetch(base + q, { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey } });
+    const get = q => fetch(base + q, { headers: supaHeaders() });
     // tylko wpisy pending/active; starsza baza bez kolumny status → zapytanie jak dawniej
     return get("id,kind,lat,lon,confirmations,denials,status&status=in.(pending,active)" + box)
       .then(r => r.ok ? r.json() : get("id,kind,lat,lon,confirmations" + box).then(r2 => r2.ok ? r2.json() : null))
@@ -8949,7 +8934,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(roadLimitsCache.inflight) return roadLimitsCache.inflight;
     const cover = { latMin: lat - 0.05, latMax: lat + 0.05, lonMin: lon - 0.08, lonMax: lon + 0.08 };
     const base = normSupaUrl(supaUrl) + "/rest/v1/";
-    const hdr = { "apikey": supaKey, "Authorization": "Bearer " + supaKey };
+    const hdr = supaHeaders();
     const miss = name => { supaMissingTables.add(name); debugLog("warn", "Supabase: brak „" + name + "” — uruchom skrypt SQL (limity prędkości)."); };
     const pAdmin = supaMissingTables.has("road_speed_limits") ? Promise.resolve(null)
       : fetch(base + "road_speed_limits?select=way_id,maxspeed_mph&limit=5000"
@@ -8994,8 +8979,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
                   set_by: (sess && sess.email) || null, updated_at: new Date().toISOString() };
     const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/road_speed_limits?on_conflict=way_id", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + token,
-                 "Prefer": "resolution=merge-duplicates,return=minimal" },
+      headers: supaHeaders(token, { "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates,return=minimal" }),
       body: JSON.stringify([row])
     });
     if(!r.ok){
@@ -9009,7 +8993,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!supaConfigured()) throw new Error("Brak połączenia z wspólną bazą");
     const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/rpc/vote_road_speed", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": await accAuthHeader() },
+      headers: supaHeaders(await accAuthHeader(), { "Content-Type": "application/json" }),
       body: JSON.stringify({ p_way_id: way.wayId, p_mph: mph, p_device: getDeviceId(), p_lat: way.lat, p_lon: way.lon, p_highway: way.highway || null })
     });
     if(!r.ok){
@@ -9037,7 +9021,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     // odśwież mapę (z lekkim opóźnieniem, gdy przyjdzie kilka zdarzeń naraz) — bez nowego zapytania do Overpass
     clearTimeout(supaRealtime.rerenderTimer);
     supaRealtime.rerenderTimer = setTimeout(() => {
-      try{ if(lastOverpassData && lastOverpassPos) applyOverpassResult(lastOverpassData, supaRepInBox(lastOverpassPos.lat, lastOverpassPos.lon)); }catch(e){}
+      try{ if(lastOverpassData && lastOverpassPos) applyOverpassResult(lastOverpassData, supaRepInBox(lastOverpassPos.lat, lastOverpassPos.lon)); }catch(e){ debugErr("supaRealtimeApply", e); }
     }, 1200);
   }
   function supaRealtimeCleanup(){
@@ -9106,7 +9090,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const authP = typeof accAuthHeader === "function" ? accAuthHeader() : Promise.resolve("Bearer " + supaKey);   // zalogowany: token użytkownika (baza zapisze autora)
     return authP.then(auth => fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": auth },
+      headers: supaHeaders(auth, { "Content-Type": "application/json" }),
       body: JSON.stringify(body)
     })).then(r => {
       if(!r.ok) return r.text().then(tx => {      // powód odmowy z bazy (np. limit, zła nazwa, brak funkcji, brak logowania) — pokazujemy go w komunikacie
@@ -9459,6 +9443,20 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const hgvParkingFeatures = [];
     const communityParkingFeatures = [];
 
+    // droga bez liczbowego limitu: limit od administratora / z głosowania / krajowy UK → zwykły odcinek; inaczej znak ❓ i podgląd dla administratora
+    const addWayWithoutLimit = el => {
+      const info = roadLimitInfo(el.id) || ukNationalInfo(el.tags);
+      const coords = el.geometry.map(g => [g.lon, g.lat]);
+      if(info){
+        const adj = hgvAdjustKmh(Math.round(info.mph * 1.60934), el.tags, info.source === "default"), kmh = adj.kmh;
+        for(let i=0;i<coords.length-1;i++) newRoads.push({ a: coords[i], b: coords[i+1], maxspeed: kmh, wayId: el.id, limSrc: info.source, hgv: adj.adj, hgvDone: true });
+        roadFeatures.push({ type:"Feature", properties:{ maxspeed: kmh }, geometry:{ type:"LineString", coordinates: coords } });
+      } else {
+        for(let i=0;i<coords.length-1;i++) newNoLimit.push({ a: coords[i], b: coords[i+1], wayId: el.id, highway: el.tags.highway });
+        noLimitFeatures.push({ type:"Feature", properties:{ wayId: el.id, highway: el.tags.highway }, geometry:{ type:"LineString", coordinates: coords } });
+      }
+    };
+
     (data.elements || []).forEach(el => {
       if(isHgvParkingElement(el)){
         let lat, lon;
@@ -9488,30 +9486,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       } else if(el.type === "way" && el.geometry && el.tags && !el.tags.maxspeed && NOLIMIT_HIGHWAY_RE.test(el.tags.highway || "")){
         // droga bez limitu w OSM: jeśli ma limit od administratora albo z głosowania — traktujemy jak zwykły;
         // inaczej znak pokaże ❓, a administrator zobaczy ją na mapie (podgląd)
-        const info = roadLimitInfo(el.id) || ukNationalInfo(el.tags);
-        const coords = el.geometry.map(g => [g.lon, g.lat]);
-        if(info){
-          const adj = hgvAdjustKmh(Math.round(info.mph * 1.60934), el.tags, info.source === "default"), kmh = adj.kmh;
-          for(let i=0;i<coords.length-1;i++) newRoads.push({ a: coords[i], b: coords[i+1], maxspeed: kmh, wayId: el.id, limSrc: info.source, hgv: adj.adj, hgvDone: true });
-          roadFeatures.push({ type:"Feature", properties:{ maxspeed: kmh }, geometry:{ type:"LineString", coordinates: coords } });
-        } else {
-          for(let i=0;i<coords.length-1;i++) newNoLimit.push({ a: coords[i], b: coords[i+1], wayId: el.id, highway: el.tags.highway });
-          noLimitFeatures.push({ type:"Feature", properties:{ wayId: el.id, highway: el.tags.highway }, geometry:{ type:"LineString", coordinates: coords } });
-        }
+        addWayWithoutLimit(el);
       } else if(el.type === "way" && el.geometry && el.tags && el.tags.maxspeed){
         const ms = parseMaxspeed(el.tags.maxspeed);
         if(!ms && NOLIMIT_HIGHWAY_RE.test(el.tags.highway || "")){
           // maxspeed bez liczby (np. "national", "signals", "none") — traktujemy jak brak limitu: znak ❓, można wpisać/zagłosować
-          const info = roadLimitInfo(el.id) || ukNationalInfo(el.tags);
-          const coords = el.geometry.map(g => [g.lon, g.lat]);
-          if(info){
-            const adj = hgvAdjustKmh(Math.round(info.mph * 1.60934), el.tags, info.source === "default"), kmh = adj.kmh;
-            for(let i=0;i<coords.length-1;i++) newRoads.push({ a: coords[i], b: coords[i+1], maxspeed: kmh, wayId: el.id, limSrc: info.source, hgv: adj.adj, hgvDone: true });
-            roadFeatures.push({ type:"Feature", properties:{ maxspeed: kmh }, geometry:{ type:"LineString", coordinates: coords } });
-          } else {
-            for(let i=0;i<coords.length-1;i++) newNoLimit.push({ a: coords[i], b: coords[i+1], wayId: el.id, highway: el.tags.highway });
-            noLimitFeatures.push({ type:"Feature", properties:{ wayId: el.id, highway: el.tags.highway }, geometry:{ type:"LineString", coordinates: coords } });
-          }
+          addWayWithoutLimit(el);
         } else if(ms){
           const coords = el.geometry.map(g => [g.lon, g.lat]);
           const adj = hgvAdjustKmh(ms, el.tags), msH = adj.kmh;   // limit dla ciężarówki (js/05); bez zmian dla pojazdów ≤ 3,5 t
@@ -9660,7 +9640,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       try{
         if(lastOverpassData && lastOverpassPos) applyOverpassResult(lastOverpassData, supaRepInBox(lastOverpassPos.lat, lastOverpassPos.lon));
         if(lastPos) updateSpeedLimit(lastPos.lat, lastPos.lon);
-      }catch(e){}
+      }catch(e){ debugErr("refreshRoadLimitsForTruck", e); }
     }, 400);
   }
 
@@ -9768,7 +9748,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       closeLimitEdit();
       showBanner(admin ? "LIMIT ZAPISANY" : "DZIĘKUJĘ ZA GŁOS", mph + " mph" + (admin ? " dla tej drogi" : (active ? " — limit aktywny" : "")), false);
       // przebuduj segmenty z już pobranych danych, żeby zmiana zadziałała od razu
-      try{ if(lastOverpassData && lastOverpassPos) applyOverpassResult(lastOverpassData, supaRepInBox(lastOverpassPos.lat, lastOverpassPos.lon)); }catch(e){}
+      try{ if(lastOverpassData && lastOverpassPos) applyOverpassResult(lastOverpassData, supaRepInBox(lastOverpassPos.lat, lastOverpassPos.lon)); }catch(e){ debugErr("submitLimitMph", e); }
       if(lastPos) updateSpeedLimit(lastPos.lat, lastPos.lon);
     }catch(e){
       st.textContent = "⚠ Nie zapisano: " + ((e && e.message) || e);
@@ -9975,7 +9955,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
 
   function onPositionError(err){
-    console.warn("Błąd geolokalizacji:", err);
+    console.warn("Błąd geolokalizacji (kod " + (err && err.code) + "; 1 = brak zgody, 2 = brak sygnału, 3 = za długo):", (err && err.message) || "");      // sam obiekt błędu w konsoli 🐞 wyglądał jak {}
     if(lastPos && err && (err.code === 1 || err.code === 2 || Date.now() - lastPos.t > 15000)) setGpsLost(true);
     if(lastPos) setStatus("error", "Brak dostępu do GPS — sprawdź uprawnienia lokalizacji");   // bez GPS od startu: bez komunikatu (mapa i wpisywanie punktu działają normalnie)
   }
@@ -10135,7 +10115,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function smartSameCompany(a, b){
     const na = smartCore(a), nb = smartCore(b);
     if(!na || !nb || na !== nb) return false;
-    const d = _dM(a.lat, a.lon, b.lat, b.lon);
+    const d = haversine(a.lat, a.lon, b.lat, b.lon);
     if(d < SMART_MERGE_NEAR_M) return true;
     const pa = smartPcKey(a.pc), pb = smartPcKey(b.pc);
     if(pa && pb) return pa === pb;
@@ -10152,7 +10132,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if((!base.label || base.label === base.name) && other.label) base.label = other.label;
     if(other.fix){   // poprawiona pozycja: zachowaj klucz i wszystkie stare (błędne) punkty ze źródeł
       if(!base.fix) base.fix = { key: other.fix.key, orig: [] };
-      (other.fix.orig || []).forEach(o => { if(!base.fix.orig.some(x => _dM(x.lat, x.lon, o.lat, o.lon) < 30)) base.fix.orig.push(o); });
+      (other.fix.orig || []).forEach(o => { if(!base.fix.orig.some(x => haversine(x.lat, x.lon, o.lat, o.lon) < 30)) base.fix.orig.push(o); });
       base.fix.orig = base.fix.orig.slice(-4);
     }
   }
@@ -10208,7 +10188,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const city = d.city || parsed.city;
       const name = d.name && d.name !== label ? String(d.name).trim() : "";
       const cand = { name, label, pc, lat: d.lat, lon: d.lon };
-      const e = list.find(x => _dM(x.lat, x.lon, d.lat, d.lon) < SMART_SAME_M || smartSameCompany(x, cand));
+      const e = list.find(x => haversine(x.lat, x.lon, d.lat, d.lon) < SMART_SAME_M || smartSameCompany(x, cand));
       if(e){
         if(now - e.ts < 60000) return;   // ten sam start trasy zgłoszony dwa razy
         e.count = (e.count || 1) + 1; e.ts = now;
@@ -10228,7 +10208,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(!d || !d.name || typeof d.lat !== "number" || typeof d.lon !== "number") return;
       const list = smartLoad(), label = String(d.label || "").trim(), parsed = smartParseLabel(label);
       const pc = d.pc ? smartFmtPc(d.pc) : parsed.pc, city = d.city || parsed.city;
-      const e = list.find(x => _dM(x.lat, x.lon, d.lat, d.lon) < SMART_SAME_M || smartSameCompany(x, { name: d.name, label, pc, lat: d.lat, lon: d.lon }));
+      const e = list.find(x => haversine(x.lat, x.lon, d.lat, d.lon) < SMART_SAME_M || smartSameCompany(x, { name: d.name, label, pc, lat: d.lat, lon: d.lon }));
       if(e){ e.name = d.name; if(pc) e.pc = pc; if(city) e.city = city; if(label) e.label = label; e.lat = d.lat; e.lon = d.lon; e.own = true; e.ts = Date.now(); }
       else list.push({ id: smartNewId(), name: d.name, city: city || "", pc: pc || "", label: label || d.name, lat: d.lat, lon: d.lon, count: 1, ts: Date.now(), own: true });
       smartDedupe(list); smartPrune(list); smartSave();
@@ -10237,7 +10217,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function smartForget(p){   // usunięcie wpisu z historii celów usuwa też jego licznik
     try{
       if(!p || typeof p.lat !== "number") return;
-      smartCache = smartLoad().filter(x => _dM(x.lat, x.lon, p.lat, p.lon) >= SMART_SAME_M);
+      smartCache = smartLoad().filter(x => haversine(x.lat, x.lon, p.lat, p.lon) >= SMART_SAME_M);
       smartSave();
     }catch(e){}
   }
@@ -10298,11 +10278,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     (rest || []).forEach(r => {
       const p = r.position;
       if(p && sm.some(s => {
-        if(s._fixOrigs && s._fixOrigs.some(o => _dM(o.lat, o.lon, p.lat, p.lon) < 150)){   // błędny punkt tego adresu z TomTom/Photon/kodu — zastąpiony Twoją poprawką
+        if(s._fixOrigs && s._fixOrigs.some(o => haversine(o.lat, o.lon, p.lat, p.lon) < 150)){   // błędny punkt tego adresu z TomTom/Photon/kodu — zastąpiony Twoją poprawką
           const pa = smartPcKey(s.address && s.address.postalCode), pb = smartPcKey(r.address && r.address.postalCode);
           if(!pa || !pb || pa === pb) return true;
         }
-        if(_dM(s.position.lat, s.position.lon, p.lat, p.lon) >= SMART_SAME_M) return false;
+        if(haversine(s.position.lat, s.position.lon, p.lat, p.lon) >= SMART_SAME_M) return false;
         const a = s.poi && s.poi.name, b = r.poi && r.poi.name;
         return !a || !b || namesMatch(a, b);
       })) return;
@@ -10318,7 +10298,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     return smartLoad().filter(x => x !== e).map(x => {
       const c = smartCore(x);
       const rank = c && c === core ? 0 : ((typeof namesMatch === "function" && (x.name || e.name) && namesMatch(x.name || x.label, e.name || e.label)) ? 1 : 2);
-      return { x, rank, d: _dM(e.lat, e.lon, x.lat, x.lon) };
+      return { x, rank, d: haversine(e.lat, e.lon, x.lat, x.lon) };
     }).sort((a, b) => a.rank - b.rank || a.d - b.d).slice(0, 8);
   }
   function smartEditOpen(id, done){
@@ -10378,7 +10358,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const o = d && d.orig; if(!o || typeof d.lat !== "number" || typeof d.lon !== "number") return false;
       const list = smartLoad(), now = Date.now(), parsed = smartParseLabel(o.label);
       const pc = o.pc ? smartFmtPc(o.pc) : parsed.pc, city = o.city || parsed.city, key = smartFixKey(o);
-      let e = list.find(x => x.fix && x.fix.key === key) || list.find(x => _dM(x.lat, x.lon, o.lat, o.lon) < SMART_SAME_M);
+      let e = list.find(x => x.fix && x.fix.key === key) || list.find(x => haversine(x.lat, x.lon, o.lat, o.lon) < SMART_SAME_M);
       if(!e){ e = { id: smartNewId(), name: o.name || "", city: city || "", pc: pc || "", label: o.label || o.name || "Cel", lat: d.lat, lon: d.lon, count: 1, ts: now }; list.push(e); }
       e.lat = d.lat; e.lon = d.lon; e.own = true;
       if(pc && !e.pc) e.pc = pc;
@@ -10386,7 +10366,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(o.name && !e.name) e.name = o.name;
       const fix = e.fix || (e.fix = { key, orig: [] });
       fix.key = key;
-      if(!fix.orig.some(x => _dM(x.lat, x.lon, o.lat, o.lon) < 30)){ fix.orig.push({ lat: o.lat, lon: o.lon }); fix.orig = fix.orig.slice(-4); }
+      if(!fix.orig.some(x => haversine(x.lat, x.lon, o.lat, o.lon) < 30)){ fix.orig.push({ lat: o.lat, lon: o.lon }); fix.orig = fix.orig.slice(-4); }
       smartDedupe(list); smartPrune(list); smartSave();
       return true;
     }catch(err){ console.warn("addrFixSave:", err); return false; }
@@ -10413,7 +10393,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function smartSetAddress(d){   // d = { name, lat, lon, address }
     try{
       const list = smartLoad(), parsed = smartParseLabel(d.address || "");
-      let e = list.find(x => _dM(x.lat, x.lon, d.lat, d.lon) < SMART_SAME_M || smartSameCompany(x, { name: d.name, label: d.address, pc: parsed.pc, lat: d.lat, lon: d.lon }));
+      let e = list.find(x => haversine(x.lat, x.lon, d.lat, d.lon) < SMART_SAME_M || smartSameCompany(x, { name: d.name, label: d.address, pc: parsed.pc, lat: d.lat, lon: d.lon }));
       if(!e){ e = { id: smartNewId(), name: d.name, city: "", pc: "", label: d.address, lat: d.lat, lon: d.lon, count: 1, ts: Date.now() }; list.push(e); }
       e.name = d.name; e.label = d.address; e.addrSet = true; e.own = true;
       if(parsed.pc) e.pc = parsed.pc;
@@ -10425,7 +10405,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     let best = null, bd = 1e9;
     smartLoad().forEach(e => {
       if(!e.addrSet || !e.label) return;
-      const d = _dM(e.lat, e.lon, lat, lon), same = name && smartCore(e) === smartCore({ name });
+      const d = haversine(e.lat, e.lon, lat, lon), same = name && smartCore(e) === smartCore({ name });
       if(name ? (!same || d >= 300) : d >= 15) return;   // adres tylko dla TEJ SAMEJ firmy (wcześniej każda firma w promieniu 60 m dostawała cudzy adres)
       if(d < bd){ best = e; bd = d; }
     });
@@ -10522,7 +10502,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const out = [];
     ((d && d.features) || []).forEach(f => {
       const r = _freeFromPhoton(f); if(!r) return;
-      if(out.some(o => o.address.freeformAddress === r.address.freeformAddress && _dM(o.position.lat, o.position.lon, r.position.lat, r.position.lon) < 80)) return;   // duplikaty
+      if(out.some(o => o.address.freeformAddress === r.address.freeformAddress && haversine(o.position.lat, o.position.lon, r.position.lat, r.position.lon) < 80)) return;   // duplikaty
       out.push(r);
     });
     const res = out.slice(0, limit);
@@ -10663,8 +10643,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const add = (name, lat, lon, addr) => {
         if(!name || typeof lat !== "number" || typeof lon !== "number") return;
         if(!(name.toLowerCase().includes(cl) || namesMatch(co, name))) return;
-        const d = _dM(center.lat, center.lon, lat, lon); if(d > maxM) return;
-        if(out.some(o => _dM(o.position.lat, o.position.lon, lat, lon) < 100)) return;
+        const d = haversine(center.lat, center.lon, lat, lon); if(d > maxM) return;
+        if(out.some(o => haversine(o.position.lat, o.position.lon, lat, lon) < 100)) return;
         out.push({ local: true, _mine: true, poi: { name }, address: { freeformAddress: name }, position: { lat, lon }, _addrTxt: addr || "", _d: d });
       };
       placeNames.forEach(p => add(p.name, p.lat, p.lon, p.address));
@@ -10683,13 +10663,13 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         if(r.ok) j = await r.json();
       } else if(typeof supaConfigured === "function" && supaConfigured()){
         const path = "/search/2/poiSearch/" + encodeURIComponent(co) + ".json?" + new URLSearchParams(p);
-        const r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: { "Accept": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal });
+        const r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: supaHeaders(null, { "Accept": "application/json" }), signal });
         if(r.ok) j = await r.json();
       }
       if(!j) return [];
       const cl = co.toLowerCase();
       return (j.results || []).filter(x => x.position && x.poi && x.poi.name && (x.poi.name.toLowerCase().includes(cl) || namesMatch(co, x.poi.name)))
-        .map(x => ({ poi: x.poi, address: x.address || { freeformAddress: x.poi.name }, position: x.position, _mine: true, _d: _dM(center.lat, center.lon, x.position.lat, x.position.lon) }))
+        .map(x => ({ poi: x.poi, address: x.address || { freeformAddress: x.poi.name }, position: x.position, _mine: true, _d: haversine(center.lat, center.lon, x.position.lat, x.position.lon) }))
         .sort((a, b) => a._d - b._d).slice(0, 2);
     }catch(e){ if(e && e.name === "AbortError") throw e; return []; }
   }
@@ -10702,10 +10682,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const add = (name, lat, lon, addr) => {
       if(!name || typeof lat !== "number" || typeof lon !== "number") return;
       if(!(name.toLowerCase().includes(q) || namesMatch(query, name) ||
-        (q.length >= 4 && (!bias || _dM(bias.lat, bias.lon, lat, lon) < 80000) && hasAllQueryWords(query, { local: true, poi: { name } })))) return;   // literówki i skróty — tylko w okolicy
-      if(out.some(o => o.poi.name.toLowerCase() === name.toLowerCase() && _dM(o.position.lat, o.position.lon, lat, lon) < 100)) return;
+        (q.length >= 4 && (!bias || haversine(bias.lat, bias.lon, lat, lon) < 80000) && hasAllQueryWords(query, { local: true, poi: { name } })))) return;   // literówki i skróty — tylko w okolicy
+      if(out.some(o => o.poi.name.toLowerCase() === name.toLowerCase() && haversine(o.position.lat, o.position.lon, lat, lon) < 100)) return;
       out.push({ local: true, poi: { name }, address: { freeformAddress: name }, position: { lat, lon }, _addrTxt: addr || "",
-        _d: bias ? _dM(bias.lat, bias.lon, lat, lon) : 0 });
+        _d: bias ? haversine(bias.lat, bias.lon, lat, lon) : 0 });
     };
     placeNames.forEach(p => add(p.name, p.lat, p.lon, p.address));
     hgvCompaniesCache.forEach(f => { const c = f.geometry && f.geometry.coordinates; if(c) add(f.properties && f.properties.name, c[1], c[0], f.properties && f.properties.address); });
@@ -10782,7 +10762,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       }
       const out = [];
       extra.concat(results.filter(r => !isPostBox(r))).forEach(r => {
-        if(r.position && out.some(o => o.position && _dM(o.position.lat, o.position.lon, r.position.lat, r.position.lon) < 80)) return;
+        if(r.position && out.some(o => o.position && haversine(o.position.lat, o.position.lon, r.position.lat, r.position.lon) < 80)) return;
         if(isDepotLike(r)) r._depot = true;
         out.push(r);
       });
@@ -10834,7 +10814,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   }
   function writePlaceList(k, a){ try{ localStorage.setItem(k, JSON.stringify(a)); }catch(e){} }
   let favorites = readPlaceList(FAV_KEY), destHistory = readPlaceList(HIST_KEY);
-  const samePlace = (a, b) => _dM(a.lat, a.lon, b.lat, b.lon) < SAME_PLACE_M;
+  const samePlace = (a, b) => haversine(a.lat, a.lon, b.lat, b.lon) < SAME_PLACE_M;
   const findFav = p => favorites.find(f => samePlace(f, p));
   function toggleFavorite(p){            // p = { name, label, lat, lon }; zwraca true, gdy teraz jest ulubione
     const f = findFav(p);
@@ -11103,16 +11083,16 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         .then(results => {
           // najpierw nazwy z bazy kierowców/firm HGV (darmowe, bez TomTom), potem wyniki TomTom
           const local = localNameMatches(query, bias).filter(l => !results.some(r =>
-            !r.local && r.position && _dM(r.position.lat, r.position.lon, l.position.lat, l.position.lon) < 200 &&
+            !r.local && r.position && haversine(r.position.lat, r.position.lon, l.position.lat, l.position.lon) < 200 &&
             r.poi && namesMatch(r.poi.name, l.poi.name)));
           const pcBias = opts.bias && opts.bias();   // wpisany kod pocztowy: najbliżej jego środka na górze, wpisy z bazy kierowców wyżej
           const rank = pcBias
-            ? (list => list.filter(r => r.position).map((r, i) => [_dM(pcBias.lat, pcBias.lon, r.position.lat, r.position.lon) - (r.local ? 2500 : 0), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]))
+            ? (list => list.filter(r => r.position).map((r, i) => [haversine(pcBias.lat, pcBias.lon, r.position.lat, r.position.lon) - (r.local ? 2500 : 0), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]))
             : (list => list.map((r, i) => {
                 // pełne dopasowanie słów: TomTom z pełnym adresem → baza kierowców (od najbliższej) → reszta pełnych; niżej częściowe jak dotąd
                 if(!hasAllQueryWords(query, r)) return [1, addrRank(r), 0, i, r];
                 const sub = r._depot ? -1 : r.local ? 1 : (addrRank(r) === 0 ? 0 : 2);
-                return [0, sub, (r.local && bias) ? _dM(bias.lat, bias.lon, r.position.lat, r.position.lon) : 0, i, r];
+                return [0, sub, (r.local && bias) ? haversine(bias.lat, bias.lon, r.position.lat, r.position.lon) : 0, i, r];
               }).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]).map(x => x[4]));
           return Promise.race([enrichLocalAddresses(local, signal), new Promise(res => setTimeout(res, 1800))])
             .then(() => {
@@ -11347,15 +11327,15 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         // firmy z bazy kierowców i HGV w promieniu
         const addLocal = (name, lat, lon, addr) => {
           if(!name || typeof lat !== "number" || typeof lon !== "number") return;
-          const d = _dM(c.lat, c.lon, lat, lon);
+          const d = haversine(c.lat, c.lon, lat, lon);
           if(d > R) return;
-          const same = list.find(r => r.poi && namesMatch(r.poi.name, name) && _dM(r.position.lat, r.position.lon, lat, lon) < 150);
+          const same = list.find(r => r.poi && namesMatch(r.poi.name, name) && haversine(r.position.lat, r.position.lon, lat, lon) < 150);
           if(same){ same._hgv = true; return; }
           list.push({ poi: { name }, address: { freeformAddress: name }, position: { lat, lon }, _hgv: true, _fromDb: true, _addrTxt: addr || "" });
         };
         placeNames.forEach(p => addLocal(p.name, p.lat, p.lon, p.address));
         hgvCompaniesCache.forEach(f => { const q = f.geometry && f.geometry.coordinates; if(q) addLocal(f.properties && f.properties.name, q[1], q[0], f.properties && f.properties.address); });
-        list.forEach(r => { r._d = _dM(c.lat, c.lon, r.position.lat, r.position.lon); r._pop = popularity(r);
+        list.forEach(r => { r._d = haversine(c.lat, c.lon, r.position.lat, r.position.lon); r._pop = popularity(r);
           r._sub = distLabel(r._d) + " · " + (r._fromDb ? (r._addrTxt ? r._addrTxt + " · baza kierowców" : "baza kierowców") : ((r.address && r.address.freeformAddress) || "")); });
         // kolejność: 1) ten sam kod pocztowy, 2) ten sam sektor (np. CV3 4P…), 3) brak kodu (baza kierowców), 4) inne kody;
         // w obrębie grupy: bliżej wpisanego kodu, przy remisie popularniejsze
@@ -11713,7 +11693,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     setRouteLineCoords(O ? O.coords : [], "route-line-alt");    // druga: jasna, dotknij żeby wybrać
     if(S && O) showAltLabel(O, S, () => pickSelect(oth)); else removeAltLabel();
     pickTruckRefresh();
-    try{ updateRouteConflicts(S); }catch(e){}      // czerwone odcinki / znaki ograniczeń dla wybranej trasy już przy planowaniu
+    try{ updateRouteConflicts(S); }catch(e){ debugErr("paintPicker", e); }      // czerwone odcinki / znaki ograniczeń dla wybranej trasy już przy planowaniu
     const sum = document.getElementById("pickSummary");
     if(sum){
       if(S){      // czas · dystans · godzina przyjazdu (teraz + czas jazdy, bez postojów i przerw kierowcy)
@@ -11934,11 +11914,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
             if(r.ok) j = await r.json();
           } else {
             const path = "/search/2/poiSearch/" + encodeURIComponent(q) + ".json?" + new URLSearchParams(p);
-            const r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: { "Accept": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal: ac.signal });
+            const r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: supaHeaders(null, { "Accept": "application/json" }), signal: ac.signal });
             if(r.ok) j = await r.json();
             else if(r.status === 503 || r.status === 404) routeTTOffUntil = Date.now() + 30 * 60 * 1000;
           }
-        }catch(e){}
+        }catch(e){ debugErr("routeTTFind", e); }
         clearTimeout(tm);
         const word = q.toLowerCase().replace(/[^a-z0-9ąćęłńóśźż]/g, "");
         ((j && j.results) || []).forEach(x => {
@@ -12441,7 +12421,6 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   // dodatkowe kolumny w Supabase (bez nich zapis nadal działa, tylko bez znacznika weryfikacji):
   //   alter table public.place_names add column if not exists verified boolean, add column if not exists verified_by text;
-  function _dM(la1, lo1, la2, lo2){ return haversine(la1, lo1, la2, lo2); }
   function placeNameKey(p){ return p.lat.toFixed(5) + "," + p.lon.toFixed(5) + "|" + p.name.toLowerCase(); }
   function osmHiddenLocalSet(){ try{ return new Set(JSON.parse(localStorage.getItem(PLACE_HIDE_OSM_KEY) || "[]").map(Number)); }catch(e){ return new Set(); } }
   function hideOsmCompanyLocal(id){
@@ -12452,7 +12431,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function recordPlaceMove(dup, to, name){
     try{
       const nk = nameTokens(name).join(" ");
-      const moves = loadPlaceMoves().filter(m => !(nameTokens(m.name).join(" ") === nk && _dM(m.fromLat, m.fromLon, dup.lat, dup.lon) < 30));
+      const moves = loadPlaceMoves().filter(m => !(nameTokens(m.name).join(" ") === nk && haversine(m.fromLat, m.fromLon, dup.lat, dup.lon) < 30));
       moves.push({ name, fromLat: dup.lat, fromLon: dup.lon, lat: to.lat, lon: to.lon });
       localStorage.setItem(PLACE_MOVES_KEY, JSON.stringify(moves.slice(-50)));
     }catch(e){}
@@ -12461,7 +12440,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const moves = loadPlaceMoves(); if(!moves.length) return;
     moves.forEach(m => {
       const nk = nameTokens(m.name).join(" ");
-      const e = placeNames.find(q => nameTokens(q.name).join(" ") === nk && _dM(q.lat, q.lon, m.fromLat, m.fromLon) < 30);
+      const e = placeNames.find(q => nameTokens(q.name).join(" ") === nk && haversine(q.lat, q.lon, m.fromLat, m.fromLon) < 30);
       if(e){ e.lat = m.lat; e.lon = m.lon; }
     });
     renderPlaceNames();
@@ -12485,7 +12464,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(seen.has(k)){ adopt(placeNames.find(q => placeNameKey(q) === k)); return; }
       // ta sama nazwa w promieniu PLACE_DUPLICATE_M = duplikat (np. ten sam magazyn dodany kilka razy) — pomijamy
       const nk = nameTokens(p.name).join(" ");
-      const same = placeNames.find(q => nameTokens(q.name).join(" ") === nk && _dM(q.lat, q.lon, p.lat, p.lon) < PLACE_DUPLICATE_M);
+      const same = placeNames.find(q => nameTokens(q.name).join(" ") === nk && haversine(q.lat, q.lon, p.lat, p.lon) < PLACE_DUPLICATE_M);
       if(same){
         const newer = !!(opts && opts.move) || (p.id != null && same.id != null && Number(p.id) > Number(same.id));
         adopt(same);
@@ -12501,7 +12480,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function placeLocalSave(list){ try{ localStorage.setItem(PLACE_NAMES_LOCAL_KEY, JSON.stringify(list)); }catch(e){} }
   function placeLocalCard(t){          // wołane z karty budynku (js/28) dla nazwy bez id z bazy
     const nk = nameTokens(t.name).join(" ");
-    const e = placeNames.find(q => q.id == null && _dM(q.lat, q.lon, t.lat, t.lon) < 12 && nameTokens(q.name).join(" ") === nk);
+    const e = placeNames.find(q => q.id == null && haversine(q.lat, q.lon, t.lat, t.lon) < 12 && nameTokens(q.name).join(" ") === nk);
     if(!e) return;
     const mine = document.getElementById("poiMine"), who = document.getElementById("poiWho"); if(!mine || !who) return;
     Object.assign(mine.dataset, { local: "1", lat: String(e.lat), lon: String(e.lon), name: e.name, kind: "place", id: "", sub: "place", editable: "1" });
@@ -12511,7 +12490,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   }
   function placeLocalAct(act, d){
     const lat = parseFloat(d.lat), lon = parseFloat(d.lon), nm = d.name, nk = nameTokens(nm).join(" ");
-    const same = q => q.id == null && nameTokens(q.name).join(" ") === nk && _dM(q.lat, q.lon, lat, lon) < 40;
+    const same = q => q.id == null && nameTokens(q.name).join(" ") === nk && haversine(q.lat, q.lon, lat, lon) < 40;
     if(act === "del"){
       if(!confirm("Usunąć ten wpis? Zniknie z mapy na tym urządzeniu (w bazie go nie ma).")) return;
       placeLocalSave(placeLocalLoad().filter(q => !same(q)));
@@ -12531,7 +12510,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }
   }
   function placeLocalMoveDone(m, lat, lon){
-    const nk = nameTokens(m.name).join(" "), same = q => q.id == null && nameTokens(q.name).join(" ") === nk && _dM(q.lat, q.lon, m.lat, m.lon) < 40;
+    const nk = nameTokens(m.name).join(" "), same = q => q.id == null && nameTokens(q.name).join(" ") === nk && haversine(q.lat, q.lon, m.lat, m.lon) < 40;
     placeLocalSave(placeLocalLoad().map(q => same(q) ? Object.assign({}, q, { lat, lon }) : q));
     placeNames.forEach(q => { if(same(q)){ q.lat = lat; q.lon = lon; } });
     renderPlaceNames();
@@ -12587,7 +12566,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     return fetchWithTimeout(`https://nominatim.openstreetmap.org/search?${params.toString()}`, 7000)
       .then(r => { if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(rows => rows.some(r => {
-        if(_dM(lat, lon, parseFloat(r.lat), parseFloat(r.lon)) > PLACE_VERIFY_RADIUS_M) return false;
+        if(haversine(lat, lon, parseFloat(r.lat), parseFloat(r.lon)) > PLACE_VERIFY_RADIUS_M) return false;
         const cands = [r.name, r.namedetails && r.namedetails.name, r.display_name && r.display_name.split(",")[0]].filter(Boolean);
         return cands.some(c => namesMatch(name, c));
       }));
@@ -12598,7 +12577,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     return fetchWithTimeout(`https://api.tomtom.com/search/2/poiSearch/${encodeURIComponent(name)}.json?${params.toString()}`, 7000)
       .then(r => { if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(d => (d.results || []).some(r => r.poi && r.poi.name && r.position &&
-        _dM(lat, lon, r.position.lat, r.position.lon) <= PLACE_VERIFY_RADIUS_M && namesMatch(name, r.poi.name)));
+        haversine(lat, lon, r.position.lat, r.position.lon) <= PLACE_VERIFY_RADIUS_M && namesMatch(name, r.poi.name)));
   }
   // → { status: "found" | "notfound" | "unknown", source }
   function verifyPlaceName(name, lat, lon){
@@ -12618,7 +12597,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const nk = nameTokens(name).join(" ");
     const check = (n, la, lo, extra) => {
       if(!n) return;
-      const d = _dM(lat, lon, la, lo);
+      const d = haversine(lat, lon, la, lo);
       if(d < bestD && (nameTokens(n).join(" ") === nk || namesMatch(name, n))){ bestD = d; best = Object.assign({ name:n, lat:la, lon:lo, dist:d }, extra || {}); }
     };
     hgvCompaniesCache.forEach(f => { const c = f.geometry && f.geometry.coordinates; if(c) check(f.properties && f.properties.name, c[1], c[0], { companyId: f.properties && f.properties.osm_id, osmName: f.properties && (f.properties.osm_name || f.properties.name) }); });
@@ -12643,9 +12622,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const n = f.properties && f.properties.name; const c = f.geometry && f.geometry.coordinates;
       if(!n || !c) return;
       if(pred && !pred(c[1], c[0])) return;
-      const d = _dM(lat, lon, c[1], c[0]); if(d < bestD){ bestD = d; best = { name:n, address: f.properties.address, lat:c[1], lon:c[0], companyId: f.properties.osm_id, osmName: f.properties.osm_name || n, edited: !!f.properties.osm_name }; }
+      const d = haversine(lat, lon, c[1], c[0]); if(d < bestD){ bestD = d; best = { name:n, address: f.properties.address, lat:c[1], lon:c[0], companyId: f.properties.osm_id, osmName: f.properties.osm_name || n, edited: !!f.properties.osm_name }; }
     });
-    placeNames.forEach(p => { if(pred && !pred(p.lat, p.lon)) return; const d = _dM(lat, lon, p.lat, p.lon); if(d < bestD){ bestD = d; best = { name:p.name, address:p.address, lat:p.lat, lon:p.lon, placeId:p.id }; } });
+    placeNames.forEach(p => { if(pred && !pred(p.lat, p.lon)) return; const d = haversine(lat, lon, p.lat, p.lon); if(d < bestD){ bestD = d; best = { name:p.name, address:p.address, lat:p.lat, lon:p.lon, placeId:p.id }; } });
     return best;
   }
 
@@ -12716,7 +12695,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     try{
       const nkNew = nameTokens(name).join(" ");
       const local = JSON.parse(localStorage.getItem(PLACE_NAMES_LOCAL_KEY) || "[]")
-        .filter(q => !(nameTokens(q.name).join(" ") === nkNew && _dM(q.lat, q.lon, p.lat, p.lon) < PLACE_DUPLICATE_M));   // stary punkt tej samej firmy zastępuje nowy
+        .filter(q => !(nameTokens(q.name).join(" ") === nkNew && haversine(q.lat, q.lon, p.lat, p.lon) < PLACE_DUPLICATE_M));   // stary punkt tej samej firmy zastępuje nowy
       local.push(p);
       localStorage.setItem(PLACE_NAMES_LOCAL_KEY, JSON.stringify(local));
     }catch(e){}
@@ -12812,7 +12791,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const hit = parts.find(p => partContains(p, lat, lon));
       if(hit) return hit;
       let best = null, bd = 80;   // dotknięcie tuż obok obrysu (np. widok 3D): najbliższa część, ale nie dalej niż 80 m
-      parts.forEach(p => p[0].forEach(v => { const d = _dM(lat, lon, v[1], v[0]); if(d < bd){ bd = d; best = p; } }));
+      parts.forEach(p => p[0].forEach(v => { const d = haversine(lat, lon, v[1], v[0]); if(d < bd){ bd = d; best = p; } }));
       return best;
     }catch(e){ return null; }
   }
@@ -12986,7 +12965,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       });
       if(best){
         // etykieta ma szerokie pole dotyku (cały napis) — otwieramy kartę tylko, gdy dotknięcie jest blisko punktu z nazwą; inaczej traktujemy to jak dotknięcie budynku pod napisem
-        const dM = _dM(e.lngLat.lat, e.lngLat.lng, best.lat, best.lon);
+        const dM = haversine(e.lngLat.lat, e.lngLat.lng, best.lat, best.lon);
         if(bestD <= 56 && dM <= 70){
           console.log("[Klik] etykieta:", best.name, "—", Math.round(bestD) + " px,", Math.round(dM) + " m od dotknięcia");
           showPoiAsk(best.name, best.lat, best.lon, best.placeId, best.ref, best.address); return;
@@ -13009,7 +12988,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
           else if((known = findKnownNameNear(e.lngLat.lat, e.lngLat.lng, 300, inB))) why = "punkt nazwy leży w obrysie budynku";
           else if((known = findKnownNameNear(c.lat, c.lon, PLACE_KNOWN_NEAR_M))) why = "nazwa blisko środka budynku";
           else if((known = findKnownNameNear(e.lngLat.lat, e.lngLat.lng, PLACE_KNOWN_NEAR_M))) why = "nazwa blisko miejsca dotknięcia";
-          if(known) console.log("[Klik] budynek ze znaną nazwą:", known.name, "—", why + ",", Math.round(_dM(c.lat, c.lon, known.lat, known.lon)) + " m od środka budynku");
+          if(known) console.log("[Klik] budynek ze znaną nazwą:", known.name, "—", why + ",", Math.round(haversine(c.lat, c.lon, known.lat, known.lon)) + " m od środka budynku");
           else console.log("[Klik] budynek bez znanej nazwy → pytanie o dodanie nazwy");
           if(known){ showPoiAsk(known.name, known.lat, known.lon, known.placeId, known.companyId != null ? { companyId: known.companyId, osmName: known.osmName, edited: known.edited } : null, known.address); return; }
           // zwykły kierowca: pytanie o nazwę tylko w strefie przemysłowej / handlowej (dom mieszkalny = brak pytania, dotknięcie traktowane jak puste miejsce)
@@ -13185,7 +13164,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       }
       // „Jedź”: bez wyboru i bez edycji trasy — od razu nawigacja w trybie jazdy
       pendingRoutes = { main: mainRoute, alt: altRoute };
-      try{ planRestrictionCheckAsync([mainRoute, altRoute]); }catch(e){}
+      try{ planRestrictionCheckAsync([mainRoute, altRoute]); }catch(e){ debugErr("planRoutes", e); }
       selectRoute(mainRoute ? "main" : "alt");
     });
   }
@@ -13235,36 +13214,33 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   // krok 3: kierowca wybrał jedną z dwóch tras — włącz pełny ekran (jeśli jeszcze nie jest)
   // i przełącz na widok 3D gotowy do jazdy
+  // wspólne dla wyboru trasy (29), startu trasy ciężarówki (30) i przeliczenia (34)
+  function buildActiveRoute(r, source, extra){        // obiekt aktywnej trasy; extra nadpisuje/dodaje pola
+    return Object.assign({ coords: r.coords, distanceM: r.distanceM, timeS: r.timeS, trafficDelayS: r.trafficDelayS || 0,
+      manuallyEdited: false, source, steps: r.steps || null }, extra);
+  }
+  function drawActiveRoute(incidents){                // linia trasy + znaczniki utrudnień (brak utrudnień = pusta warstwa)
+    setRouteLineCoords(activeRoute.coords, "route-line");
+    setRouteLineCoords([], "route-line-alt");
+    const src = map.getSource("route-incidents");
+    if(!src) return;
+    src.setData(incidents && incidents.length ? {
+      type:"FeatureCollection",
+      features: incidents.map(inc => ({ type:"Feature", properties:{ delay: inc.delay }, geometry:{ type:"Point", coordinates:[inc.lon, inc.lat] } }))
+    } : emptyFC());
+  }
   function selectRoute(key){
     const chosen = pendingRoutes[key];
     if(!chosen) return;
     recordHistory(navSelectedDest);
 
-    activeRoute = {
-      coords: chosen.coords,
-      distanceM: chosen.distanceM,
-      timeS: chosen.timeS,
-      trafficDelayS: chosen.trafficDelayS || 0,
-      manuallyEdited: false,
-      source: key,
-      steps: chosen.steps || null,
-      trafficSecs: chosen.trafficSecs || null, trafficAt: chosen.trafficAt || 0
-    };
+    activeRoute = buildActiveRoute(chosen, key, { trafficSecs: chosen.trafficSecs || null, trafficAt: chosen.trafficAt || 0 });
     setTimeout(announceRouteRestrictions, 600);
     routeSpeedSegments = chosen.speedSegments || [];
     routeTrafficIncidents = chosen.incidents || [];
     pendingRoutes = { main:null, alt:null };
 
-    setRouteLineCoords(activeRoute.coords, "route-line");
-    setRouteLineCoords([], "route-line-alt");
-    if(map.getSource("route-incidents")){
-      map.getSource("route-incidents").setData({
-        type:"FeatureCollection",
-        features: routeTrafficIncidents.map(inc => ({
-          type:"Feature", properties:{ delay: inc.delay }, geometry:{ type:"Point", coordinates:[inc.lon, inc.lat] }
-        }))
-      });
-    }
+    drawActiveRoute(routeTrafficIncidents);
 
     enterDrivingView();
     renderNavRouteInfo();
@@ -13563,23 +13539,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   // wybrana trasa (szybka / alternatywna) → od razu nawigacja w widoku 3D, bez etapu edycji
   function startDrivingRoute(route, source){
     recordHistory(navSelectedDest);
-    activeRoute = {
-      coords: route.coords,
-      distanceM: route.distanceM,
-      timeS: route.timeS,
-      trafficDelayS: 0,
-      manuallyEdited: false,
-      source: source || "truck",
-      steps: route.steps || null,
-      planning: false
-    };
+    activeRoute = buildActiveRoute(route, source || "truck", { trafficDelayS: 0, planning: false });
     setTimeout(announceRouteRestrictions, 600);
     routeSpeedSegments = [];
     routeTrafficIncidents = [];
     pendingRoutes = { main:null, alt:null };
-    setRouteLineCoords(activeRoute.coords, "route-line");
-    setRouteLineCoords([], "route-line-alt");
-    if(map.getSource("route-incidents")) map.getSource("route-incidents").setData(emptyFC());
+    drawActiveRoute(routeTrafficIncidents);
     routeEditMode = false;
     applyRouteEditVisuals();
     map.getCanvas().style.cursor = "";
@@ -13590,16 +13555,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   // pokazuje zaplanowaną trasę w całości i od razu włącza jej edycję (łapanie i przeciąganie)
   function startPlannedRoute(route, source){
-    activeRoute = {
-      coords: route.coords,
-      distanceM: route.distanceM,
-      timeS: route.timeS,
-      trafficDelayS: 0,
-      manuallyEdited: false,
-      source: source || "truck",
-      steps: route.steps || null,
-      planning: true
-    };
+    activeRoute = buildActiveRoute(route, source || "truck", { trafficDelayS: 0, planning: true });
     activeRoute.stops = ((source || "truck") === "truck" || source === "truck-easy") && lastTruckStops
       ? lastTruckStops.map(s => ({ lat: s.lat, lon: s.lon })) : null;
     clearViaMarkers();
@@ -13607,9 +13563,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     routeTrafficIncidents = [];
     pendingRoutes = { main:null, alt:null };
 
-    setRouteLineCoords(activeRoute.coords, "route-line");
-    setRouteLineCoords([], "route-line-alt");
-    if(map.getSource("route-incidents")) map.getSource("route-incidents").setData(emptyFC());
+    drawActiveRoute(routeTrafficIncidents);
 
     routeEditMode = true;
     applyRouteEditVisuals();
@@ -14390,10 +14344,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     r.ok = null;                                                   // oczekuje na weryfikację
     restrictionVerifyRun(route, r, k).then(() => {
       if(route !== activeRoute) return;
-      try{ updateRouteConflicts(); }catch(e){}
+      try{ updateRouteConflicts(); }catch(e){ debugErr("restrictionVerifyInit", e); }
       // gdy wszystkie ograniczenia są już sprawdzone, a jeszcze nic nie ogłoszono — podsumowanie na starcie trasy
       const raw = (route._restr && route._restr.list) || [];
-      if(!route._restrAnnounced && !raw.some(x => x.ok === null)) try{ announceRouteRestrictions(); }catch(e){}
+      if(!route._restrAnnounced && !raw.some(x => x.ok === null)) try{ announceRouteRestrictions(); }catch(e){ debugErr("restrictionVerifyInit", e); }
     });
   }
   function restrictionVerifyRun(route, r, key){
@@ -14651,26 +14605,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   }
 
   function applyRerouted(r, source, oldRoute){
-    activeRoute = {
-      coords: r.coords, distanceM: r.distanceM, timeS: r.timeS, trafficDelayS: r.trafficDelayS || 0,
-      manuallyEdited: false, source, planning: false,
-      steps: r.steps || null,
-      skipWaypoints: oldRoute && oldRoute.skipWaypoints
-    };
+    activeRoute = buildActiveRoute(r, source, { planning: false, skipWaypoints: oldRoute && oldRoute.skipWaypoints });
     routeSpeedSegments = r.speedSegments || [];
     if(typeof alongCommit === "function") alongCommit();
     routeTrafficIncidents = r.incidents || [];
     routeBeforeEdit = null;
-    setRouteLineCoords(activeRoute.coords, "route-line");
-    setRouteLineCoords([], "route-line-alt");
-    if(map.getSource("route-incidents")){
-      map.getSource("route-incidents").setData({
-        type:"FeatureCollection",
-        features: routeTrafficIncidents.map(inc => ({
-          type:"Feature", properties:{ delay: inc.delay }, geometry:{ type:"Point", coordinates:[inc.lon, inc.lat] }
-        }))
-      });
-    }
+    drawActiveRoute(routeTrafficIncidents);
     renderNavRouteInfo();
   }
 
@@ -14909,7 +14849,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     removeDestPin();
     hidePoiAsk();
     activeRoute = null;
-    try{ updateRouteConflicts(); }catch(e){}
+    try{ updateRouteConflicts(); }catch(e){ debugErr("clearNavRoute", e); }
     pendingRoutes = { main:null, alt:null };
     routeSpeedSegments = [];
     routeTrafficIncidents = [];
@@ -14930,7 +14870,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     showNavStatus("");
     exitFullscreen();
     applyDrivingCamera(false);
-    try{ updateTollMarking(); }catch(e){}
+    try{ updateTollMarking(); }catch(e){ debugErr("clearNavRoute", e); }
     if(map){
       map.getCanvas().style.cursor = "";
       map.dragPan.enable();
@@ -15127,7 +15067,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }
     function persist(){
       try{ localStorage.setItem(HGV_PROFILE_KEY, JSON.stringify(HGV_PROFILE)); }catch(e){}
-      if(activeRoute){ activeRoute._restr = null; try{ updateRouteConflicts(); }catch(e){} }   // przelicz ostrzeżenia od razu
+      if(activeRoute){ activeRoute._restr = null; try{ updateRouteConflicts(); }catch(e){ debugErr("persist", e); } }   // przelicz ostrzeżenia od razu
     }
     const inRange = (k, v) => isFinite(v) && v >= HGV_LIMITS[k][0] && v <= HGV_LIMITS[k][1];
     function accept(k, v, els){
@@ -16853,9 +16793,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function gpsNoSignal(){
     if(lastPos) setGpsLost(true);
     showNavStatus("");
-    if(navUiState === "nav"){ try{ startGps(); }catch(e){} return; }
+    if(navUiState === "nav"){ try{ startGps(); }catch(e){ debugErr("gpsNoSignal", e); } return; }
     showNavError("");
-    try{ startGps(); }catch(e){}
+    try{ startGps(); }catch(e){ debugErr("gpsNoSignal", e); }
     if(!navSelectedDest || navSelectedOrigin || !["search", "confirm", "picker"].includes(navUiState)) return;
     hidePoiAsk();
     pendingRouteMode = "plan";                   // teraz czekamy na start: pole miga
@@ -17145,7 +17085,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const model = getModel(bb), sc = s.sc || 1;
       const cx = -(ROAD_EDGE_M + EDGE_GAP_M + (model.W / 2) * sc);
       const hr = s.hdg * Math.PI / 180, ch = Math.cos(hr), sh = Math.sin(hr);
-      const kLat = 1 / 111320, kLon = 1 / (111320 * Math.max(0.2, Math.cos(s.lat * Math.PI / 180)));
+      const kLat = 1 / M_PER_DEG, kLon = 1 / (M_PER_DEG * Math.max(0.2, Math.cos(s.lat * Math.PI / 180)));
       model.parts.forEach(o => {
         const ring = o.p.map(p => { const x = cx + p[0] * sc, y = p[1] * sc; return [s.lon + (x * ch + y * sh) * kLon, s.lat + (-x * sh + y * ch) * kLat]; });
         ring.push(ring[0]);
@@ -17164,7 +17104,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   //  • nie wchodzi pod górny brzeg ekranu. Krawędź przy drodze stoi zawsze tuż przy jezdni, więc tablica nie zasłania pasów.
   const llAt = (s, xm) => {
     const hr = s.hdg * Math.PI / 180, ch = Math.cos(hr), sh = Math.sin(hr);
-    return [s.lon + (xm * ch) / (111320 * Math.max(0.2, Math.cos(s.lat * Math.PI / 180))), s.lat + (-xm * sh) / 111320];
+    return [s.lon + (xm * ch) / (M_PER_DEG * Math.max(0.2, Math.cos(s.lat * Math.PI / 180))), s.lat + (-xm * sh) / M_PER_DEG];
   };
   function fitScale(s){
     try{
@@ -17443,7 +17383,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!supaConfigured()) throw new Error("Brak konfiguracji Supabase");
     const token = await supaAdminToken();
     if(!token) throw new Error("Zaloguj się jako administrator (Ustawienia → System)");
-    const headers = { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + token };
+    const headers = supaHeaders(token, { "Content-Type": "application/json" });
     if(prefer) headers.Prefer = prefer;
     const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/" + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
     if(!r.ok){
@@ -17493,7 +17433,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const arr = JSON.parse(localStorage.getItem(PLACE_NAMES_LOCAL_KEY) || "[]");
       const out = [];
       arr.forEach(p => {
-        if(p && p.name === oldName && _dM(p.lat, p.lon, lat, lon) < 10){ if(newName !== null) out.push(Object.assign({}, p, { name: newName }, newAddr ? { address: newAddr } : {})); }
+        if(p && p.name === oldName && haversine(p.lat, p.lon, lat, lon) < 10){ if(newName !== null) out.push(Object.assign({}, p, { name: newName }, newAddr ? { address: newAddr } : {})); }
         else out.push(p);
       });
       localStorage.setItem(PLACE_NAMES_LOCAL_KEY, JSON.stringify(out));
@@ -17528,8 +17468,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         const shown = mode === "restore" ? osmName : newName;
         t.name = shown; t.ref.edited = mode === "save"; $e("poiAskName").textContent = shown;
       } else {
-        const idx = placeNames.findIndex(p => p.id === t.placeId && t.placeId != null && _dM(p.lat, p.lon, t.lat, t.lon) < 5);
-        const item = idx >= 0 ? placeNames[idx] : placeNames.find(p => p.name === t.name && _dM(p.lat, p.lon, t.lat, t.lon) < 5);
+        const idx = placeNames.findIndex(p => p.id === t.placeId && t.placeId != null && haversine(p.lat, p.lon, t.lat, t.lon) < 5);
+        const item = idx >= 0 ? placeNames[idx] : placeNames.find(p => p.name === t.name && haversine(p.lat, p.lon, t.lat, t.lon) < 5);
         if(t.placeId != null){
           try{
             if(mode === "hide") await supaAdminRequest("DELETE", "place_names?id=eq." + t.placeId);
@@ -17581,10 +17521,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       catch(err){ warn = " (tylko na tym urządzeniu — powód: " + (err.message || err) + ")"; }
       try{
         const arr = JSON.parse(localStorage.getItem(PLACE_NAMES_LOCAL_KEY) || "[]");
-        arr.forEach(p => { if(p && p.name === t.name && _dM(p.lat, p.lon, t.lat, t.lon) < 10){ p.lat = ll.lat; p.lon = ll.lng; } });
+        arr.forEach(p => { if(p && p.name === t.name && haversine(p.lat, p.lon, t.lat, t.lon) < 10){ p.lat = ll.lat; p.lon = ll.lng; } });
         localStorage.setItem(PLACE_NAMES_LOCAL_KEY, JSON.stringify(arr));
       }catch(e){}
-      const item = placeNames.find(p => (t.placeId != null && p.id === t.placeId) || (p.name === t.name && _dM(p.lat, p.lon, t.lat, t.lon) < 10));
+      const item = placeNames.find(p => (t.placeId != null && p.id === t.placeId) || (p.name === t.name && haversine(p.lat, p.lon, t.lat, t.lon) < 10));
       if(item){ item.lat = ll.lat; item.lon = ll.lng; renderPlaceNames(); }
     }
     showBanner("NAZWA PRZESUNIĘTA", t.name + warn, false);
@@ -17607,9 +17547,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   /* ---------- lista podpowiedzi celu: wpisy „baza kierowców” — administrator poprawia nazwę/adres lub usuwa (js/24) ---------- */
   function dbEntryFind(r){      // → { kind: "place", item } | { kind: "company", feat, id } | null
     const lat = r.position.lat, lon = r.position.lon, nm = r.poi.name;
-    const item = placeNames.find(p => p.name === nm && _dM(p.lat, p.lon, lat, lon) < 5);
+    const item = placeNames.find(p => p.name === nm && haversine(p.lat, p.lon, lat, lon) < 5);
     if(item) return { kind: "place", item };
-    const feat = (hgvCompaniesCache || []).find(f => { const c = f.geometry && f.geometry.coordinates; return c && f.properties && f.properties.name === nm && _dM(c[1], c[0], lat, lon) < 5; });
+    const feat = (hgvCompaniesCache || []).find(f => { const c = f.geometry && f.geometry.coordinates; return c && f.properties && f.properties.name === nm && haversine(c[1], c[0], lat, lon) < 5; });
     if(feat && feat.properties.osm_id != null) return { kind: "company", feat, id: Number(feat.properties.osm_id), osmName: feat.properties.osm_name || nm };
     return null;
   }
@@ -17736,7 +17676,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!ids.length || !supaConfigured() || supaMissingTables.has("road_tiles")) return {};
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
     try{
-      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/road_tiles?select=id,data&id=in.(" + ids.join(",") + ")", { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal: ctl.signal });
+      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/road_tiles?select=id,data&id=in.(" + ids.join(",") + ")", { headers: supaHeaders(), signal: ctl.signal });
       if(r.status === 404){ supaMissingTables.add("road_tiles"); debugLog("warn", "Bufor dróg: w Supabase brak tabeli road_tiles (uruchom sql/road_tiles.sql) — używam Overpass."); return {}; }
       if(!r.ok) return {};
       const out = {}; (await r.json()).forEach(row => { if(row && row.data && row.data.w) out[row.id] = row.data; });
@@ -17916,7 +17856,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         map.addLayer({ id: DETOUR_SRC + "-line", type: "line", source: DETOUR_SRC, layout: { "line-join": "round", "line-cap": "butt" },
           paint: { "line-color": "#ff9f1c", "line-offset": 5, "line-dasharray": [1.6, 1.3], "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.6, 14, 3, 18, 5.5] } });
       } else map.getSource(DETOUR_SRC).setData(data);
-    }catch(e){}
+    }catch(e){ debugErr("detourPreviewSet", e); }
   }
   function detourHide(){
     detour.r = null; detour.route = null; detour.prep = null;
@@ -18144,7 +18084,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function trNearest(c, p, from, to){
     const kx = Math.cos(p[1] * Math.PI / 180); let bi = -1, bd = Infinity;
     for(let i = from; i <= to; i++){ const dx = (c[i][0] - p[0]) * kx, dy = c[i][1] - p[1], d = dx*dx + dy*dy; if(d < bd){ bd = d; bi = i; } }
-    return { i: bi, m: Math.sqrt(bd) * 111320 };
+    return { i: bi, m: Math.sqrt(bd) * M_PER_DEG };
   }
   function trKeyOf(c, i0, i1){ const f = i => (Math.round(c[i][1] * 200) / 200) + "," + (Math.round(c[i][0] * 200) / 200); return f(i0) + ">" + f(i1); }
 
@@ -18156,7 +18096,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function trLocalSet(key, secs){ try{ localStorage.setItem(TR_LS_CACHE, JSON.stringify({ k: key, t: Date.now(), secs })); }catch(e){} }
 
   // --- wspólny cache Supabase (publiczne dane o ruchu; brak tabeli = po cichu pomijamy)
-  function trSupaHdr(){ return { "apikey": supaKey, "Authorization": "Bearer " + supaKey }; }
+  function trSupaHdr(){ return supaHeaders(); }
   function trSupaGet(key){
     if(trSupaMissing || typeof supaConfigured !== "function" || !supaConfigured()) return Promise.resolve(null);
     const since = new Date(Date.now() - TR_TTL).toISOString();
@@ -18209,7 +18149,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     let req;
     if(tomtomApiKey) req = fetch(`${TOMTOM_ROUTE_URL}${a[1]},${a[0]}:${b[1]},${b[0]}/json?key=${encodeURIComponent(tomtomApiKey)}&${q}`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
     else if(trHasDb() && Date.now() > trProxyOffUntil)
-      req = fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { method: "POST", headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey }, body })
+      req = fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { method: "POST", headers: supaHeaders(null, { "Content-Type": "application/json" }), body })
         .then(r => { if(r.status === 503 || r.status === 404 || r.status === 400 || r.status === 405){ trProxyOffUntil = Date.now() + 30 * 60 * 1000; throw new Error("NOKEY"); } return r; });   // serwer nie ma klucza / funkcji: 30 min spokoju
     else return Promise.reject(new Error("NOKEY"));
     return req
@@ -18544,7 +18484,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     let res = null;
     if(!nhKey){   // kierowca: wspólne dane z serwera, klucz zna tylko serwer
       if(!proxyOk){ const e0 = new Error("brak wspólnej bazy"); e0.noKey = true; throw e0; }
-      res = await fetch(normSupaUrl(supaUrl) + "/functions/v1/nh-proxy?u=" + encodeURIComponent(nhUrl), { headers: { "Accept": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey } });
+      res = await fetch(normSupaUrl(supaUrl) + "/functions/v1/nh-proxy?u=" + encodeURIComponent(nhUrl), { headers: supaHeaders(null, { "Accept": "application/json" }) });
       if(res.status === 503 || res.status === 404){ nhServerOff = true; const e1 = new Error("serwer nie ma klucza"); e1.noKey = true; throw e1; }   // administrator jeszcze nie podał klucza: cicho, bez pytania kierowcy
     }
     if(nhKey && (nhVia !== "proxy" || !proxyOk)){
@@ -18557,7 +18497,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!res){
       // portal nie wysyła nagłówków CORS → przechodzimy przez własną funkcję Supabase „nh-proxy” (sql/nh-proxy.ts)
       if(!proxyOk) throw new Error("przeglądarka zablokowała odpowiedź (CORS) — skonfiguruj Supabase i funkcję nh-proxy");
-      res = await fetch(normSupaUrl(supaUrl) + "/functions/v1/nh-proxy?u=" + encodeURIComponent(nhUrl), { headers: { "Accept": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey, "x-nh-key": nhKey } });
+      res = await fetch(normSupaUrl(supaUrl) + "/functions/v1/nh-proxy?u=" + encodeURIComponent(nhUrl), { headers: supaHeaders(null, { "Accept": "application/json", "x-nh-key": nhKey }) });
       if(res.status === 404) throw new Error("brak funkcji nh-proxy w Supabase (patrz sql/nh-proxy.ts)");
       if(nhVia !== "proxy"){ nhVia = "proxy"; try{ localStorage.setItem("nawigator_nh_via", "proxy"); }catch(e){} }
     }
@@ -18690,7 +18630,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   const NH_ROUTE_SRC = "nh-route-closure", NH_ROUTE_LYR = "nh-route-closure-line", NH_HIT_M = 30;
   let nhRouteMarkers = [], nhRouteSig = "", nhLastRoute = null;
   function nhSegDist(p, a, b){   // odległość punktu od odcinka (m), płaska aproksymacja
-    const kx = Math.cos(p[1] * Math.PI / 180) * 111320, ky = 111320;
+    const kx = Math.cos(p[1] * Math.PI / 180) * M_PER_DEG, ky = M_PER_DEG;
     const ax = (a[0] - p[0]) * kx, ay = (a[1] - p[1]) * ky, bx = (b[0] - p[0]) * kx, by = (b[1] - p[1]) * ky, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
     const t = L2 < 1e-6 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2));
     return Math.hypot(ax + t * dx, ay + t * dy);
@@ -18747,7 +18687,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }
     if(!any) return null;
     if(single){ let a = -1, b = -1; hit.forEach((h, i) => { if(h){ if(a < 0) a = i; b = i; } }); return { i0: a, i1: b }; }
-    const kx = Math.cos(g[0][1] * Math.PI / 180) * 111320, ky = 111320;
+    const kx = Math.cos(g[0][1] * Math.PI / 180) * M_PER_DEG, ky = M_PER_DEG;
     let L = 0; for(let j = 0; j + 1 < g.length; j++) L += Math.hypot((g[j + 1][0] - g[j][0]) * kx, (g[j + 1][1] - g[j][1]) * ky);
     const need = Math.min(60, L * 0.5);
     let a = -1, b = -1;
@@ -19061,7 +19001,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   async function alLoadExcluded(){
     if(Date.now() - alExcl.t < 10 * 60 * 1000 || !supaConfigured()) return;
     alExcl.t = Date.now();
-    try{ alExcl.list = (await psRest("GET", "along_flags?select=lat,lon&status=eq.excluded&limit=3000")) || []; }catch(e){}
+    try{ alExcl.list = (await psRest("GET", "along_flags?select=lat,lon&status=eq.excluded&limit=3000")) || []; }catch(e){ debugErr("alLoadExcluded", e); }
   }
   const alEl = id => document.getElementById(id);
   const alMi = m => (m / 1609.344 < 10 ? (m / 1609.344).toFixed(1) : Math.round(m / 1609.344)) + " mi";
@@ -19146,7 +19086,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         if(r.ok) j = await r.json();
       } else if(typeof supaConfigured === "function" && supaConfigured() && Date.now() > alProxyOffUntil){
         const path = "/search/2/poiSearch/" + encodeURIComponent(query) + ".json?" + new URLSearchParams(p);
-        const r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: { "Accept": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey } });
+        const r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: supaHeaders(null, { "Accept": "application/json" }) });
         if(r.ok) j = await r.json();
         else if(r.status === 503 || r.status === 404) alProxyOffUntil = Date.now() + 30 * 60 * 1000;   // serwer nie ma klucza / funkcji: przez 30 min od razu darmowe dane, bez ponawiania
       }
@@ -19219,7 +19159,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!ids.length || !supaConfigured() || (typeof supaMissingTables !== "undefined" && supaMissingTables.has("along_tiles"))) return {};
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
     try{
-      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/along_tiles?select=id,data,fetched_at&id=in.(" + ids.join(",") + ")", { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal: ctl.signal });
+      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/along_tiles?select=id,data,fetched_at&id=in.(" + ids.join(",") + ")", { headers: supaHeaders(), signal: ctl.signal });
       if(r.status === 404){ if(typeof supaMissingTables !== "undefined") supaMissingTables.add("along_tiles"); return {}; }
       if(!r.ok) return {};
       const out = {}; (await r.json()).forEach(row => { if(row && row.data && Array.isArray(row.data.p)) out[row.id] = { t: Date.parse(row.fetched_at) || Date.now(), p: row.data.p }; });
@@ -19724,7 +19664,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         });
       });
       rs.setData({ type: "FeatureCollection", features: out });
-    }catch(e){}
+    }catch(e){ debugErr("mbtMatch", e); }
   }
 
   function mbtSet(on){
@@ -19805,7 +19745,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   async function psRest(method, path, body, prefer, extra){
     if(!supaConfigured()) throw new Error("no-supabase");
-    const headers = { "apikey": supaKey, "Authorization": "Bearer " + supaKey };
+    const headers = supaHeaders();
     if(method !== "GET" && typeof accAuthHeader === "function") headers.Authorization = await accAuthHeader();   // zapis: token zalogowanego (baza zapisze autora)
     if(body) headers["Content-Type"] = "application/json";
     if(prefer) headers.Prefer = prefer;
@@ -20072,20 +20012,13 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   }
   async function psOsmLookup(t){        // null = nie udało się zapytać (wtedy niczego nie zapisujemy)
     const q = `[out:json][timeout:12];nwr(around:90,${t.lat},${t.lon})["name"];out tags center 25;`;
-    let data = null;
-    for(let i = 0; i < Math.min(2, OVERPASS_ENDPOINTS.length) && !data; i++){
-      try{
-        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
-        const r = await fetch(OVERPASS_ENDPOINTS[i], { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ctl.signal });
-        clearTimeout(to); if(r.ok) data = await r.json();
-      }catch(e){}
-    }
+    const data = await overpassQuick(q);
     if(!data) return null;
     const nn = psNorm(t.name); let best = null, bd = 1e9;
     (data.elements || []).forEach(el => {
       const tg = el.tags || {}, xn = psNorm(tg.name); if(!xn || !(xn.includes(nn) || nn.includes(xn))) return;
       const c = el.center || { lat: el.lat, lon: el.lon }; if(c.lat == null) return;
-      const d = _dM(t.lat, t.lon, c.lat, c.lon); if(d < bd){ bd = d; best = tg; }
+      const d = haversine(t.lat, t.lon, c.lat, c.lon); if(d < bd){ bd = d; best = tg; }
     });
     const tg = best || {};
     return { phone: tg.phone || tg["contact:phone"] || tg.mobile || tg["contact:mobile"] || "", url: tg.website || tg["contact:website"] || tg.url || "", hours: tg.opening_hours || "" };
@@ -20094,7 +20027,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   async function psInfoDbPut(t, o){   // zapis tylko dla zalogowanych (sql/bezpieczenstwo_zapisy.sql)
     const token = (await accToken()) || (await supaAdminToken());
     if(!token) return;
-    try{ await psRest("POST", "poi_info?on_conflict=key", [{ key: psKey(t), name: t.name, lat: t.lat, lon: t.lon, phone: o.phone || "", url: o.url || "", hours: o.hours || "", source: "osm", fetched_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal", { "Authorization": "Bearer " + token }); }catch(e){}
+    try{ await psRest("POST", "poi_info?on_conflict=key", [{ key: psKey(t), name: t.name, lat: t.lat, lon: t.lon, phone: o.phone || "", url: o.url || "", hours: o.hours || "", source: "osm", fetched_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal", { "Authorization": "Bearer " + token }); }catch(e){ debugErr("psInfoDbPut", e); }
   }
 
   /* ---------- TomTom (tylko uzupełnienie braków; wyniki NIE trafiają do bazy — warunki licencji TomTom) ---------- */
@@ -20107,11 +20040,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const nn = psNorm(t.name);
     let best = null, bd = 1e9;
     res.forEach(x => {
-      const d = _dM(t.lat, t.lon, x.position.lat, x.position.lon), xn = psNorm(x.poi.name);
+      const d = haversine(t.lat, t.lon, x.position.lat, x.position.lon), xn = psNorm(x.poi.name);
       const nameOk = xn && (xn.includes(nn) || nn.includes(xn));
       if(nameOk && d < 250 && d < bd){ best = x; bd = d; }
     });
-    if(!best){ res.forEach(x => { const d = _dM(t.lat, t.lon, x.position.lat, x.position.lon); if(d < 40 && d < bd){ best = x; bd = d; } }); }
+    if(!best){ res.forEach(x => { const d = haversine(t.lat, t.lon, x.position.lat, x.position.lon); if(d < 40 && d < bd){ best = x; bd = d; } }); }
     const info = best ? { phone: best.poi.phone || "", url: best.poi.url || "", hours: psParseHours(best.poi.openingHours) } : { phone: "", url: "", hours: {} };
     return info;
   }
@@ -20268,7 +20201,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   const psBlobToDataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("read")); r.readAsDataURL(b); });
   async function psStorageReq(method, path, body){
     const auth = await accAuthHeader();
-    const headers = { "apikey": supaKey, "Authorization": auth };
+    const headers = supaHeaders(auth);
     if(body) headers["Content-Type"] = "image/jpeg";
     const r = await fetch(normSupaUrl(supaUrl) + "/storage/v1/object/" + PS_PH_BUCKET + "/" + path, { method, headers, body });
     if(!r.ok){
@@ -20283,7 +20216,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   async function psSweepPhotos(folder, minAgeMs){
     const tok = await supaAdminToken(); if(!tok) throw new Error("Zaloguj się jako administrator (Ustawienia → System)");
     const base = normSupaUrl(supaUrl) + "/storage/v1/object/";
-    const H = { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + tok };
+    const H = supaHeaders(tok, { "Content-Type": "application/json" });
     const list = async prefix => {
       const out = [];
       for(let off = 0; ; off += 1000){
@@ -20374,7 +20307,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }
     try{
       let path = "";
-      if(kind === "photos"){ try{ const r = await psRest("GET", `poi_photos?select=path&id=eq.${encodeURIComponent(id)}`); path = (r && r[0] && r[0].path) || ""; }catch(e){} }
+      if(kind === "photos"){ try{ const r = await psRest("GET", `poi_photos?select=path&id=eq.${encodeURIComponent(id)}`); path = (r && r[0] && r[0].path) || ""; }catch(e){ debugErr("psDeleteUgc", e); } }
       let ok;
       if(asAdmin){ await supaAdminRequest("DELETE", `poi_${kind}?id=eq.${encodeURIComponent(id)}`); ok = true; }
       else{ const res = await psRest("DELETE", `poi_${kind}?id=eq.${encodeURIComponent(id)}&select=id`, null, "return=representation", psDevHeader()); ok = !!(res && res.length); }
@@ -20394,7 +20327,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   async function psRenamesLoad(){
     psRenamesAt = Date.now();
     let rows = [];
-    try{ rows = (await psRest("GET", "poi_overrides?select=lat,lon,new_name&new_name=not.is.null&limit=2000")) || []; }catch(e){}
+    try{ rows = (await psRest("GET", "poi_overrides?select=lat,lon,new_name&new_name=not.is.null&limit=2000")) || []; }catch(e){ debugErr("psRenamesLoad", e); }
     const out = rows.filter(r => r && r.new_name).map(r => ({ lat: +r.lat, lon: +r.lon, name: String(r.new_name) }));
     psOvLocal().filter(r => r.new_name).forEach(r => { if(!out.some(o => haversine(o.lat, o.lon, r.lat, r.lon) < 12)) out.push({ lat: +r.lat, lon: +r.lon, name: String(r.new_name) }); });
     psRenames = out; psRenamesApply();
@@ -20473,7 +20406,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       try{ rows = await psRest("GET", `poi_overrides?select=key,phone,url,hours,note,new_name&${psBoxQuery(t)}&order=updated_at.desc&limit=1`); }
       catch(e0){ rows = await psRest("GET", `poi_overrides?select=key,phone,url,hours,note&${psBoxQuery(t)}&order=updated_at.desc&limit=1`); }   // baza bez kolumny new_name (sql/poi_sheet.sql)
       row = (rows && rows[0]) || null;
-    }catch(e){}
+    }catch(e){ debugErr("psOverrideGet", e); }
     const l = psOvLocal().find(r => psNear(r, t, PS_BOX));
     if(!row){ if(l) row = Object.assign({ local: true }, l); }
     else if(!row.new_name && l && l.new_name) row.new_name = l.new_name;
@@ -20618,7 +20551,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function psGatesPersist(){ try{ localStorage.setItem(PS_GATES_KEY, JSON.stringify([...PS.gates.values()].filter(g => g.local))); }catch(e){} }
   function poiGateFor(t){
     let best = null, bd = 150;
-    PS.gates.forEach(g => { if(psNorm(g.name) !== psNorm(t.name)) return; const d = _dM(t.lat, t.lon, g.poi_lat, g.poi_lon); if(d < bd){ bd = d; best = g; } });
+    PS.gates.forEach(g => { if(psNorm(g.name) !== psNorm(t.name)) return; const d = haversine(t.lat, t.lon, g.poi_lat, g.poi_lon); if(d < bd){ bd = d; best = g; } });
     return best ? { lat: best.gate_lat, lon: best.gate_lon, key: best.key } : null;
   }
   function psBearing(a, b){
@@ -20665,19 +20598,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   // podpowiedzi bramy z OpenStreetMap: bramy (barrier=gate…) i wejścia (entrance=…) w promieniu ok. 220 m od firmy
   async function psOsmGateCandidates(t){
     const q = `[out:json][timeout:12];(node(around:220,${t.lat},${t.lon})["barrier"~"^(gate|lift_gate|sliding_gate|swing_gate)$"];node(around:220,${t.lat},${t.lon})["entrance"~"^(main|yes|service|home)$"];);out 40;`;
-    let data = null;
-    for(let i = 0; i < Math.min(2, OVERPASS_ENDPOINTS.length) && !data; i++){
-      try{
-        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
-        const r = await fetch(OVERPASS_ENDPOINTS[i], { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ctl.signal });
-        clearTimeout(to); if(r.ok) data = await r.json();
-      }catch(e){}
-    }
+    const data = await overpassQuick(q);
     if(!data) throw new Error("overpass");
     return (data.elements || []).filter(e => e.lat != null && !(e.tags && (e.tags.access === "no"))).map(e => {
       const tg = e.tags || {};
       const kind = tg.barrier ? "Brama" : tg.entrance === "service" ? "Wejście serwisowe" : tg.entrance === "main" ? "Wejście główne" : "Wejście";
-      return { lat: e.lat, lon: e.lon, kind, d: _dM(t.lat, t.lon, e.lat, e.lon) };
+      return { lat: e.lat, lon: e.lon, kind, d: haversine(t.lat, t.lon, e.lat, e.lon) };
     }).sort((a, b) => a.d - b.d).slice(0, 6);
   }
   async function psGateSuggest(){
@@ -20896,17 +20822,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   /* ---------- geometria drogi z Overpass: odcinek ok. 90 m wzdłuż najbliższej drogi (kierunek potrzebny alertom trasy) ---------- */
   async function hgvRoadGeometry(lat, lon){
     const q = `[out:json][timeout:10];way(around:40,${lat},${lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|service|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"];out geom 8;`;
-    let data = null;
-    for(let i = 0; i < Math.min(2, OVERPASS_ENDPOINTS.length) && !data; i++){
-      try{
-        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
-        const r = await fetch(OVERPASS_ENDPOINTS[i], { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ctl.signal });
-        clearTimeout(to); if(r.ok) data = await r.json();
-      }catch(e){}
-    }
+    const data = await overpassQuick(q);
     const ways = ((data && data.elements) || []).filter(e => e.geometry && e.geometry.length >= 2);
     if(!ways.length) return null;
-    const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+    const kx = M_PER_DEG * Math.cos(lat * Math.PI / 180), ky = 110540;
     let best = null;
     ways.forEach(w => {
       const pts = w.geometry.map(g => [(g.lon - lon) * kx, (g.lat - lat) * ky]);
@@ -20957,7 +20876,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function hgvRefreshMap(){ try{ setRestrictionsData(HGVC.base.h, HGVC.base.w, HGVC.base.d, HGVC.base.s); }catch(e){ console.warn("Ograniczenia użytkowników:", e); } }
   async function hgvCustomLoad(){
     let rows = [];
-    try{ rows = await psRest("GET", "hgv_reports?select=id,kind,value,lat,lon,place,note,coords,status,source,created_at&status=eq.approved&limit=3000") || []; }catch(e){}
+    try{ rows = await psRest("GET", "hgv_reports?select=id,kind,value,lat,lon,place,note,coords,status,source,created_at&status=eq.approved&limit=3000") || []; }catch(e){ debugErr("hgvCustomLoad", e); }
     const local = hgvLocalLoad().filter(r => r.status === "approved" || r.mine);      // dodane przez administratora bez dostępu do bazy
     HGVC.rows = rows.concat(local);
     hgvBuildFeatures(HGVC.rows);
@@ -21010,7 +20929,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   async function hgvAdminGet(path){
     const token = await supaAdminToken();
     if(!token) throw new Error("Zaloguj się jako administrator (Ustawienia → System)");
-    const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/" + path, { headers: { "apikey": supaKey, "Authorization": "Bearer " + token } });
+    const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/" + path, { headers: supaHeaders(token) });
     if(!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
   }
@@ -21049,10 +20968,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const path = "/search/2/poiSearch/" + encodeURIComponent(name) + ".json?" + p;
     let r = null;
     if(tomtomApiKey) r = await fetchWithTimeout("https://api.tomtom.com" + path + "&key=" + encodeURIComponent(tomtomApiKey), 8000).catch(() => null);
-    if(!r || !r.ok) r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey } });
+    if(!r || !r.ok) r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: supaHeaders() });
     if(!r.ok) throw new Error("HTTP " + r.status);
     return ((await r.json()).results || []).filter(x => x.poi && x.poi.name && x.position && namesMatch(name, x.poi.name))
-      .sort((a, b) => _dM(lat, lon, a.position.lat, a.position.lon) - _dM(lat, lon, b.position.lat, b.position.lon));
+      .sort((a, b) => haversine(lat, lon, a.position.lat, a.position.lon) - haversine(lat, lon, b.position.lat, b.position.lon));
   }
   const rpPhone = s => String(s || "").replace(/\(0\)/g, "").replace(/\D/g, "").replace(/^(00)?44/, "").replace(/^0/, "");
   const rpHost = s => String(s || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];
@@ -21277,8 +21196,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
             }
             try{ loadPlaceNames(); }catch(e){}
           } else if(sg.kind === "rename" && sg.new_name){      // zmiana nazwy istniejącego miejsca
-            const pn = (typeof placeNames !== "undefined" ? placeNames : []).find(q => q.id != null && q.name === sg.name && _dM(q.lat, q.lon, sg.lat, sg.lon) < 60);
-            if(pn){ await supaAdminRequest("PATCH", "place_names?id=eq." + pn.id, { name: sg.new_name }, "return=minimal"); pn.name = sg.new_name; try{ renderPlaceNames(); }catch(e){} }
+            const pn = (typeof placeNames !== "undefined" ? placeNames : []).find(q => q.id != null && q.name === sg.name && haversine(q.lat, q.lon, sg.lat, sg.lon) < 60);
+            if(pn){ await supaAdminRequest("PATCH", "place_names?id=eq." + pn.id, { name: sg.new_name }, "return=minimal"); pn.name = sg.new_name; try{ renderPlaceNames(); }catch(e){ debugErr("hgvPanelAct", e); } }
             else { const o0 = await psOverrideGet(t); const w = await psOverrideWrite(t, { phone: (o0 && o0.phone) || "", url: (o0 && o0.url) || "", hours: (o0 && o0.hours) || "", note: (o0 && o0.note) || "", newName: sg.new_name }, o0);
               if(w !== "remote"){ showBanner("NIE ZAPISANO W BAZIE", "Zmiana nazwy zostałaby tylko na tym urządzeniu", false); return; } }
           }
@@ -21405,12 +21324,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!supaConfigured() || (typeof supaMissingTables !== "undefined" && supaMissingTables.has("lane_cache"))) return null;
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 3500);
     try{
-      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/lane_cache?select=data&id=eq." + encodeURIComponent(key), { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal: ctl.signal });
+      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/lane_cache?select=data&id=eq." + encodeURIComponent(key), { headers: supaHeaders(), signal: ctl.signal });
       if(r.status === 404){ if(typeof supaMissingTables !== "undefined") supaMissingTables.add("lane_cache"); return null; }
       if(!r.ok) return null;
       const rows = await r.json(); const v = rows && rows[0] && rows[0].data;
       if(v){ laneMemPut(key, v); return v; }
-    }catch(e){} finally{ clearTimeout(to); }
+    }catch(e){ debugErr("laneCacheGet", e); } finally{ clearTimeout(to); }
     return null;
   }
   function laneCachePut(key, v){
@@ -21690,7 +21609,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     try{
       const remote = await psRest("GET", `hgv_parking_reports?lat=gte.${c.lat - PK_BOX}&lat=lte.${c.lat + PK_BOX}&lon=gte.${c.lon - PK_BOX}&lon=lte.${c.lon + PK_BOX}&order=created_at.desc&limit=60`);
       rows = rows.concat(remote || []);
-    }catch(e){}
+    }catch(e){ debugErr("pkLoad", e); }
     return rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   }
   function pkSummaryHtml(rows){
@@ -22200,7 +22119,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const t = (await accToken()) || (typeof supaAdminToken === "function" ? await supaAdminToken() : null);
     if(!t) return null;
     const r = await fetch(accBase() + "/rest/v1/rpc/cast_vote", { method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + t },
+      headers: supaHeaders(t, { "Content-Type": "application/json" }),
       body: JSON.stringify({ p_kind: kind, p_id: String(id), p_vote: vote }) });
     if(r.status === 404) return null;
     if(!r.ok){ const err = new Error("HTTP " + r.status); err.status = r.status; throw err; }
@@ -22297,7 +22216,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     accApplyAuthUi();
   }
   async function accAuthCall(path, method, body, token){
-    const r = await fetch(accBase() + path, { method, headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + (token || supaKey) }, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(accBase() + path, { method, headers: supaHeaders(token, { "Content-Type": "application/json" }), body: body ? JSON.stringify(body) : undefined });
     let j = {}; try{ j = await r.json(); }catch(e){}
     return { r, j };
   }
@@ -22330,9 +22249,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const nick = accEl("accRegNick").value.trim().replace(/\s+/g, " "), company = accEl("accRegCompany").value.trim().slice(0, 80);
     const bad = accNickProblem(nick); if(bad){ accMsg(bad); return; }
     try{   // wolny pseudonim? (gdy funkcji jeszcze nie ma w bazie, pomijamy — baza i tak pilnuje unikalności)
-      const r = await fetch(accBase() + "/rest/v1/rpc/nick_available", { method: "POST", headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + supaKey }, body: JSON.stringify({ p_nick: nick }) });
+      const r = await fetch(accBase() + "/rest/v1/rpc/nick_available", { method: "POST", headers: supaHeaders(null, { "Content-Type": "application/json" }), body: JSON.stringify({ p_nick: nick }) });
       if(r.ok && (await r.json()) === false){ accMsg("Ten pseudonim jest już zajęty."); return; }
-    }catch(e){}
+    }catch(e){ debugErr("accRegister", e); }
     accKeepResume();
     const back = location.origin + location.pathname;
     const { r, j } = await accAuthCall("/auth/v1/signup?redirect_to=" + encodeURIComponent(back), "POST", { email, password: pass, data: { nick, company: company || null, privacy_version: ACC_PRIVACY.version } });
@@ -22435,7 +22354,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   async function accSignOut(){
     const t = accSess && accSess.access_token;
     accSess = null; accSave(); accHide();
-    try{ if(t && supaConfigured()) await fetch(accBase() + "/auth/v1/logout", { method: "POST", headers: { "apikey": supaKey, "Authorization": "Bearer " + t } }); }catch(e){}
+    try{ if(t && supaConfigured()) await fetch(accBase() + "/auth/v1/logout", { method: "POST", headers: supaHeaders(t) }); }catch(e){ debugErr("accSignOut", e); }
     showBanner("WYLOGOWANO", "Do dodawania komentarzy i punktów zalogujesz się ponownie", false);
   }
 
@@ -22445,7 +22364,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!confirm("Ostatnie potwierdzenie: na pewno usunąć konto „" + accNick() + "”?")) return;
     const t = await accToken(); if(!t){ accMsg("Sesja wygasła — zaloguj się ponownie."); return; }
     try{
-      const r = await fetch(accBase() + "/rest/v1/rpc/delete_my_account", { method: "POST", headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + t }, body: "{}" });
+      const r = await fetch(accBase() + "/rest/v1/rpc/delete_my_account", { method: "POST", headers: supaHeaders(t, { "Content-Type": "application/json" }), body: "{}" });
       if(!r.ok){ accMsg(r.status === 404 ? "Usuwanie konta nie jest jeszcze dostępne w bazie." : "Nie udało się usunąć konta (HTTP " + r.status + ")."); return; }
     }catch(e){ accMsg("Brak połączenia — spróbuj ponownie."); return; }
     accSess = null; accSave(); accHide();
@@ -22456,7 +22375,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   async function accLoadProfile(){
     const t = await accToken(); if(!t || !accSess) return null;
     try{
-      const r = await fetch(accBase() + "/rest/v1/profiles?id=eq." + encodeURIComponent(accSess.id) + "&select=nick,nick_set,company,privacy_version,banned,banned_until,cycle_warnings,block_count,unseen_warnings,appeal_reply_unseen", { headers: { "apikey": supaKey, "Authorization": "Bearer " + t } });
+      const r = await fetch(accBase() + "/rest/v1/profiles?id=eq." + encodeURIComponent(accSess.id) + "&select=nick,nick_set,company,privacy_version,banned,banned_until,cycle_warnings,block_count,unseen_warnings,appeal_reply_unseen", { headers: supaHeaders(t) });
       if(!r.ok) return null;
       const a = await r.json(); return (a && a[0]) || null;
     }catch(e){ return null; }
@@ -22469,7 +22388,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const t = await accToken(); if(!t) return "Sesja wygasła — zaloguj się ponownie.";
     try{
       const r = await fetch(accBase() + "/rest/v1/profiles?id=eq." + encodeURIComponent(accSess.id), {
-        method: "PATCH", headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + t, "Prefer": "return=minimal" },
+        method: "PATCH", headers: supaHeaders(t, { "Content-Type": "application/json", "Prefer": "return=minimal" }),
         body: JSON.stringify(Object.assign({ nick, nick_set: true, company: company || null }, acceptPrivacy ? { privacy_version: ACC_PRIVACY.version, privacy_accepted_at: new Date().toISOString() } : {}))
       });
       if(r.status === 409) return "Ten pseudonim jest już zajęty.";
@@ -22502,7 +22421,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const t = await accToken(); if(!t || !accSess) return null;
     try{
       const r = await fetch(accBase() + "/rest/v1/user_appeals?select=message,status,admin_reply,created_at,replied_at&limit=1&user_id=eq." + encodeURIComponent(accSess.id) +
-        (resolvedOnly ? "&status=neq.open&order=replied_at.desc" : "&order=created_at.desc"), { headers: { "apikey": supaKey, "Authorization": "Bearer " + t } });
+        (resolvedOnly ? "&status=neq.open&order=replied_at.desc" : "&order=created_at.desc"), { headers: supaHeaders(t) });
       if(!r.ok) return null; const a = await r.json(); return a[0] || null;
     }catch(e){ return null; }
   }
@@ -22534,7 +22453,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const t = await accToken(); if(!t) return;
     try{
       const r = await fetch(accBase() + "/rest/v1/user_warnings?select=reason,created_at&kind=eq.warning&seen_at=is.null&order=created_at.asc&user_id=eq." + encodeURIComponent(accSess.id),
-        { headers: { "apikey": supaKey, "Authorization": "Bearer " + t } });
+        { headers: supaHeaders(t) });
       if(!r.ok) return;
       const rows = await r.json(); if(!rows.length) return;
       accShow("warn");
@@ -22544,11 +22463,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         : "To ostrzeżenie " + cyc + " z 3. Po trzecim " + (blk === 0 ? "konto zostanie zablokowane na 5 dni." : blk === 1 ? "konto zostanie zablokowane na 10 dni." : "o dalszych krokach zdecyduje administrator.");
       accEl("accTitle").textContent = rows.length > 1 ? "Ostrzeżenia od administratora" : "Ostrzeżenie od administratora";
       accEl("accTxt").textContent = rows.map(w => "• " + w.reason).join("\n") + "\n\n" + next;
-    }catch(e){}
+    }catch(e){ debugErr("accCheckWarnings", e); }
   }
   async function accAckWarnings(){
     const reply = accMode === "appealreply";
-    try{ await accRpc(reply ? "ack_appeal_reply" : "ack_warnings", {}); }catch(e){}
+    try{ await accRpc(reply ? "ack_appeal_reply" : "ack_warnings", {}); }catch(e){ debugErr("accAckWarnings", e); }
     if(accSess){ if(reply) accSess.appeal_reply_unseen = false; else accSess.unseen_warnings = 0; accSave(); }
     accHide();
   }
@@ -22557,7 +22476,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!accLoggedIn() || !accSess.hasProfile || !supaConfigured() || document.hidden) return;
     const t = await accToken(); if(!t) return;
     fetch(accBase() + "/rest/v1/profiles?select=banned,banned_until,cycle_warnings,block_count,unseen_warnings,appeal_reply_unseen&id=eq." + encodeURIComponent(accSess.id), {
-      method: "PATCH", headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + t, "Prefer": "return=representation" },
+      method: "PATCH", headers: supaHeaders(t, { "Content-Type": "application/json", "Prefer": "return=representation" }),
       body: JSON.stringify({ last_seen: new Date().toISOString() })
     }).then(r => r.ok ? r.json() : null).then(a => {   // przy okazji: blokada, ostrzeżenia od administratora
       if(!a || !a[0] || !accSess) return;
@@ -22663,7 +22582,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   async function accAdminRpc(fn, body){
     const t = await supaAdminToken();
     if(!t) throw new Error("Zaloguj się jako administrator (Ustawienia → System)");
-    const r = await fetch(accBase() + "/rest/v1/rpc/" + fn, { method: "POST", headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + t }, body: JSON.stringify(body || {}) });
+    const r = await fetch(accBase() + "/rest/v1/rpc/" + fn, { method: "POST", headers: supaHeaders(t, { "Content-Type": "application/json" }), body: JSON.stringify(body || {}) });
     if(!r.ok){
       if(r.status === 404) throw new Error("brak funkcji w bazie — uruchom odpowiedni plik SQL (accounts.sql albo nh-shared.sql)");
       let m = ""; try{ m = (await r.text()).slice(0, 140); }catch(e){}
@@ -22813,7 +22732,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     btn.disabled = true;
     const src = btn.dataset.src, tid = btn.dataset.tid;
     let path = "";
-    if(src === "poi_photos"){ try{ const r = await psRest("GET", `poi_photos?select=path&id=eq.${encodeURIComponent(tid)}`); path = (r && r[0] && r[0].path) || ""; }catch(e){} }
+    if(src === "poi_photos"){ try{ const r = await psRest("GET", `poi_photos?select=path&id=eq.${encodeURIComponent(tid)}`); path = (r && r[0] && r[0].path) || ""; }catch(e){ debugErr("accAdminDeleteEntry", e); } }
     try{
       await accAdminRpc("admin_delete_entry", { p_src: src, p_id: tid });
       if(path) psStorageReq("DELETE", path).catch(() => {});      // razem z wpisem znika plik zdjęcia
@@ -22871,7 +22790,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   async function accRpc(fn, body){   // funkcja bazy z tokenem zalogowanego użytkownika
     const t = await accToken();
     if(!t){ const e0 = new Error("Sesja wygasła — zaloguj się ponownie."); e0.status = 401; throw e0; }
-    const r = await fetch(accBase() + "/rest/v1/rpc/" + fn, { method: "POST", headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": "Bearer " + t }, body: JSON.stringify(body || {}) });
+    const r = await fetch(accBase() + "/rest/v1/rpc/" + fn, { method: "POST", headers: supaHeaders(t, { "Content-Type": "application/json" }), body: JSON.stringify(body || {}) });
     const txt = await r.text();
     if(!r.ok){
       let m = ""; try{ m = JSON.parse(txt).message || ""; }catch(e){}
@@ -22881,7 +22800,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   }
   function accPointInfo(kind, id){
     return accAuthHeader().then(auth => fetch(accBase() + "/rest/v1/rpc/point_info", { method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": supaKey, "Authorization": auth }, body: JSON.stringify({ p_kind: kind, p_id: String(id) }) }))
+      headers: supaHeaders(auth, { "Content-Type": "application/json" }), body: JSON.stringify({ p_kind: kind, p_id: String(id) }) }))
       .then(r => r.ok ? r.json() : null).catch(() => null);
   }
   const ACC_VOTEROW = { vote: "voteBtns", park: "parkVote", poi: "poiVoteRow" };
@@ -22907,7 +22826,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       userHgvParking = userHgvParking.filter(p => !near(p)); saveUserHgvParking();
     }catch(e){}
   }
-  function accRefreshMap(lat, lon){ try{ supaRep.fetchedAt = 0; fetchOverpassData(lat, lon); }catch(e){} }
+  function accRefreshMap(lat, lon){ try{ supaRep.fetchedAt = 0; fetchOverpassData(lat, lon); }catch(e){ debugErr("accRefreshMap", e); } }
   async function accPointAct(prefix, act){
     const mine = accEl(prefix + "Mine");
     if(mine.dataset.local === "1" && typeof placeLocalAct === "function") return placeLocalAct(act, mine.dataset);      // wpis tylko z tego urządzenia (js/27)
@@ -23241,7 +23160,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
           paint: { "icon-opacity": 0.5 } });
       }
       if(force || sig !== cvInactSig){ cvInactSig = sig; map.getSource("cam-inactive").setData({ type: "FeatureCollection", features: feats }); }
-    }catch(e){}
+    }catch(e){ debugErr("cvInactDraw", e); }
   }
   async function cvLoadHidden(force){     // pobiera zmiany: usunięte, zamienione na odcinkowe, odwrócone numeracje, ręczne odcinki
     if(!force && Date.now() - cvHidden.t < 90 * 1000) return;       // usunięcia innych osób widać po ok. półtorej minuty
@@ -23259,7 +23178,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       cvEdits.inactiveRows = rows.filter(r => r.action === "inactive");
       cvEdits.sections = rows.filter(r => r.action === "new_section" && r.extra && Array.isArray(r.extra.pts) && r.extra.pts.length >= 2).map(r => ({ id: r.id, pts: r.extra.pts, mph: r.extra.mph || null, off: !!r.extra.off, path: Array.isArray(r.extra.path) ? r.extra.path : null, raw: r.extra }));
       cvRefreshAll();
-    }catch(e){}
+    }catch(e){ debugErr("cvLoadHidden", e); }
   }
   /* własne zgłoszenia odcinków (pending) widzi od razu ich autor */
   function cvAvgLocal(){ try{ const o = JSON.parse(localStorage.getItem(CV_AVGLOC_LS) || "{}"); return { marks: o.marks || [], sections: o.sections || [] }; }catch(e){ return { marks: [], sections: [] }; } }
@@ -23318,7 +23237,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!ids.length || !supaConfigured() || (typeof supaMissingTables !== "undefined" && supaMissingTables.has("camera_tiles"))) return {};
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
     try{
-      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/camera_tiles?select=id,data,fetched_at&id=in.(" + ids.join(",") + ")", { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal: ctl.signal });
+      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/camera_tiles?select=id,data,fetched_at&id=in.(" + ids.join(",") + ")", { headers: supaHeaders(), signal: ctl.signal });
       if(r.status === 404){ if(typeof supaMissingTables !== "undefined") supaMissingTables.add("camera_tiles"); return {}; }
       if(!r.ok) return {};
       const out = {}; (await r.json()).forEach(row => { if(row && row.data && Array.isArray(row.data.c)) out[row.id] = { t: Date.parse(row.fetched_at) || Date.now(), c: row.data.c }; });
@@ -23368,9 +23287,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     cvSupaSig = sig; cvSupaAt = Date.now();
     try{
       const pad = 0.05, box = `&lat=gte.${(b.getSouth() - pad).toFixed(4)}&lat=lte.${(b.getNorth() + pad).toFixed(4)}&lon=gte.${(b.getWest() - pad).toFixed(4)}&lon=lte.${(b.getEast() + pad).toFixed(4)}`;
-      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/shared_reports?select=id,kind,lat,lon,confirmations,denials,status&kind=eq.speed_camera&status=in.(pending,active)" + box + "&limit=2000", { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey } });
+      const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/shared_reports?select=id,kind,lat,lon,confirmations,denials,status&kind=eq.speed_camera&status=in.(pending,active)" + box + "&limit=2000", { headers: supaHeaders() });
       if(r.ok) cvSupa = await r.json();
-    }catch(e){}
+    }catch(e){ debugErr("cvSupaLoad", e); }
   }
   async function cvTick(){
     try{
@@ -24037,7 +23956,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(!map.getLayer("cam-move-halo")) map.addLayer({ id: "cam-move-halo", type: "circle", source: "cam-move", paint: { "circle-radius": 26, "circle-color": "#FFD400", "circle-opacity": 0.3 } });
       if(!map.getLayer("cam-move-dot")) map.addLayer({ id: "cam-move-dot", type: "circle", source: "cam-move", paint: { "circle-radius": 11, "circle-color": "#FFD400", "circle-stroke-color": "#111", "circle-stroke-width": 2.5 } });
       map.getSource("cam-move").setData({ type: "FeatureCollection", features: on ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [lon, lat] } }] : [] });
-    }catch(e){}
+    }catch(e){ debugErr("cmGhost", e); }
   }
   function cmDown(e){
     if(!isAdmin() || (e.points && e.points.length > 1) || window.cmMoving) return;
@@ -24493,7 +24412,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     let r = null;
     if(tomtomApiKey) r = await fetch("https://api.tomtom.com" + path + "&key=" + encodeURIComponent(tomtomApiKey), { signal }).catch(e => { if(e.name === "AbortError") throw e; return null; });
     if((!r || !r.ok) && typeof supaConfigured === "function" && supaConfigured())
-      r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal }).catch(e => { if(e.name === "AbortError") throw e; return null; });
+      r = await fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: supaHeaders(), signal }).catch(e => { if(e.name === "AbortError") throw e; return null; });
     if(!r || !r.ok) return null;
     return (await r.json()).results || [];
   }
@@ -24546,9 +24465,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const out = [];
     const add = r => {
       const p = r.position; if(!p || typeof p.lat !== "number") return;
-      if(_dM(center.lat, center.lon, p.lat, p.lon) > radius) return;
+      if(haversine(center.lat, center.lon, p.lat, p.lon) > radius) return;
       const nm = r.poi && r.poi.name;
-      if(out.some(o => _dM(o.position.lat, o.position.lon, p.lat, p.lon) < 150 && (!nm || !o.poi || !o.poi.name || namesMatch(nm, o.poi.name)))) return;
+      if(out.some(o => haversine(o.position.lat, o.position.lon, p.lat, p.lon) < 150 && (!nm || !o.poi || !o.poi.name || namesMatch(nm, o.poi.name)))) return;
       out.push(r);
     };
     // 1) nasze: historia i firmy z bazy kierowców
@@ -24571,7 +24490,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       extra.forEach(add);
       if(!out.length) res.forEach(add);
     }
-    return preferStrict(words, out).sort((a, b) => _dM(center.lat, center.lon, a.position.lat, a.position.lon) - _dM(center.lat, center.lon, b.position.lat, b.position.lon)).slice(0, AS_MAX);
+    return preferStrict(words, out).sort((a, b) => haversine(center.lat, center.lon, a.position.lat, a.position.lon) - haversine(center.lat, center.lon, b.position.lat, b.position.lon)).slice(0, AS_MAX);
   }
   function asShow(list, label, center){
     list.forEach(r => {
@@ -24608,7 +24527,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const head = document.createElement("div"); head.className = "alsHead";
     head.textContent = gps ? "W linii prostej od Ciebie" : "W linii prostej od środka szukania";
     box.appendChild(head);
-    list.map(r => ({ r, d: _dM(from.lat, from.lon, r.position.lat, r.position.lon) })).sort((a, b) => a.d - b.d).forEach(({ r, d }) => {
+    list.map(r => ({ r, d: haversine(from.lat, from.lon, r.position.lat, r.position.lon) })).sort((a, b) => a.d - b.d).forEach(({ r, d }) => {
       const a = r.address || {}, name = (r.poi && r.poi.name) || navResultLabel(r);
       const street = [[a.streetNumber, a.streetName].filter(Boolean).join(" "), a.municipality || a.localName].filter(Boolean).join(", ")
         || r._addrTxt || (a.freeformAddress !== name ? a.freeformAddress : "") || "";
@@ -24654,7 +24573,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(!center){
         const c = map.getCenter(), ne = map.getBounds().getNorthEast();
         center = { lat: c.lat, lon: c.lng };
-        radius = Math.max(AS_MIN_R, Math.min(AS_MAX_R, _dM(c.lat, c.lng, ne.lat, ne.lng)));
+        radius = Math.max(AS_MIN_R, Math.min(AS_MAX_R, haversine(c.lat, c.lng, ne.lat, ne.lng)));
       }
       let list = await asFind(words, center, radius, signal);
       if(!list.length && words !== query){ words = query; where = ""; list = await asFind(words, center, AS_MAX_R, signal); }
@@ -24700,7 +24619,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const known = findKnownNameNear(d.lat, d.lon, SP_SAME_M);
     if(known && namesMatch(name, known.name)) return;          // ta firma jest już w naszej bazie na mapie
     const list = spLoad();
-    const i = list.findIndex(p => _dM(p.lat, p.lon, d.lat, d.lon) < SP_SAME_M && namesMatch(name, p.name));
+    const i = list.findIndex(p => haversine(p.lat, p.lon, d.lat, d.lon) < SP_SAME_M && namesMatch(name, p.name));
     const old = i >= 0 ? list.splice(i, 1)[0] : null;
     list.unshift({ name, address: (r.address && r.address.freeformAddress) || (old && old.address) || "", lat: d.lat, lon: d.lon, keep: !!(r.free || (old && old.keep)), t: Date.now() });
     spStore(list); spRefresh();
@@ -24713,7 +24632,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const c = map.project([p.lon, p.lat]), R = 70;
       return map.queryRenderedFeatures([[c.x - R, c.y - R], [c.x + R, c.y + R]], { layers }).some(f => {
         const n = f.properties && f.properties.name, g = f.geometry;
-        return n && g && g.type === "Point" && _dM(p.lat, p.lon, g.coordinates[1], g.coordinates[0]) < SP_SAME_M && namesMatch(p.name, String(n));
+        return n && g && g.type === "Point" && haversine(p.lat, p.lon, g.coordinates[1], g.coordinates[0]) < SP_SAME_M && namesMatch(p.name, String(n));
       });
     }catch(e){ return false; }
   }
@@ -24959,7 +24878,7 @@ safeInit("odcinkowy pomiar — start/koniec", () => {
       if(!Array.isArray(rows)) return;
       const g = {}; rows.forEach(r => (g[r.sid] = g[r.sid] || []).push(r));
       dead = new Set(Object.keys(g).filter(k => { const a = g[k]; return a.length >= ASD.NEED && a.filter(r => !r.still).length * 2 > a.length && a.filter(r => r.mph != null && r.mph > r.lim).length * 2 > a.length; }).map(Number));
-    }catch(e){}
+    }catch(e){ debugErr("loadVotes", e); }
   }
   addTick(async () => {
     try{
@@ -25218,7 +25137,7 @@ addTick(() => {
     if(!r){ tcRoute = null; return; }
     if(tcRoute === null){ tcRoute = r; tcAnnounce().catch(e => console.warn("Godziny otwarcia na trasie:", e)); }      // tylko na początku trasy
     else tcRoute = r;                                       // przeliczenia / objazdy w trakcie jazdy — bez nowego komunikatu
-  }catch(e){}
+  }catch(e){ debugErr("tcAnnounce", e); }
 }, 5000);
 
 /* ---------- 2) przerwa: 4,5 h jazdy bez przerwy 45 min (lub 15 + później 30 min) ----------
@@ -25318,7 +25237,7 @@ async function rlShared(ids){
   if(!ids.length || typeof supaConfigured !== "function" || !supaConfigured() || (typeof supaMissingTables !== "undefined" && supaMissingTables.has("lane_tiles"))) return {};
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
   try{
-    const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/lane_tiles?select=id,data,fetched_at&id=in.(" + ids.map(encodeURIComponent).join(",") + ")", { headers: { "apikey": supaKey, "Authorization": "Bearer " + supaKey }, signal: ctl.signal });
+    const r = await fetch(normSupaUrl(supaUrl) + "/rest/v1/lane_tiles?select=id,data,fetched_at&id=in.(" + ids.map(encodeURIComponent).join(",") + ")", { headers: supaHeaders(), signal: ctl.signal });
     if(r.status === 404){ if(typeof supaMissingTables !== "undefined") supaMissingTables.add("lane_tiles"); return {}; }
     if(!r.ok) return {};
     const out = {}; (await r.json()).forEach(row => { if(row && row.data && Array.isArray(row.data.w)) out[row.id] = { t: Date.parse(row.fetched_at) || Date.now(), w: row.data.w }; });
