@@ -10802,6 +10802,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const parts = [a.municipality, a.postalCode].filter(Boolean).join(" ");
     return parts ? parts + " · baza kierowców" : "Z bazy kierowców";
   }
+</script>
+<script>
+/* ===== js/24b-nav-favorites.js — ulubione i historia celów =====
+   Dalszy ciąg pliku js/24-nav-search-favorites.js (podzielony dla czytelności; ładowany tuż po nim, wspólny zakres globalny, ta sama kolejność wykonania). */
+"use strict";
 
   /* ---------- ULUBIONE I HISTORIA CELÓW (localStorage) ---------- */
   const FAV_KEY = "nawigator_favorites_v1", HIST_KEY = "nawigator_history_v1";
@@ -11233,6 +11238,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const el = document.getElementById("navPostcode"), pr = el ? parsePostcode(el.value) : null;
     return pr ? pr.v : "";
   }
+</script>
+<script>
+/* ===== js/24c-nav-destination-fields.js — pola celu, kodu pocztowego, miejsca początkowego i punktów pośrednich =====
+   Dalszy ciąg pliku js/24-nav-search-favorites.js (podzielony dla czytelności; ładowany tuż po nim, wspólny zakres globalny, ta sama kolejność wykonania). */
+"use strict";
 
   // ---------- pole celu podróży (jak dotychczas: wybór pokazuje pinezkę do potwierdzenia) ----------
   const destSearch = createStopSearch(
@@ -13630,9 +13640,14 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const mapH = map.getContainer().clientHeight || window.innerHeight;
     // zabezpieczenie: MapLibre nie wykona fitBounds, gdy odstępy zjadają cały ekran
     bottomPad = Math.max(0, Math.min(bottomPad, mapH - topPad - 140));
-    map.fitBounds(bounds, {
-      padding: { top: topPad, left: isRouteShownUi() ? 20 : 24, right: isRouteShownUi() ? 20 : 24, bottom: bottomPad },
-      pitch: 0, bearing: 0, duration: 700, maxZoom: 17
+    const padding = { top: topPad, left: isRouteShownUi() ? 20 : 24, right: isRouteShownUi() ? 20 : 24, bottom: bottomPad };
+    map.stop();      // przerwij trwający ruch kamery, żeby nie walczył z dopasowaniem
+    const cam = map.cameraForBounds(bounds, { padding, maxZoom: 18 });
+    if(!cam){ map.fitBounds(bounds, { padding, pitch: 0, bearing: 0, duration: 700, maxZoom: 18 }); return; }
+    map.easeTo({ center: cam.center, zoom: cam.zoom, pitch: 0, bearing: 0, duration: 700, essential: true });
+    // jeśli coś w trakcie ruchu przestawiło kamerę (zoom wyszedł mniejszy niż wyliczony — trasa za daleko), ustaw widok jeszcze raz, bez animacji
+    map.once("moveend", () => {
+      if(map.getZoom() < cam.zoom - 0.3) map.jumpTo({ center: cam.center, zoom: cam.zoom, pitch: 0, bearing: 0 });
     });
   }
 
@@ -14737,12 +14752,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const btn = document.getElementById("btnFitRoute");
     const LONG_MS = 600, MULTI_MS = 320;
     let taps = 0, tapTimer = null, pressTimer = null, longFired = false;
-    const flush = () => {
-      const n = taps; taps = 0; tapTimer = null;
-      if(n === 1) fitActiveRouteToView(true);
-      else if(n === 2) fitActiveRouteToView(false);
-      else if(n >= 3) offerRoutesFromHere();
-    };
+    const flush = () => { taps = 0; tapTimer = null; };
     btn.addEventListener("pointerdown", () => {
       longFired = false; clearTimeout(pressTimer);
       pressTimer = setTimeout(() => {
@@ -14755,7 +14765,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     btn.addEventListener("click", () => {
       if(longFired){ longFired = false; return; }
       taps++; clearTimeout(tapTimer);
-      if(taps >= 3) flush(); else tapTimer = setTimeout(flush, MULTI_MS);
+      // 1× działa OD RAZU (cała reszta trasy do celu na ekranie); kolejne dotknięcia w ciągu chwili: 2× cała trasa, 3× trasy alternatywne
+      if(taps === 1) fitActiveRouteToView(true);
+      else if(taps === 2) fitActiveRouteToView(false);
+      else { taps = 0; offerRoutesFromHere(); }
+      if(taps) tapTimer = setTimeout(flush, MULTI_MS);
     });
     btn.addEventListener("contextmenu", e => e.preventDefault());
   })();
@@ -18625,6 +18639,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(orig && orig.stopPropagation) orig.stopPropagation();
     }catch(err){}
   }
+</script>
+<script>
+/* ===== js/49b-nh-route-closures.js — zamknięcia dróg na trasie i interfejs warstwy =====
+   Dalszy ciąg pliku js/49-national-highways.js (podzielony dla czytelności; ładowany tuż po nim, wspólny zakres globalny, ta sama kolejność wykonania). */
+"use strict";
 
   // --- zamknięcia całej drogi NA TRASIE (wybór trasy i jazda): oznaczenie na mapie + pytanie o objazd (karta js/46 przez trClosure z js/48) ---
   const NH_ROUTE_SRC = "nh-route-closure", NH_ROUTE_LYR = "nh-route-closure-line", NH_HIT_M = 30;
@@ -20133,6 +20152,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const cb = $p("psInfoConfirmBtn"), fr = (info && info.from) || {};      // „Potwierdź” tylko dla admina, gdy są dane z OSM jeszcze niepotwierdzone
     if(cb) cb.style.display = (isAdmin() && info && !info.ov && (fr.phone === "osm" || fr.url === "osm" || fr.hours === "osm")) ? "" : "none";
   }
+</script>
+<script>
+/* ===== js/52b-poi-photos-reviews.js — zdjęcia, opinie, poprawki firm, własne nazwy punktów =====
+   Dalszy ciąg pliku js/52-poi-sheet.js (podzielony dla czytelności; ładowany tuż po nim, wspólny zakres globalny, ta sama kolejność wykonania). */
+"use strict";
 
   /* ---------- zdjęcia i opinie ---------- */
   async function psListUgc(kind, t){      // kind: "reviews" | "photos"
@@ -20546,6 +20570,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     PS.infoCache.clear(); psInfoFormClose();      // cały cache: klucz zależy od nazwy, a ta właśnie się zmieniła
     PS.detailsFor = null; psLoadDetails();
   }
+</script>
+<script>
+/* ===== js/52c-poi-gates.js — bramy wjazdowe i podpięcie zdarzeń karty firmy =====
+   Dalszy ciąg pliku js/52-poi-sheet.js (podzielony dla czytelności; ładowany tuż po nim, wspólny zakres globalny, ta sama kolejność wykonania). */
+"use strict";
 
   /* ---------- bramy wjazdowe ---------- */
   function psGatesPersist(){ try{ localStorage.setItem(PS_GATES_KEY, JSON.stringify([...PS.gates.values()].filter(g => g.local))); }catch(e){} }
@@ -22571,6 +22600,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     document.body.classList.toggle("acc-banned", accLoggedIn() && !!accBlocked());
     if(txt) txt.textContent = accLoggedIn() ? (accBlocked() ? accNick() + " · konto zablokowane" : accNick() + " · konto") : "Zaloguj się / załóż konto";
   }
+</script>
+<script>
+/* ===== js/61b-accounts-admin.js — panel administratora: użytkownicy, punkty kierowców, aktywność =====
+   Dalszy ciąg pliku js/61-accounts.js (podzielony dla czytelności; ładowany tuż po nim, wspólny zakres globalny, ta sama kolejność wykonania). */
+"use strict";
 
   // ---------- administrator: zakładka „👥 Użytkownicy” ----------
   const ACC_KIND = { speed_camera: ["•", "Fotoradar"], camera: ["•", "Fotoradar"], hgv_parking: ["•", "Parking HGV"], parking: ["•", "Parking HGV"],
@@ -23505,6 +23539,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     cvRefreshAll();
     showBanner("ZGŁOSZONE", "Administrator sprawdzi, czy fotoradar jest nieaktywny", false);
   }
+</script>
+<script>
+/* ===== js/64b-camera-segments.js — zmiany odcinkowych, dodawanie odcinka w jeździe, przeciwny kierunek =====
+   Dalszy ciąg pliku js/64-camera-view.js (podzielony dla czytelności; ładowany tuż po nim, wspólny zakres globalny, ta sama kolejność wykonania). */
+"use strict";
+
   /* ---------- zmiany odcinkowych: zwykły → odcinkowy, numeracja (administrator), nowe odcinki ---------- */
   async function cvPostFlag(row, direct){      // direct = administrator zapisuje od razu (applied); kierowca wysyła do akceptacji (pending)
     if(direct) await supaAdminRequest("POST", "camera_flags", [Object.assign({ reviewed_by: (typeof adminEmail === "function" && adminEmail()) || null }, row)], "return=minimal");
@@ -23833,7 +23873,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     else if(e.target.closest && e.target.closest("#camAct")) cvApply();
     else if(e.target.closest && e.target.closest("#camClose")) cvHideCard();
   });
-
+</script>
+<script>
+/* ===== js/64c-camera-admin.js — przesuwanie i zarządzanie fotoradarami (administrator) =====
+   Dalszy ciąg pliku js/64-camera-view.js (podzielony dla czytelności; ładowany tuż po nim, wspólny zakres globalny, ta sama kolejność wykonania). */
+"use strict";
 
   /* ============================================================
      NUMERACJA KAMER W ODCINKU POMIAROWYM („1 z 3”, początek / koniec)
