@@ -938,9 +938,9 @@
   .alIcoBtn{ flex:0 0 auto; width:34px; height:34px; padding:0; border:none; border-radius:50%; background:transparent; color:var(--text-dim); opacity:.7; display:flex; align-items:center; justify-content:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .alIcoBtn svg{ width:20px; height:20px; }
   .alIcoBtn:active{ background:rgba(128,128,128,.22); }
-  .alChev svg{ width:24px; height:24px; transition:transform .2s; }
+  .alChev svg{ width:24px; height:24px; transform:rotate(180deg); transition:transform .2s; }   /* zwinięte: strzałka w górę = „rozwiń” */
   .alRow.more .alChev{ opacity:1; color:var(--accent); }
-  .alRow.more .alChev svg{ transform:rotate(180deg); }
+  .alRow.more .alChev svg{ transform:rotate(0deg); }                                          /* rozwinięte: strzałka w dół = „zwiń” */
   .alMoreTabs{ display:flex; gap:8px; margin-bottom:8px; }
   .alMoreTabs .psAddBtn{ flex:1 1 auto; white-space:nowrap; height:36px; padding:0 8px; font-size:12px !important; border-radius:999px; font:600 13px 'Inter',sans-serif; background:transparent; border:1px dashed rgba(128,128,128,.55); color:inherit; opacity:.9; cursor:pointer; }
   .alMoreTabs .psAddBtn:active{ background:rgba(128,128,128,.18); }
@@ -1156,8 +1156,8 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
 /* Powrót tą samą drogą: subtelny znaczek utrudnień National Highways, po dotknięciu rozwija listę */
 #pickNHBack{ margin:0 4px 6px; }
 #pickNHBackBtn{ background:transparent; border:1px solid rgba(128,128,128,.4); color:inherit; opacity:.85; border-radius:999px; padding:4px 12px; min-height:32px; font:600 12px/1.3 'Inter',system-ui,sans-serif; cursor:pointer; }
-#pickNHBackBtn .nhbChev{ display:inline-block; transition:transform .15s; }
-#pickNHBack.open .nhbChev{ transform:rotate(180deg); }
+#pickNHBackBtn .nhbChev{ display:inline-block; transform:rotate(180deg); transition:transform .15s; }
+#pickNHBack.open .nhbChev{ transform:rotate(0deg); }
 #pickNHBackList{ display:none; margin-top:6px; padding:4px 10px; border-radius:10px; background:rgba(128,128,128,.12); font:500 12px/1.35 'Inter',system-ui,sans-serif; max-height:30vh; overflow:auto; }
 #pickNHBack.open #pickNHBackList{ display:block; }
 #pickNHBackList .nhbItem{ padding:6px 0; border-top:1px solid rgba(128,128,128,.22); }
@@ -1180,7 +1180,6 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
 
 
 /* opcje trasy (roboty, korki, płatne drogi, ciężarówka) schowane pod strzałką — mniej zasłaniają mapę */
-#navPickEdit.opts-open #pickOptBtn .poChev{ transform:rotate(180deg); }
 #pickTollRow{ display:flex; align-items:center; gap:8px; padding:7px 4px; font:500 13px/1.2 'Inter',system-ui,sans-serif; cursor:pointer; color:#14181c; -webkit-tap-highlight-color:transparent; }
 body.night #pickTollRow{ color:var(--text-main); }
 #pickTollRow input{ width:17px; height:17px; flex:0 0 auto; margin:0; accent-color:#1FD6C1; }
@@ -1194,7 +1193,8 @@ body.night #pickTollRow{ color:var(--text-main); }
 body:not(.night) #pickOptBtn{ background:transparent; }
 #navPanel[data-navstate="picker"] #pickOptBtn{ display:flex; }
 #pickOptBtn .poChev{ display:block; width:18px; height:18px; transition:transform .15s; }
-#navPickEdit.opts-open #pickOptBtn .poChev{ transform:rotate(180deg); }
+#pickOptBtn .poChev{ transform:rotate(180deg); }                 /* zwinięte: strzałka w górę = „rozwiń” */
+#navPickEdit.opts-open #pickOptBtn .poChev{ transform:rotate(0deg); }       /* rozwinięte: strzałka w dół = „zwiń” */
 #pickOptBtn:active{ transform:scale(.94); }
 /* ważny komunikat w opcjach (zamknięcie drogi, powrót tą samą drogą): strzałka podświetla się na żółto */
 #pickOptBtn.has-alert{ background:rgba(245,158,11,.22); color:#f59e0b; }
@@ -1211,7 +1211,7 @@ body:not(.night) #pickOptBtn.has-alert{ background:rgba(245,158,11,.25); color:#
 #pickChecks .pickChkIco{ width:22px; height:22px; flex:0 0 auto; }
 #pickTrafficInfo{ grid-column:1 / -1; margin:0 0 2px 27px; font:500 11.5px/1.2 'Inter',system-ui,sans-serif; opacity:.85; color:var(--text-main); }
 #pickTrafficInfo:empty{ display:none; }
-#pickChecks #pickTruckBtn{ justify-self:end; width:112px; margin:0; }
+#pickChecks #pickTruckBtn{ justify-self:end; width:124px; margin:0; }
 
 
 /* „Pokaż na mapie” przy zamknięciu drogi: wszystko, co mogłoby zasłaniać odcinek, znika; zostaje tylko „Wróć do jazdy” */
@@ -12230,7 +12230,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const rb = document.getElementById("ptTrRibs"), tt = document.getElementById("ptTrTop");
     if(rb){ rb.setAttribute("y", top.toFixed(1)); rb.setAttribute("height", (220 - top).toFixed(1)); }
     if(tt) tt.setAttribute("y", top.toFixed(1));
-    el.setAttribute("y", (top + room / 2).toFixed(1)); el.setAttribute("font-size", Math.max(24, Math.min(96, room * 0.62)).toFixed(1));
+    el.setAttribute("y", (top + room / 2).toFixed(1)); el.setAttribute("font-size", Math.max(30, Math.min(175, room * 0.92, 800 / (h.length * 0.6))).toFixed(1));      // napis wypełnia naczepę (wysokość i szerokość)
     document.getElementById("pickTruckBtn").setAttribute("aria-label", "Wysokość pojazdu " + h + " — zmień parametry");
   }
   safeInit("przycisk pojazdu w wyborze trasy", () => {
@@ -14538,7 +14538,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       id: "route-conflicts-label", type: "symbol", source: "route-conflicts-pts",
       minzoom: 10,
       layout: {
-        "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"],
+        "text-field": ["step", ["zoom"], ["get", "label"], 15, ["get", "labelM"]],      // po zbliżeniu (od z15) obok stóp/cali także metry
+        "text-font": ["Noto Sans Bold"],
         "text-size": ["interpolate", ["linear"], ["zoom"], 10, 11, 18, 14],
         "text-anchor": "top", "text-offset": [0, 1.9], "text-max-width": 14,
         "symbol-sort-key": ["get", "sk"],
@@ -14571,7 +14572,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
           const mine = restrictionMine(r.kind), limit = restrictionValueLabel(r.kind, r.value);   // stopy/cale i tony
           pts.push({ type:"Feature", properties: { kind: r.kind, sev: r.sev, sk: (r.sev === "danger" ? 0 : 10) + Math.min(9, r.value / 10),
             short: restrictionValueLabel(r.kind, r.value),
-            label: "limit " + limit + " · masz " + mine },
+            label: "limit " + limit + " · masz " + mine,
+            labelM: "limit " + limit + " (" + restrictionMetric(r.kind, r.value) + ") · masz " + mine + " (" + restrictionMetric(r.kind, HGV_PROFILE[r.kind]) + ")" },
             geometry: { type:"Point", coordinates: [r.lon, r.lat] } });
           const seg = sliceRouteAlong(rt.coords, cum, Math.max(0, r.along - 15), Math.max((r.to || r.along) + 15, r.along + 35));
           if(seg.length >= 2) lines.push({ type:"Feature", properties: { sev: r.sev }, geometry: { type:"LineString", coordinates: seg } });
@@ -14586,7 +14588,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         if(cum2) l2.forEach(r => {
           if(r.lat == null || r.lon == null) return;
           const lim = restrictionValueLabel(r.kind, r.value);
-          pts.push({ type:"Feature", properties: { kind: r.kind, sev: "danger", sk: 0, short: lim, label: "" },
+          pts.push({ type:"Feature", properties: { kind: r.kind, sev: "danger", sk: 0, short: lim, label: "", labelM: r.kind === "weight" ? "" : restrictionMetric(r.kind, r.value) },
             geometry: { type:"Point", coordinates: [r.lon, r.lat] } });
           const seg = sliceRouteAlong(orig.coords, cum2, Math.max(0, r.along - 60), Math.max((r.to || r.along) + 60, r.along + 90));
           if(seg.length >= 2) lines.push({ type:"Feature", properties: { sev: "danger" }, geometry: { type:"LineString", coordinates: seg } });
@@ -14600,6 +14602,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   const RESTR_LABEL = { height: "Ograniczenie wysokości", weight: "Limit tonażu", width: "Ograniczenie szerokości" };
   // wartości w brytyjskim zapisie: wysokość/szerokość w stopach i calach (14'-6"), tonaż w tonach
   function restrictionValueLabel(kind, v){ return kind === "weight" ? ukWeight(v) : ukFtIn(v); }
+  // to samo w metrach (dopisywane do etykiet na mapie po zbliżeniu); tonaż zostaje w tonach
+  function restrictionMetric(kind, v){ return kind === "weight" ? ukWeight(v) : (Math.round(v * 100) / 100) + " m"; }
   function restrictionMine(kind){
     const v = HGV_PROFILE[kind];
     return kind === "weight" ? ukWeight(v) : ukFtIn(v);
