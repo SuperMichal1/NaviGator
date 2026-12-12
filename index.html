@@ -407,6 +407,8 @@
     z-index:1;
   }
   #navDragHandle:active{ cursor:grabbing; }
+  /* pasek uchwytu ma sięgać od lewej do prawej krawędzi panelu: reguła `#navPanel > *{max-width:100%}` (css/15) przycinała go z prawej o 14 px */
+  #navPanel > #navDragHandle{ max-width:none; width:calc(100% + 28px); box-sizing:border-box; }
   .navGrip{ width:38px; height:4px; border-radius:2px; background: rgba(255,255,255,0.38); box-shadow:0 1px 4px rgba(0,0,0,.3); }
   .navHeader{ display:flex; align-items:center; justify-content:space-between; }
   .navTitle{
@@ -1188,15 +1190,15 @@ body.night #pickTollRow{ color:var(--text-main); }
 /* wiersz podsumowania: czas · dystans · godzina w JEDNEJ linii, strzałka opcji na samym końcu po prawej (bez opisu) */
 #pickSumRow{ display:flex; align-items:center; gap:6px; padding-top:4px; }
 #navPanel[data-navstate="picker"] #pickSummary{ flex:1 1 auto; min-width:0; padding-right:0; min-height:36px; font-size:min(20px, 5.4vw); line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#pickOptBtn{ display:none; flex:0 0 auto; align-items:center; justify-content:center; width:46px; height:34px; margin-right:-2px; border:1px solid var(--panel-border); border-radius:10px; background:rgba(255,255,255,.12); color:var(--text-main); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .2s, color .2s, border-color .2s; }
-body:not(.night) #pickOptBtn{ background:rgba(0,0,0,.08); }
+#pickOptBtn{ display:none; flex:0 0 auto; align-items:center; justify-content:center; width:34px; height:28px; margin:0 40px 0 0; border:0; border-radius:8px; background:transparent; color:var(--text-dim); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .2s, color .2s; }
+body:not(.night) #pickOptBtn{ background:transparent; }
 #navPanel[data-navstate="picker"] #pickOptBtn{ display:flex; }
-#pickOptBtn .poChev{ display:block; transition:transform .15s; }
+#pickOptBtn .poChev{ display:block; width:18px; height:18px; transition:transform .15s; }
 #navPickEdit.opts-open #pickOptBtn .poChev{ transform:rotate(180deg); }
 #pickOptBtn:active{ transform:scale(.94); }
 /* ważny komunikat w opcjach (zamknięcie drogi, powrót tą samą drogą): strzałka podświetla się na żółto */
-#pickOptBtn.has-alert{ background:rgba(245,158,11,.30); border-color:#f59e0b; color:#f59e0b; box-shadow:0 0 10px rgba(245,158,11,.45); }
-body:not(.night) #pickOptBtn.has-alert{ background:rgba(245,158,11,.28); color:#9a5b00; border-color:#d98300; }
+#pickOptBtn.has-alert{ background:rgba(245,158,11,.22); color:#f59e0b; }
+body:not(.night) #pickOptBtn.has-alert{ background:rgba(245,158,11,.25); color:#9a5b00; }
 
 /* rozwijane opcje: haczyk · ikona · etykieta w jednej linii, dwie kolumny */
 #pickOpts{ display:none; }
@@ -1210,6 +1212,15 @@ body:not(.night) #pickOptBtn.has-alert{ background:rgba(245,158,11,.28); color:#
 #pickTrafficInfo{ grid-column:1 / -1; margin:0 0 2px 27px; font:500 11.5px/1.2 'Inter',system-ui,sans-serif; opacity:.85; color:var(--text-main); }
 #pickTrafficInfo:empty{ display:none; }
 #pickChecks #pickTruckBtn{ justify-self:end; width:112px; margin:0; }
+
+
+/* „Pokaż na mapie” przy zamknięciu drogi: wszystko, co mogłoby zasłaniać odcinek, znika; zostaje tylko „Wróć do jazdy” */
+body.closure-view :is(#detourCard, #alertBanner, #guidanceCard, #statusPill, #wxChip, #speedCluster, #limitSign, #overSpeedFx, #gLanes, #reportFloat, #btnFitRoute, #btnLocate, #zoomChip, #btnCompass, #btnMenu, #btnFullscreen, #voteCard, #camCard){ display:none !important; }
+body.closure-view #navPanel{ transform:translateY(130%) !important; visibility:hidden; pointer-events:none; }
+#closureBack{ display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--nav-icon-row-h, 0px) + 18px + env(safe-area-inset-bottom, 0px)); z-index:9200; padding:13px 22px; border-radius:26px; border:2px solid #f59e0b; background:#1f2830; color:#fff; font:800 16px 'Inter',system-ui,sans-serif; box-shadow:0 6px 20px rgba(0,0,0,.5); cursor:pointer; }
+body.closure-view #closureBack{ display:block; }
+.detourBtns:has(#detourMap){ flex-wrap:wrap; }
+#detourMap{ flex:1 0 100% !important; min-height:44px !important; font-size:15px !important; background:#2b3640; color:#fff; border:1px solid rgba(255,255,255,.25) !important; }
   /* ---------- Animacja aligatora: ogon i łapy ruszają się tylko w trakcie jazdy (CSS, kilka elementów — lekkie) ---------- */
   @keyframes gTailWag{ from{ transform:rotate(-18deg); } to{ transform:rotate(18deg); } }
   @keyframes gLegStep{ from{ transform:rotate(-20deg) translateY(-1.6px); } to{ transform:rotate(20deg) translateY(1.6px); } }
@@ -1310,6 +1321,8 @@ body:not(.night) #pickOptBtn.has-alert{ background:rgba(245,158,11,.28); color:#
 #navPanel:is([data-navstate="nav"], [data-navstate="picker"]) #navCloseBtn{ width:32px; height:32px; border-radius:9px; }
 #navCloseBtn svg{ display:block; width:16px; height:16px; }
 #navPanel[data-navstate="nav"] #navTripStats{ padding-right:40px; }
+#navPanel:is([data-navstate="nav"], [data-navstate="picker"]) #navCloseBtn{ background:rgba(255,255,255,.05); color:var(--text-dim); }
+body:not(.night) #navPanel:is([data-navstate="nav"], [data-navstate="picker"]) #navCloseBtn{ background:rgba(0,0,0,.05); color:#31495a; }
   /* ---------- Ustawienia nawigatora (klucze API, wspólna baza) — osobny panel spod "⋮" ---------- */
   #navSettingsPanel{
     position:fixed; inset:0; z-index:80;
@@ -2464,10 +2477,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   <div id="detourText"></div>
   <div id="detourCost"></div>
   <div class="detourBtns">
+    <button id="detourMap" type="button">🗺 Pokaż na mapie</button>
     <button id="detourGo" type="button">🔀 Objazd</button>
     <button id="detourSkip" type="button">Jadę dalej</button>
   </div>
 </div>
+<button id="closureBack" type="button">↩ Wróć do jazdy</button>
 <div id="viaHint"><b>Przytrzymaj</b> palec na linii trasy — pojawi się kropka.<br>Przeciągnij ją tam, którędy chcesz jechać.</div>
 <div id="alertBanner">
   <div class="banner-card" id="bannerCard">
@@ -11758,7 +11773,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(sum){
       if(S){      // czas · dystans · godzina przyjazdu (teraz + czas jazdy, bez postojów i przerw kierowcy)
         const eta = new Date(Date.now() + S.timeS * 1000).toLocaleTimeString("pl-PL", { hour:"2-digit", minute:"2-digit" });
-        sum.textContent = `${secondsToTimeLabel(S.timeS)} · ${metersToDistanceLabel(S.distanceM)} · ${eta}` + (typeof pickRestrictionNote === "function" ? pickRestrictionNote(S) : "");
+        const tm = Math.max(1, Math.round(S.timeS / 60)), dur = tm >= 60 ? Math.floor(tm / 60) + "h " + (tm % 60) + "min" : tm + "min";      // skrót: 1h 23min
+        sum.textContent = `${dur} · ${metersToDistanceLabel(S.distanceM)} · ${eta}` + (typeof pickRestrictionNote === "function" ? pickRestrictionNote(S) : "");
       } else sum.textContent = "";
     }
     if(fit){
@@ -17943,6 +17959,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }catch(e){ debugErr("detourPreviewSet", e); }
   }
   function detourHide(){
+    document.body.classList.remove("closure-view");
     detour.r = null; detour.route = null; detour.prep = null;
     const sk = $d("detourSkip"); if(sk) sk.textContent = "Jadę dalej";
     const c = $d("detourCard"); if(c) c.classList.remove("show");
@@ -18071,6 +18088,27 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }finally{ detour.busy = false; }
   }
   $d("detourGo").addEventListener("click", detourAccept);
+  // „Pokaż na mapie”: chowa kartę, panel, znaki i przyciski (body.closure-view), żeby nic nie zasłaniało odcinka, i dopasowuje do niego widok.
+  // „Wróć do jazdy” przywraca wszystko (karta objazdu wraca, bo jej stan zostaje) i znów włącza podążanie za pozycją.
+  $d("detourMap").addEventListener("click", () => {
+    const r = detour.r; if(!r || !activeRoute) return;
+    let seg = [];
+    try{ const cum = (activeRoute._restr && activeRoute._restr.cum) || trCum(activeRoute); seg = sliceRouteAlong(activeRoute.coords, cum, Math.max(0, r.along - 40), (r.to || r.along) + 40); }catch(e){}
+    document.body.classList.add("closure-view");
+    followUser = false; updateLocateBtnVisibility();
+    const noPad = { top: 0, bottom: 0, left: 0, right: 0 };
+    map.stop();
+    if(seg.length > 1){
+      const b = seg.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(seg[0], seg[0]));
+      const cam = map.cameraForBounds(b, { padding: { top: 90, bottom: 130, left: 50, right: 50 }, maxZoom: 16.5 });
+      if(cam){ map.easeTo({ center: cam.center, zoom: cam.zoom, pitch: 0, padding: noPad, duration: 700, essential: true }); return; }
+    }
+    map.easeTo({ center: [r.lon, r.lat], zoom: 15.5, pitch: 0, padding: noPad, duration: 700, essential: true });
+  });
+  $d("closureBack").addEventListener("click", () => {
+    document.body.classList.remove("closure-view");
+    const lb = document.getElementById("btnLocate"); if(lb) lb.click();      // wróć do podążania za pozycją (kamera jazdy)
+  });
   $d("detourSkip").addEventListener("click", () => {
     if(detour.r && detour.r.nhUid && !detour.r.confirmed && typeof nhVote === "function") nhVote(detour.r.nhUid, "no");   // kierowca: „nie jest zamknięta u mnie” → ukryj na 6 h
     detourHide();
