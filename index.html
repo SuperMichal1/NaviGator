@@ -12297,7 +12297,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       let prev = nameEl.value;
       nameEl.addEventListener("input", () => {
         const v = nameEl.value, base = prev.replace(/\s+$/, "");
-        const dbl = base.length > 0 && /\s$/.test(prev) && (v === prev + " " || v === prev.slice(0, -1) + ". " || v === prev.slice(0, -1) + ".");
+        const dbl = /\s$/.test(prev) && (v === prev + " " || v === prev.slice(0, -1) + ". " || v === prev.slice(0, -1) + ".");
         if(dbl && pcEl.offsetParent !== null){
           nameEl.value = base; prev = base;
           const box = document.getElementById(boxId); if(box) box.classList.remove("open", "saved");
@@ -18494,6 +18494,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   const NH_KEY_LS = "nawigator_nh_key", NH_URL_LS = "nawigator_nh_url", NH_ON_LS = "nawigator_nh_on", NH_CACHE_LS = "nawigator_nh_cache";
   const NH_DEFAULT_URL = "https://api.data.nationalhighways.co.uk/roads/v2.0/closures";
   const NH_TTL = 15 * 60 * 1000, NH_PLANNED_DAYS = 14, NH_MAX = 4000;
+  // mniej zaśmiecona mapa: planowane prace pokazujemy dopiero, gdy zaczynają się w ciągu NH_PLANNED_HOURS godzin; przy zaplanowanej trasie decyduje godzina przejazdu
+  const NH_PLANNED_HOURS = 3, NH_PLANNED_MINZOOM = 10;
+  // drobnica (pas, pobocze, inne) dopiero po zbliżeniu; zamknięcia całych dróg i roboty widać wcześniej
+  const NH_MINOR_MINZOOM = 12, NH_MINOR = ["in", ["get", "k"], ["literal", ["lane", "shoulder", "other"]]];
   const NH_SRC = "nh-works", NH_L_ACT = "nh-works-line-active", NH_L_PLAN = "nh-works-line-planned", NH_L_DOT = "nh-works-dot";
     let nhKey = "", nhUrl = NH_DEFAULT_URL, nhOn = true, nhData = null, nhAt = 0, nhBusy = false, nhFails = 0, nhPopup = null, nhNext = 0, nhVia = "direct", nhServerOff = false;
   try{
@@ -18698,12 +18702,34 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   }
   const NH_COL = ["match", ["get", "k"], "closure", "#E5484D", "works", "#F5A623", "lane", "#F28C28", "shoulder", "#7A8794", "#9AA0A6"];
   const nhW = (a, b, c) => ["match", ["get", "k"], "closure", a, "shoulder", c, b];      // szerokość: zamknięcie / reszta / pobocze
+  // Co pokazać na mapie (dane w nhData zostają pełne — z nich korzysta ostrzeganie o zamknięciach na trasie, js/49b):
+  //  • obiekt leżący NA zaplanowanej trasie: tylko jeśli będzie obowiązywał w chwili naszego przejazdu (±5 min),
+  //  • pozostałe: trwające teraz albo zaczynające się w ciągu NH_PLANNED_HOURS godzin.
+  function nhVisibility(now){
+    const H = NH_PLANNED_HOURS * 3600e3, M = 5 * 60e3;
+    const offRoute = f => (f.e === null || f.e >= now) && (f.s === null || f.s - now <= H);
+    const rt = (typeof activeRoute !== "undefined" && activeRoute && activeRoute.coords && activeRoute.coords.length > 1 && typeof nhFollowRange === "function") ? activeRoute : null;
+    if(!rt) return offRoute;
+    const c = rt.coords, cum = trCum(rt), total = cum[cum.length - 1] || 1, TT = (rt.timeS || 0) * 1000;
+    // w jeździe liczymy czas przejazdu od aktualnej pozycji (a nie od początku trasy)
+    let base = 0;
+    if(!rt.planning && typeof lastPos !== "undefined" && lastPos){ const n = trNearest(c, [lastPos.lon, lastPos.lat], 0, c.length - 1); if(n.i >= 0 && n.m < 400) base = cum[n.i]; }
+    return f => {
+      let i0 = -1, i1 = -1;
+      [Array.isArray(f.c[0]) ? f.c : [f.c]].concat(f.x || []).forEach(g => { const r = nhFollowRange(c, g); if(r){ if(i0 < 0 || r.i0 < i0) i0 = r.i0; if(r.i1 > i1) i1 = r.i1; } });
+      if(i0 < 0) return offRoute(f);
+      if(cum[Math.min(i1, cum.length - 1)] < base - 50) return false;           // już za nami
+      const eta0 = now + TT * Math.max(0, cum[i0] - base) / total, eta1 = now + TT * Math.max(0, cum[Math.min(i1, cum.length - 1)] - base) / total;
+      return (f.s === null || f.s <= eta1 + M) && (f.e === null || f.e >= eta0 - M);
+    };
+  }
   function nhDraw(){
     try{
       if(!map || !map.getStyle()) return;
-      const lines = [], dots = [];
+      const lines = [], dots = [], now = Date.now(), vis = nhVisibility(now);
       (nhOn && nhData ? nhData : []).forEach((f, i) => {
-        const p = { k: f.k, n: f.n === null || f.n === undefined ? -1 : f.n, act: f.act ? 1 : 0, road: f.road, txt: f.txt, s: f.s, e: f.e, i };
+        if(!vis(f)) return;
+        const p = { k: f.k, n: f.n === null || f.n === undefined ? -1 : f.n, act: (f.s === null || f.s <= now) ? 1 : 0, road: f.road, txt: f.txt, s: f.s, e: f.e, i };
         if(Array.isArray(f.c[0])) lines.push({ type: "Feature", properties: p, geometry: { type: "LineString", coordinates: f.c } });
         (f.x || []).forEach(xl => lines.push({ type: "Feature", properties: p, geometry: { type: "LineString", coordinates: xl } }));
         dots.push({ type: "Feature", properties: p, geometry: { type: "Point", coordinates: nhMid(f.c) } });
@@ -18716,17 +18742,24 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         const lay = { "line-cap": "round", "line-join": "round" }, isLine = ["==", ["geometry-type"], "LineString"], part = ["in", ["get", "k"], ["literal", ["lane", "shoulder"]]];
         const w = ["interpolate", ["linear"], ["zoom"], 7, nhW(2.2, 1.3, 1), 12, nhW(4.5, 3, 2), 16, nhW(7, 5, 3)];
         // przerywane = planowane albo częściowe (pas / pobocze); ciągłe = aktywne zamknięcie całej drogi, roboty, inne
-        map.addLayer({ id: NH_L_PLAN, type: "line", source: NH_SRC, minzoom: 7, filter: ["all", isLine, ["any", ["==", ["get", "act"], 0], part]], layout: lay,
-          paint: { "line-color": NH_COL, "line-width": w, "line-opacity": ["case", ["==", ["get", "act"], 1], 0.85, 0.55], "line-dasharray": [2, 1.6] } }, before);
+        map.addLayer({ id: NH_L_PLAN, type: "line", source: NH_SRC, minzoom: NH_PLANNED_MINZOOM, filter: ["all", isLine, ["any", ["==", ["get", "act"], 0], part]], layout: lay,
+          paint: { "line-color": NH_COL, "line-width": w, "line-opacity": ["step", ["zoom"], ["case", NH_MINOR, 0, ["==", ["get", "act"], 1], 0.85, 0.55], NH_MINOR_MINZOOM, ["case", ["==", ["get", "act"], 1], 0.85, 0.55]], "line-dasharray": [2, 1.6] } }, before);
         map.addLayer({ id: NH_L_ACT, type: "line", source: NH_SRC, minzoom: 6, filter: ["all", isLine, ["==", ["get", "act"], 1], ["!", part]], layout: lay,
-          paint: { "line-color": NH_COL, "line-width": w, "line-opacity": ["step", ["zoom"], ["case", ["==", ["get", "k"], "closure"], 0.9, 0], 7, 0.9] } }, before);
-        map.addLayer({ id: NH_L_DOT, type: "symbol", source: NH_SRC, minzoom: 6, filter: ["==", ["geometry-type"], "Point"],
-          layout: { "icon-image": ["match", ["get", "k"], "closure", "nh-full", "lane", "nh-lane", "shoulder", "nh-shoulder", "works", "nh-works", "nh-other"],
-            "icon-size": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 12, 0.85, 16, 1.1], "icon-allow-overlap": true, "icon-ignore-placement": true },
-          paint: { "icon-opacity": ["step", ["zoom"], ["case", ["all", ["==", ["get", "k"], "closure"], ["==", ["get", "act"], 1]], 1, 0], 8, ["case", ["==", ["get", "act"], 1], 1, 0.6]] } }, before);
+          paint: { "line-color": NH_COL, "line-width": w, "line-opacity": ["step", ["zoom"], ["case", ["==", ["get", "k"], "closure"], 0.9, 0], 7, ["case", NH_MINOR, 0, 0.9], NH_MINOR_MINZOOM, 0.9] } }, before);
+        const dotLayout = { "icon-image": ["match", ["get", "k"], "closure", "nh-full", "lane", "nh-lane", "shoulder", "nh-shoulder", "works", "nh-works", "nh-other"],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 8, ["case", NH_MINOR, 0, 0.6], NH_MINOR_MINZOOM - 0.01, ["case", NH_MINOR, 0, 0.85], NH_MINOR_MINZOOM, 0.85, 16, 1.1], "icon-allow-overlap": true, "icon-ignore-placement": true };
+        const isPt = ["==", ["geometry-type"], "Point"];
+        // trwające: od zoomu 6 (na małym zoomie tylko zamknięcia całych dróg); planowane: dopiero po zbliżeniu
+        map.addLayer({ id: NH_L_DOT, type: "symbol", source: NH_SRC, minzoom: 6, filter: ["all", isPt, ["==", ["get", "act"], 1]], layout: dotLayout,
+          paint: { "icon-opacity": ["step", ["zoom"], ["case", ["==", ["get", "k"], "closure"], 1, 0], 8, 1] } }, before);
+        map.addLayer({ id: NH_L_DOT + "-planned", type: "symbol", source: NH_SRC, minzoom: NH_PLANNED_MINZOOM, filter: ["all", isPt, ["==", ["get", "act"], 0]], layout: dotLayout,
+          paint: { "icon-opacity": 0.6 } }, before);
         map.on("click", NH_L_DOT, nhOpenPopup);
         map.on("mouseenter", NH_L_DOT, () => { map.getCanvas().style.cursor = "pointer"; });
         map.on("mouseleave", NH_L_DOT, () => { map.getCanvas().style.cursor = ""; });
+        map.on("click", NH_L_DOT + "-planned", nhOpenPopup);
+        map.on("mouseenter", NH_L_DOT + "-planned", () => { map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", NH_L_DOT + "-planned", () => { map.getCanvas().style.cursor = ""; });
       } else map.getSource(NH_SRC).setData(fc);
     }catch(e){ console.warn("National Highways (rysowanie):", e); }
   }
@@ -19070,8 +19103,13 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const cb = nhEl("nhOn"); if(cb) cb.checked = nhOn;
     const pk = nhEl("pickNH"); if(pk) pk.checked = nhOn;
   }
+  let nhVisSig = "";
   function nhTick(){
     if(!nhOn || !nhHasSource() || !map) return;
+    // widoczność zależy od godziny i od trasy: przerysuj po zmianie trasy / startu jazdy albo co 5 minut
+    const rs = typeof activeRoute !== "undefined" && activeRoute && activeRoute.coords && activeRoute.coords.length > 1 ? activeRoute.coords.length + ":" + activeRoute.coords[0][0] + ":" + (activeRoute.planning ? 1 : 0) : "";
+    const vs = rs + "|" + Math.floor(Date.now() / 300000);
+    if(nhData && map.getSource(NH_SRC) && vs !== nhVisSig){ nhVisSig = vs; nhDraw(); }
     if(!nhData || !map.getSource(NH_SRC)) { if(nhData) nhDraw(); }
     nhRefresh(false);
   }
