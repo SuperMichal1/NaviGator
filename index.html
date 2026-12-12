@@ -1313,7 +1313,6 @@ body.closure-view #closureBack{ display:block; }
   /* zwykły kierowca (nie administrator): w jeździe okno jest zwinięte do samych czasów (pozostały czas, mile,
      przyjazd). Przyciski, narzędzia i „Po drodze” pokazują się dopiero po wysunięciu okna (przeciągnięcie
      uchwytu w górę albo dotknięcie czasów). Większy uchwyt, bo jest jedynym sposobem na wysunięcie. */
-  body:not(.is-admin) #navPanel[data-navstate="nav"].compact #navAlongRow,
   body:not(.is-admin) #navPanel[data-navstate="nav"].compact #navTollNote{ display:none !important; }
   body:not(.is-admin) #navPanel[data-navstate="nav"].compact #navDragHandle{ padding:10px 0 6px; }
   body:not(.is-admin) #navPanel[data-navstate="nav"].compact #navTripStats{ cursor:pointer; }
@@ -2057,6 +2056,9 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
   /* spokojny widok w jeździe (js/57): po kilku sekundach bez dotyku znikają przyciski z boku; dotknięcie ekranu przywraca je */
   #reportFloat, #btnCompass, #btnFitRoute, #zoomChip, #btnLocate{ transition: opacity .5s ease; }
   body.ui-calm :is(#reportFloat, #btnCompass, #btnFitRoute, #zoomChip, #btnLocate){ opacity:0 !important; pointer-events:none !important; }
+  /* jazda w 2D: bez prędkościomierza i znaku limitu; „Centruj” zostaje na stałe (nie chowa się) */
+  body.drive-2d :is(#speedCluster, #limitSign){ display:none !important; }
+  body.ui-calm.drive-2d #btnLocate{ opacity:1 !important; pointer-events:auto !important; }
 
   /* ---------- własny zestaw ikon: małe, kolorowe, w stylu znaków drogowych ---------- */
   .ctrl-btn svg.ico{ width:28px; height:28px; fill:none; stroke:none; pointer-events:none; filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35)); }
@@ -2225,26 +2227,6 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
 .amIco{ display:inline-flex; }
 .amIco svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; opacity:.6; }
 
-  /* mgła i deszcz na ekranie (js/55) — tylko animacje transform, pointer-events:none */
-  #wxFx{ position:absolute; inset:0; pointer-events:none; z-index:2; overflow:hidden; display:none; contain:strict; }
-  #wxFx.on{ display:block; }
-  body.route-planning #wxFx, body.flag-placing #wxFx{ display:none; }
-  #wxFx .fxRainA, #wxFx .fxRainB{ position:absolute; left:0; right:0; opacity:0; transition:opacity 1.2s ease; will-change:transform; }
-  #wxFx .fxRainA{ top:-240px; height:calc(100% + 240px); background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='240'%3E%3Cg stroke='rgb(150,170,195)' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cpath d='M12 8l-5 34M58 120l-5 34M101 40l-5 34M140 170l-5 34M36 190l-5 34M118 96l-5 34M80 214l-4 22'/%3E%3C/g%3E%3C/svg%3E") repeat; animation:fxFallA .75s linear infinite; }
-  #wxFx .fxRainB{ top:-300px; height:calc(100% + 300px); background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='300'%3E%3Cg stroke='rgb(170,188,210)' stroke-width='1' stroke-linecap='round' fill='none'%3E%3Cpath d='M30 20l-4 26M92 150l-4 26M160 60l-4 26M190 230l-4 26M60 260l-4 26M130 210l-4 26'/%3E%3C/g%3E%3C/svg%3E") repeat; animation:fxFallB 1.1s linear infinite; }
-  @keyframes fxFallA{ to{ transform:translate3d(0,240px,0); } }
-  @keyframes fxFallB{ to{ transform:translate3d(0,300px,0); } }
-  #wxFx.rain-1 .fxRainA{ opacity:.30; }
-  #wxFx.rain-2 .fxRainA{ opacity:.45; } #wxFx.rain-2 .fxRainB{ opacity:.30; }
-  #wxFx.rain-3 .fxRainA{ opacity:.60; animation-duration:.6s; } #wxFx.rain-3 .fxRainB{ opacity:.45; animation-duration:.9s; }
-  #wxFx .fxFog{ position:absolute; left:-20%; top:-10%; width:140%; height:120%; opacity:0; transition:opacity 2s ease; will-change:transform;
-    background:radial-gradient(55% 38% at 28% 62%, rgba(236,241,246,.60), transparent 70%), radial-gradient(48% 34% at 76% 36%, rgba(236,241,246,.50), transparent 70%), linear-gradient(rgba(236,241,246,.16), rgba(236,241,246,.16));
-    animation:fxFog 45s ease-in-out infinite alternate; }
-  @keyframes fxFog{ from{ transform:translate3d(-6%,0,0); } to{ transform:translate3d(6%,2%,0); } }
-  #wxFx.fog-1 .fxFog{ opacity:.55; } #wxFx.fog-2 .fxFog{ opacity:.85; }
-  body.night #wxFx .fxFog{ filter:brightness(.42); }
-  body.night #wxFx .fxRainA, body.night #wxFx .fxRainB{ filter:brightness(1.25); }
-  @media (prefers-reduced-motion: reduce){ #wxFx .fxRainA, #wxFx .fxRainB, #wxFx .fxFog{ animation:none; } }
   .wxMapIco{ width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:19px; background:rgba(20,30,45,.78); border:2px solid rgba(255,255,255,.85); box-shadow:0 2px 8px rgba(0,0,0,.4); pointer-events:none; }
 
   /* okno wyboru trasy: pasek u góry z wybranym punktem (js/25), taki sam jak w „Po drodze” */
@@ -2478,6 +2460,22 @@ body.kb-open #navPanel:has(#pickAddInput:focus) :is(#pickSummary, #pickMid, #nav
 body.kb-open #navPanel:has(#pickAddInput:focus){ overflow-y:auto !important; }
 body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height: calc(var(--vvh, 100vh) - 150px) !important; }
 #psAddStop{ background:#0b7a6d; color:#fff; font-weight:700; }
+
+
+/* ===== Okno jazdy: na stałe „zwinięte” — wysoki przycisk Po drodze z lewej, duże wyśrodkowane czasy, ✕ na stałe ===== */
+#navPanel[data-navstate="nav"].compact{ min-height:64px; padding:0; }
+#navPanel[data-navstate="nav"].compact #navDragHandle{ display:none; }
+#navPanel[data-navstate="nav"].compact #navRouteInfo{ padding:0; min-height:64px; display:flex; align-items:center; justify-content:center; }
+#navPanel[data-navstate="nav"].compact #navTripStats{ flex:1; align-items:center; justify-content:space-around; gap:14px; padding:8px 52px 8px 66px; cursor:default; }
+#navPanel[data-navstate="nav"].compact #navTripStats .ts{ align-items:center; text-align:center; }
+#navPanel[data-navstate="nav"].compact #navTripStats .ts b{ font-size:27px; line-height:1.1; text-align:center; }
+/* przycisk Po drodze: wysoki, od góry do dołu okna, po lewej; ikony jedna pod drugą: paliwo, parking, punkt */
+#navPanel[data-navstate="nav"].compact #navAlongRow{ display:block; position:absolute; left:8px; top:6px; bottom:6px; margin:0; z-index:2; }
+#navPanel[data-navstate="nav"].compact #navAlongBtn{ height:100%; width:46px; min-height:0; padding:4px 0; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:space-evenly; gap:0; }
+#navPanel[data-navstate="nav"].compact #navAlongBtn svg{ width:22px; height:22px; }
+/* ✕ na stałe: zawsze po prawej, na środku wysokości okna */
+#navPanel[data-navstate="nav"].compact .navHeader{ top:50%; right:8px; transform:translateY(-50%); }
+#navPanel[data-navstate="nav"].compact #navCloseBtn{ width:38px; height:38px; }
 </style>
 </head>
 <body>
@@ -2486,7 +2484,6 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
 <div id="map"></div>
 <div id="skyFog" aria-hidden="true"></div>
-<div id="wxFx" aria-hidden="true"><div class="fxRainA"></div><div class="fxRainB"></div><div class="fxFog"></div></div>
 <div id="sunTint" aria-hidden="true"></div>
 
 <div id="detourCard" role="alertdialog" aria-live="assertive">
@@ -3060,7 +3057,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       <div class="ts"><b id="tsEta">–</b><span>przyjazd</span></div>
     </div>
     <div id="navTollNote">£ Mimo unikania trasa ma odcinki płatne (zaznaczone na mapie)</div>
-    <div id="navAlongRow"><button id="navAlongBtn" type="button" aria-label="Po drodze: parking, paliwo, punkt"><span class="alPlus">＋</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="4"/><path d="M9.5 17V7.5h3.3a2.6 2.6 0 0 1 0 5.2H9.5"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20.5V5.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20.5h12M15 9h2.2a1.8 1.8 0 0 1 1.8 1.8v6a1.5 1.5 0 0 0 3 0V9l-2.4-2.4M7.5 7h5v3.5h-5z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.5-5.8 6.5-11A6.5 6.5 0 0 0 5.5 10c0 5.2 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button></div>
+    <div id="navAlongRow"><button id="navAlongBtn" type="button" aria-label="Po drodze: paliwo, parking, punkt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20.5V5.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20.5h12M15 9h2.2a1.8 1.8 0 0 1 1.8 1.8v6a1.5 1.5 0 0 0 3 0V9l-2.4-2.4M7.5 7h5v3.5h-5z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="4"/><path d="M9.5 17V7.5h3.3a2.6 2.6 0 0 1 0 5.2H9.5"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.5-5.8 6.5-11A6.5 6.5 0 0 0 5.5 10c0 5.2 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button></div>
         <div id="navRouteBtnRow">
       <button id="navUndoEditBtn" class="secondary">↩ Cofnij</button>
       <button id="navStartBtn">Jedziemy</button>
@@ -3987,7 +3984,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!btn) return;
     // pokaż przycisk tylko wtedy, gdy widok NIE podąża za użytkownikiem (wymaga wyśrodkowania)
     // i nie trwa planowanie trasy (wtedy zasłaniałby zaplanowaną trasę na mapie)
-    const show = !followUser && !isRoutePlanningUi();
+    const show = (!followUser || document.body.classList.contains("drive-2d")) && !isRoutePlanningUi();   // w jeździe 2D przycisk jest zawsze (js/57)
     btn.classList.toggle("visible", show);
     document.body.classList.toggle("locate-visible", show); // prędkościomierz <-> "Centruj" zamiennie
   }
@@ -4507,8 +4504,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   function createRestrictionSignImage(ringColor){
     const PR = 2;
-    const d = 30 * PR;     // średnica całego znaku
-    const ring = 4 * PR;   // grubość kolorowego pierścienia
+    const d = 36 * PR;     // średnica całego znaku (większa, żeby wartość np. 13'6" mieściła się w białym polu)
+    const ring = 3 * PR;   // grubość kolorowego pierścienia (cieńszy = więcej miejsca na napis)
     const canvas = document.createElement("canvas");
     canvas.width = d; canvas.height = d;
     const ctx = canvas.getContext("2d");
@@ -4629,12 +4626,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
           "weight", "restriction-sign-weight",
           "width", "restriction-sign-width",
           "restriction-sign-height"],
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.42, 16, 0.62, 19, 0.9],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.48, 16, 0.7, 19, 1.0],
         "icon-allow-overlap": false,
         "icon-ignore-placement": false,
         "text-field": ["get", "label"],
         "text-font": ["Noto Sans Bold"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 14, 8, 16, 10, 19, 13],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 14, 6, 16, 8.5, 19, 12],
         "text-allow-overlap": false,
         "text-ignore-placement": false,
         "text-anchor": "center"
@@ -10873,6 +10870,41 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     /taxi[ _-]?(rank|stand)|"taxi"|car[ _-]?(club|sharing|share)|zipcar|co-wheels|hiyacar/
   ].map(r => r.source).join("|"), "i");
   const isJunkPlace = r => !!r && !r.smart && (SEARCH_HIDE_RE.test(_rText(r)) || isPostBox(r));
+  /* ---------- poprawki administratora na wynikach z zewnątrz ----------
+     TomTom / Photon (OSM) zawsze zwracają dane „po swojemu” — nasze poprawki (nowa nazwa punktu z mapy: js/52b,
+     poprawka lub ukrycie firmy z OSM: js/44, ręcznie ustawiony adres: js/23b) żyją u nas, więc nakładamy je na każdy
+     wynik. Dzięki temu stara nazwa i stary adres nie wracają na listę, a po zmianie nazwy wpis łączy się z poprawionym. */
+  function applyAdminCorrections(list){
+    try{
+      const out = [];
+      (list || []).forEach(r => {
+        const p = r && r.position, nm = r && r.poi && r.poi.name;
+        if(!p || !nm || r.smart){ out.push(r); return; }
+        let newName = null, newAddr = null;
+        if(typeof psRenames !== "undefined" && psRenames.length){            // zwykły punkt z mapy (poczta, bank, hotel…)
+          for(const rn of psRenames){
+            if(rn.name === PS_HIDE) continue;
+            const c = psRnProps.get(psRnKey(rn)), orig = c && c.props && c.props.name;
+            const d = Math.min(haversine(rn.lat, rn.lon, p.lat, p.lon), c ? haversine(c.lat, c.lon, p.lat, p.lon) : 1e9);
+            if(d < 12 || (d < 80 && orig && namesMatch(orig, nm))){ newName = rn.name; break; }
+          }
+        }
+        if(!newName && typeof hgvCompaniesRaw !== "undefined" && hgvCompaniesRaw.length && companyOverrides.size){   // firma z OSM
+          for(const f of hgvCompaniesRaw){
+            const id = f.properties && f.properties.osm_id, ov = id != null ? companyOverrides.get(Number(id)) : null;
+            if(!ov || !f.geometry || !f.geometry.coordinates) continue;
+            const d = haversine(f.geometry.coordinates[1], f.geometry.coordinates[0], p.lat, p.lon);
+            if(d < 80 && namesMatch(f.properties.name, nm)){ if(ov.hidden) return; newName = ov.name || null; newAddr = ov.address || null; break; }
+          }
+        }
+        const finalName = newName || nm;
+        if(!newAddr && typeof smartAddressAt === "function") newAddr = smartAddressAt(p.lat, p.lon, finalName) || null;   // adres ustawiony ręcznie
+        if(finalName === nm && !newAddr){ out.push(r); return; }
+        out.push(Object.assign({}, r, { poi: Object.assign({}, r.poi, { name: finalName }), address: Object.assign({}, r.address, newAddr ? { freeformAddress: newAddr } : {}) }));
+      });
+      return out;
+    }catch(e){ console.warn("applyAdminCorrections:", e); return list; }
+  }
   function dropJunkPlaces(list){
     const clean = (list || []).filter(r => !isJunkPlace(r));
     return clean.length ? clean : list;        // same śmieci w wynikach — pokazujemy je jak dotąd, żeby lista nie była pusta
@@ -11241,7 +11273,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
             });
         })
         .then(all => {
-          all = dropJunkPlaces(all);      // bez skrzynek pocztowych i innych śmieci (js/24) — z każdego źródła
+          all = applyAdminCorrections(dropJunkPlaces(all));      // bez skrzynek pocztowych i innych śmieci (js/24) — z każdego źródła
           all = smartMerge(opts.smartSuggest ? opts.smartSuggest(query) : [], all);   // lokalna historia/firmy zawsze na samej górze
           if(autoPick){
             if(all.length){ clear(); if(opts.onSelect) opts.onSelect(all[0]); }
@@ -11772,6 +11804,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   // rozwinięcie okna jazdy: avatar pojazdu i kolor trasy
   function setNavExpanded(on){
+    if(on && navIsDriving()) return;      // okno jazdy jest na stałe zwinięte (nie wysuwa się)
     const panel = document.getElementById("navPanel");
     if(on && panel.classList.contains("collapsed")) setNavPanelCollapsed(false);
     panel.classList.toggle("nav-expanded", !!on);
@@ -15098,6 +15131,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     function clientY(e){ return (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY; }
 
     function onDragStart(e){
+      if(navIsDriving()) return;      // w jeździe okno nie wysuwa się ani nie chowa
       dragState = {
         startY: clientY(e),
         shiftPx: getNavCollapsedShiftPx(),
@@ -16749,6 +16783,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
   document.getElementById("btnLocate").addEventListener("click", () => {
     if(noGpsMode && !lastPos){ retryGps(); return; }       // bez GPS: spróbuj go włączyć
+    if(!is3D && document.body.classList.contains("drive-2d")){ document.getElementById("btnCompass").click(); return; }   // jazda w 2D: „Centruj” = z powrotem widok 3D w trybie jazdy
     followUser = true;
     updateLocateBtnVisibility();
     if(map && lastPos){
@@ -20571,19 +20606,19 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   async function psRenamesLoad(){
     psRenamesAt = Date.now();
     let rows = [];
-    try{ rows = (await psRest("GET", "poi_overrides?select=lat,lon,new_name&new_name=not.is.null&limit=2000")) || []; }catch(e){ debugErr("psRenamesLoad", e); }
-    const out = rows.filter(r => r && r.new_name).map(r => ({ lat: +r.lat, lon: +r.lon, name: String(r.new_name) }));
-    psOvLocal().filter(r => r.new_name).forEach(r => { if(!out.some(o => haversine(o.lat, o.lon, r.lat, r.lon) < 12)) out.push({ lat: +r.lat, lon: +r.lon, name: String(r.new_name) }); });
+    try{ rows = (await psRest("GET", "poi_overrides?select=key,lat,lon,new_name&new_name=not.is.null&limit=2000")) || []; }catch(e){ debugErr("psRenamesLoad", e); }
+    const out = rows.filter(r => r && r.new_name).map(r => ({ lat: +r.lat, lon: +r.lon, name: String(r.new_name), key: r.key || "" }));
+    psOvLocal().filter(r => r.new_name).forEach(r => { if(!out.some(o => haversine(o.lat, o.lon, r.lat, r.lon) < 12)) out.push({ lat: +r.lat, lon: +r.lon, name: String(r.new_name), key: r.key || "" }); });
     psRenames = out; psRenamesApply();
   }
   function psRenameFor(lat, lon){      // nazwa ustawiona przez administratora dla punktu w promieniu 12 m (null, gdy brak)
     let best = null, bd = 12;
-    psRenames.forEach(r => { if(r.name === PS_HIDE) return; const d = haversine(r.lat, r.lon, lat, lon); if(d < bd){ bd = d; best = r; } });
+    psRenames.forEach(r => { if(r.name === PS_HIDE) return; const c = psRnProps.get(psRnKey(r)); const d = Math.min(haversine(r.lat, r.lon, lat, lon), c ? haversine(c.lat, c.lon, lat, lon) : 1e9); if(d < bd){ bd = d; best = r; } });
     return best ? best.name : null;
   }
   function psRenameOrig(lat, lon){     // oryginalna nazwa z mapy dla przemianowanego punktu (do „↩ Nazwa z mapy”)
     let best = null, bd = 12;
-    psRenames.forEach(r => { if(r.name === PS_HIDE) return; const d = haversine(r.lat, r.lon, lat, lon); if(d < bd){ bd = d; best = r; } });
+    psRenames.forEach(r => { if(r.name === PS_HIDE) return; const c = psRnProps.get(psRnKey(r)); const d = Math.min(haversine(r.lat, r.lon, lat, lon), c ? haversine(c.lat, c.lon, lat, lon) : 1e9); if(d < bd){ bd = d; best = r; } });
     const c = best && psRnProps.get(psRnKey(best));
     return c && c.props && c.props.name ? String(c.props.name) : undefined;
   }
@@ -20603,6 +20638,15 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         if(typeof HGV_KEEP_POI_CLASSES !== "undefined" && HGV_KEEP_POI_CLASSES.indexOf(f.properties.class) < 0) return;
         const d = haversine(r.lat, r.lon, f.geometry.coordinates[1], f.geometry.coordinates[0]); if(d < bd){ bd = d; best = f; }
       });
+      if(!best && r.key){     // punkt z wyszukiwarki leży inaczej niż punkt mapy (TomTom/Photon) → szukaj po starej nazwie z klucza w promieniu 80 m
+        const on = String(r.key).split("@")[0]; let bd2 = 80;
+        feats.forEach(f => {
+          if(!f.geometry || f.geometry.type !== "Point" || !(f.properties && f.properties.name)) return;
+          if(typeof HGV_KEEP_POI_CLASSES !== "undefined" && HGV_KEEP_POI_CLASSES.indexOf(f.properties.class) < 0) return;
+          if(psNorm(f.properties.name) !== on) return;
+          const d = haversine(r.lat, r.lon, f.geometry.coordinates[1], f.geometry.coordinates[0]); if(d < bd2){ bd2 = d; best = f; }
+        });
+      }
       if(best) psRnProps.set(psRnKey(r), { props: Object.assign({}, best.properties), lon: best.geometry.coordinates[0], lat: best.geometry.coordinates[1] });
     });
   }
@@ -21792,7 +21836,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   /* ---------- mgła i deszcz: ikony na mapie + delikatny efekt na ekranie (bez komunikatów) ----------
      Ikona 🌫️/🌧️ na mapie w miejscu, gdzie prognoza na czas przejazdu pokazuje mgłę (widoczność <1 km) albo wyraźny deszcz (≥2 mm/h).
      Efekt na ekranie włącza się, gdy punkt prognozy najbliższy kierowcy (do 25 mil) ma mgłę albo deszcz; CSS-owe animacje transform (bez canvas, bardzo lekkie). */
-  let wxMarks = [], wxFxKey = "";
+  let wxMarks = [];
   function wxClearMarks(){ wxMarks.forEach(m => { try{ m.remove(); }catch(e){} }); wxMarks = []; }
   function wxDrawMarks(){
     wxClearMarks();
@@ -21806,27 +21850,14 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       });
     });
   }
-  function wxFxUpdate(){
-    const fx = document.getElementById("wxFx"); if(!fx) return;
-    let key = "";
-    const r = activeRoute, cells = wxState.cells || [];
-    if(r && r.coords && cells.length){
-      const along = r._remain ? Math.max(0, r.distanceM - r._remain.m) : wxState.base;
-      let best = null; cells.forEach(c => { const d = Math.abs(c.along - along); if(!best || d < best.d) best = { c, d }; });
-      if(best && best.d <= 25 * 1609.344){ if(best.c.fog) key += " fog-" + best.c.fog; if(best.c.rain) key += " rain-" + best.c.rain; }
-    }
-    key = key.trim();
-    if(key === wxFxKey) return;
-    wxFxKey = key; fx.className = key ? "on " + key : "";
-  }
   function wxTick(){
     const r = activeRoute;
-    if(!r || !r.coords){ if(wxState.route || wxState.zoneRoute){ wxState = { route: null, at: 0, busy: false, alerts: [], base: 0, spoken: {}, open: false, zoneRoute: null, zones: [], cells: [] }; } wxClearMarks(); wxFxUpdate(); wxRender(); return; }
+    if(!r || !r.coords){ if(wxState.route || wxState.zoneRoute){ wxState = { route: null, at: 0, busy: false, alerts: [], base: 0, spoken: {}, open: false, zoneRoute: null, zones: [], cells: [] }; } wxClearMarks(); wxRender(); return; }
     if(r !== wxState.zoneRoute){ wxState.zoneRoute = r; wxState.zones = zoneScan(r); wxState.spoken = {}; }
     if(!wxState.busy && (r !== wxState.route || Date.now() - wxState.at > WX_REFRESH_MS)){
-      wxRefresh(r).then(() => { wxRender(); wxDrawMarks(); wxFxUpdate(); });
+      wxRefresh(r).then(() => { wxRender(); wxDrawMarks(); });
     }
-    wxRender(); wxFxUpdate();
+    wxRender();
   }
   document.getElementById("wxChip").addEventListener("click", () => {
     const chip = document.getElementById("wxChip"); chip.classList.toggle("open"); wxRender();
@@ -21976,6 +22007,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     b.classList.toggle("view-3d", is3D);                 // css/02: ciemniejsze tablice w 3D
     const still = is3D && !followUser;                    // 3D i kamera stoi (nie podąża za GPS) → przyciski zostają
     b.classList.toggle("ui-calm", driving && !still && Date.now() - calmLast > CALM_MS);
+    { const pn = document.getElementById("navPanel");        // okno jazdy zawsze zwinięte do czasów (bez wysuwania)
+      if(pn && typeof navIsDriving === "function" && navIsDriving() && (!pn.classList.contains("collapsed") || !pn.classList.contains("compact") || pn.classList.contains("nav-expanded"))) setNavPanelCollapsed(true); }
+    // jazda w 2D: bez prędkościomierza i znaku limitu, za to na stałe przycisk „Centruj” (wraca do widoku 3D w trybie jazdy)
+    const d2 = driving && !is3D, was2 = b.classList.contains("drive-2d");
+    if(d2 !== was2){ b.classList.toggle("drive-2d", d2); try{ updateLocateBtnVisibility(); }catch(e){} }
   }, 1000, false);
 </script>
 <script>
