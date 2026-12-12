@@ -4624,6 +4624,20 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       },
       paint: { "text-color": "#14181c" }
     }, "cameras-glow");
+    // po zbliżeniu pod znakiem dochodzi miara europejska (metry); tonaż jej nie ma
+    map.addLayer({
+      id: "restriction-signs-metric", type: "symbol", source: "restriction-signs",
+      minzoom: 16,
+      filter: ["all", ["has", "labelM"], ["!=", ["get", "labelM"], ""]],
+      layout: {
+        "text-field": ["get", "labelM"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 16, 10, 19, 13],
+        "text-anchor": "top", "text-offset": [0, 2.0],
+        "text-allow-overlap": false, "text-ignore-placement": false
+      },
+      paint: { "text-color": "#14181c", "text-halo-color": "#ffffff", "text-halo-width": 2 }
+    }, "cameras-glow");
   }
 
   function addShieldImages(m){
@@ -7844,7 +7858,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
           const c = wayCentroid(el.geometry);
           signs.set("h" + el.id, {
             type: "Feature",
-            properties: { kind: "height", label: formatHeightLabel(hm) },
+            properties: Object.assign({ kind: "height" }, signLabels("height", hm)),
             geometry: { type: "Point", coordinates: [c.lon, c.lat] }
           });
         }
@@ -7880,7 +7894,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
           const c = wayCentroid(el.geometry);
           signs.set("d" + el.id, {
             type: "Feature",
-            properties: { kind: "width", label: formatWidthLabel(wd) },
+            properties: Object.assign({ kind: "width" }, signLabels("width", wd)),
             geometry: { type: "Point", coordinates: [c.lon, c.lat] }
           });
         }
@@ -7965,6 +7979,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(activeRoute){ try{ updateRouteConflicts(); }catch(e){ console.warn("Znaczniki ograniczeń:", e); } }
   }
 
+  // napisy znaków na mapie: wysokość i szerokość po angielsku (stopy-cale), metry dochodzą po zbliżeniu (warstwa restriction-signs-metric); tonaż w tonach
+  function signLabels(kind, v){
+    if(kind === "weight") return { label: formatWeightLabel(v), labelM: "" };
+    return { label: ukFtIn(v), labelM: (Math.round(v * 100) / 100) + " m" };
+  }
   // odtwarza heightFeatures/weightFeatures/widthFeatures/signFeatures z wierszy Supabase
   function restrictionRowsToFeatures(rows){
     const heightFeatures = [], weightFeatures = [], widthFeatures = [], signFeatures = [];
@@ -7979,7 +7998,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       info.arr.push({ type:"Feature", properties: { [info.prop]: r.value, osm_id: r.osm_id }, geometry: { type:"LineString", coordinates: r.coords } });
       const lon = r.coords.reduce((s, c) => s + c[0], 0) / r.coords.length;
       const lat = r.coords.reduce((s, c) => s + c[1], 0) / r.coords.length;
-      signFeatures.push({ type:"Feature", properties: { kind: r.kind, label: info.fmt(r.value) }, geometry: { type:"Point", coordinates: [lon, lat] } });
+      signFeatures.push({ type:"Feature", properties: Object.assign({ kind: r.kind }, signLabels(r.kind, r.value)), geometry: { type:"Point", coordinates: [lon, lat] } });
     });
     return { heightFeatures, weightFeatures, widthFeatures, signFeatures };
   }
@@ -9964,8 +9983,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     // wygładzanie
     currentSpeedKmh = Math.round(currentSpeedKmh * 0.35 + speedKmh * 0.65);
     if(currentSpeedKmh < 1.5) currentSpeedKmh = 0;
-    // ruszyliśmy z zaplanowaną trasą: koniec edycji, widok jazdy
-    if(activeRoute && activeRoute.planning && currentSpeedKmh > PLANNING_AUTO_START_KMH){
+    // ruszyliśmy z zaplanowaną trasą (edycja zaczęta na postoju): koniec edycji, widok jazdy. Edycja zaczęta w ruchu (noAutoStart) trwa do „Jedziemy”
+    if(activeRoute && activeRoute.planning && !activeRoute.noAutoStart && currentSpeedKmh > PLANNING_AUTO_START_KMH){
       try{ startPlannedDriving(); }catch(e){ console.warn("Auto-start jazdy nie powiódł się:", e); }
     }
 
@@ -13671,6 +13690,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     activeRoute = buildActiveRoute(route, source || "truck", { trafficDelayS: 0, planning: true });
     activeRoute.stops = ((source || "truck") === "truck" || source === "truck-easy") && lastTruckStops
       ? lastTruckStops.map(s => ({ lat: s.lat, lon: s.lon })) : null;
+    // edycja zaczęta w ruchu (np. „Zmień trasę” podczas jazdy): nie kończ jej automatycznie po przekroczeniu prędkości — koniec edycji tylko przyciskiem „Jedziemy”
+    activeRoute.noAutoStart = currentSpeedKmh > 3;
     clearViaMarkers();
     routeSpeedSegments = [];
     routeTrafficIncidents = [];
