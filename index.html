@@ -354,6 +354,18 @@
   /* przycisk widoku (3D / 2D): igła kompasu + podpis */
   #btnCompass{ flex-direction:column; gap:0; }
   #btnCompass #viewLabel{ font:800 10px/1 'Inter',system-ui,sans-serif; letter-spacing:.02em; margin-top:-1px; }
+
+
+
+/* przycisk „cała trasa”: po dotknięciu pokazuje „1×/2×/3×” i napełnia się „wodą” w ciągu 1 s (tyle czasu na kolejne dotknięcie) */
+#btnFitRoute{ overflow:hidden; }
+#btnFitRoute #fitTap{ position:absolute; inset:0; display:none; align-items:center; justify-content:center; border-radius:inherit; pointer-events:none; overflow:hidden; }
+#btnFitRoute.fit-counting #fitTap{ display:flex; }
+#btnFitRoute.fit-counting .locate-icon{ opacity:0; }
+#btnFitRoute #fitTap .fitWater{ position:absolute; left:0; right:0; bottom:0; height:0; background:linear-gradient(180deg, rgba(31,214,193,.85), rgba(20,150,170,.95)); border-top:2px solid rgba(255,255,255,.7); }
+#btnFitRoute #fitTap.run .fitWater{ animation:fitWaterFill 1s linear forwards; }
+#btnFitRoute #fitTap b{ position:relative; font:800 17px 'Space Grotesk','Inter',system-ui,sans-serif; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.65); font-variant-numeric:tabular-nums; }
+@keyframes fitWaterFill{ from{ height:0; } to{ height:100%; } }
   /* ---------- Nawigator: panel wyznaczania trasy ----------
      Szklana karta zadokowana przy dolnej krawędzi ekranu. Chowa się w dół
      po przeciągnięciu uchwytu #navDragHandle w dół albo po dotknięciu go / przycisku 🧭 —
@@ -1166,6 +1178,24 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   #pickTruckBtn svg{ display:block; width:100%; height:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.30)); }
   #pickTruckBtn:active{ transform:scale(.95); }
   #navPanel[data-navstate="picker"] #pickTruckBtn{ display:block; }
+
+
+/* opcje trasy (roboty, korki, płatne drogi, ciężarówka) schowane pod strzałką — mniej zasłaniają mapę */
+#pickOptBtn{ display:none; align-items:center; gap:6px; align-self:flex-start; margin:0 0 2px; padding:6px 10px 6px 4px; min-height:32px; border:0; background:transparent; color:var(--text-dim); font:600 12.5px 'Inter',system-ui,sans-serif; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#pickOptBtn .poChev{ display:inline-block; font-size:14px; transition:transform .15s; }
+#navPanel[data-navstate="picker"] #pickOptBtn{ display:flex; }
+#navPickEdit.opts-open #pickOptBtn .poChev{ transform:rotate(180deg); }
+#pickMid{ display:none !important; }
+#navPickEdit.opts-open #pickMid{ display:flex !important; }
+#pickTollRow{ display:flex; align-items:center; gap:8px; padding:7px 4px; font:500 13px/1.2 'Inter',system-ui,sans-serif; cursor:pointer; color:#14181c; -webkit-tap-highlight-color:transparent; }
+body.night #pickTollRow{ color:var(--text-main); }
+#pickTollRow input{ width:17px; height:17px; flex:0 0 auto; margin:0; accent-color:#1FD6C1; }
+
+/* ✕ w oknie wyboru trasy: w prawym górnym rogu, w linii z białym paskiem uchwytu, bez tła */
+#navPanel[data-navstate="picker"] .navHeader{ top:0; right:6px; }
+#navPanel[data-navstate="picker"] #navCloseBtn,
+body:not(.night) #navPanel[data-navstate="picker"] #navCloseBtn{ width:34px; height:26px; border-radius:8px; background:transparent; color:var(--text-dim); font-size:15px; }
+#navPanel[data-navstate="picker"] #pickSummary{ padding-right:0; }
   /* ---------- Animacja aligatora: ogon i łapy ruszają się tylko w trakcie jazdy (CSS, kilka elementów — lekkie) ---------- */
   @keyframes gTailWag{ from{ transform:rotate(-18deg); } to{ transform:rotate(18deg); } }
   @keyframes gLegStep{ from{ transform:rotate(-20deg) translateY(-1.6px); } to{ transform:rotate(20deg) translateY(1.6px); } }
@@ -2472,6 +2502,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     <circle cx="19" cy="5" r="2.3" fill="currentColor"/>
     <path d="M7.3 19H14a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h6.7"/>
   </svg>
+  <span id="fitTap" aria-hidden="true"><i class="fitWater"></i><b id="fitTapNum"></b></span>
 </div>
 
 <div id="poiAsk" class="poiCard" role="dialog" aria-live="polite" data-state="peek">
@@ -2889,8 +2920,10 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         <button id="pickAddMapBtn" type="button" title="Wskaż miejsce na mapie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.200 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.600" fill="#fff"/></svg>Na mapie</button>
         <div id="pickAddSuggestions" class="navSuggestions"></div>
       </div>
+      <button id="pickOptBtn" type="button" aria-expanded="false"><span class="poChev">▾</span><span>Opcje trasy</span></button>
       <div id="pickMid">
       <div id="pickChecks">
+        <label id="pickTollRow"><input type="checkbox" id="pickToll"><svg class="pickChkIco" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#e0a21b" stroke="#14181c" stroke-width="1.4"/><text x="12" y="16.4" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="12" fill="#14181c">£</text></svg><span>Unikaj płatnych dróg</span></label>
         <label id="pickTrafficRow"><input type="checkbox" id="pickTraffic"><svg class="pickChkIco" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 22 21H2z" fill="#f59e0b" stroke="#14181c" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.4 16.4h11.2M8.3 12.9h7.4" stroke="#14181c" stroke-width="1.6" stroke-linecap="round"/><path d="M7.7 18.6 10 16.4M11 18.6l2.3-2.2M14.3 18.6l2.3-2.2" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg><span>Roboty drogowe</span><small id="pickTrafficInfo"></small></label>
         <label id="pickMbRow"><input type="checkbox" id="pickMbTraffic"><svg class="pickChkIco" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="1.8" width="10" height="20.4" rx="4" fill="#2b333b" stroke="#dfe5ea" stroke-width="1"/><circle cx="12" cy="6.8" r="2.3" fill="#e5392f"/><circle cx="12" cy="12" r="2.3" fill="#ffb020"/><circle cx="12" cy="17.2" r="2.3" fill="#2fbf71"/></svg><span>Korki na trasie</span></label>
         <label id="pickNHRow"><input type="checkbox" id="pickNH"><span>Remonty dróg (National Highways)</span></label>
@@ -11714,10 +11747,23 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(fit){
       const all = (S ? S.coords : []).concat(O ? O.coords : []);
       if(all.length > 1){
-        const bounds = all.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(all[0], all[0]));
-        map.fitBounds(bounds, { padding: planFitPadding(), duration: 600, maxZoom: 17 });
+        fitMapToCoords(all, 17);
       }
     }
+  }
+  // WSPÓLNE dopasowanie widoku do trasy (planowanie, przycisk „cała trasa”, trasy z teleportu): te same odstępy i to samo zbliżenie
+  function fitMapToCoords(coords, maxZoom){
+    if(!map || !coords || coords.length < 2) return;
+    const bounds = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
+    const padding = planFitPadding(), mz = maxZoom || 17;
+    map.stop();      // przerwij trwający ruch kamery, żeby nie walczył z dopasowaniem
+    const cam = map.cameraForBounds(bounds, { padding, maxZoom: mz });
+    if(!cam){ map.fitBounds(bounds, { padding, pitch: 0, bearing: 0, duration: 700, maxZoom: mz }); return; }
+    map.easeTo({ center: cam.center, zoom: cam.zoom, pitch: 0, bearing: 0, duration: 700, essential: true });
+    // jeśli coś w trakcie ruchu przestawiło kamerę (zoom mniejszy niż wyliczony), ustaw widok jeszcze raz, bez animacji
+    map.once("moveend", () => {
+      if(map.getZoom() < cam.zoom - 0.3) map.jumpTo({ center: cam.center, zoom: cam.zoom, pitch: 0, bearing: 0 });
+    });
   }
   // odstępy dla fitBounds przy planowaniu: trasa ma zająć CAŁE wolne miejsce nad kartą nawigatora
   // (prędkościomierz, menu i Centruj są wtedy schowane, więc nic poza kartą nie zasłania mapy)
@@ -12162,6 +12208,26 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       if(changed && navUiState === "picker"){ showBanner("PARAMETRY POJAZDU", "Przeliczam trasę dla nowych wymiarów", false); planTruckRoute(); }
     }).observe(document.getElementById("navSettingsPanel"), { attributes: true, attributeFilter: ["class"] });
     pickTruckRefresh();
+  });
+
+  /* ---------- opcje trasy pod strzałką + haczyk „Unikaj płatnych dróg” ---------- */
+  safeInit("opcje trasy pod strzałką", () => {
+    const edit = document.getElementById("navPickEdit"), btn = document.getElementById("pickOptBtn");
+    btn.addEventListener("click", () => {
+      const open = edit.classList.toggle("opts-open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      if(typeof updateNavPanelPeek === "function") updateNavPanelPeek();
+    });
+    const cb = document.getElementById("pickToll"), seg = document.getElementById("tollSeg");
+    const sync = () => { cb.checked = !allowTolls; };
+    sync();
+    seg.addEventListener("click", sync);                       // zmiana w Ustawieniach → haczyk też się zmienia
+    cb.addEventListener("change", () => {
+      const b = seg.querySelector('button[data-toll="' + (cb.checked ? "free" : "paid") + '"]');
+      if(b) b.click();                                         // to samo co w Ustawieniach: zapis + oznaczenie dróg płatnych
+      sync();
+      if(navUiState === "picker"){ showBanner("DROGI PŁATNE", cb.checked ? "Przeliczam trasę bez płatnych dróg" : "Przeliczam trasę z płatnymi drogami", false); planTruckRoute(); }
+    });
   });
 
   // Dwa razy spacja w polu nazwy (start / cel) = przeskok do pola kodu pocztowego
@@ -13216,10 +13282,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       pendingRoutes.main ? pendingRoutes.main.coords : [],
       pendingRoutes.alt ? pendingRoutes.alt.coords : []
     );
-    if(allCoords.length > 1){
-      const bounds = allCoords.reduce((b,c) => b.extend(c), new maplibregl.LngLatBounds(allCoords[0], allCoords[0]));
-      map.fitBounds(bounds, { padding: planFitPadding(), duration: 600, maxZoom: 17 });
-    }
+    if(allCoords.length > 1) fitMapToCoords(allCoords, 17);
   }
 
   // krok 3: kierowca wybrał jedną z dwóch tras — włącz pełny ekran (jeśli jeszcze nie jest)
@@ -13621,34 +13684,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     followUser = false;
     updateLocateBtnVisibility();
     const c = (fromHere === true && routeRemainingFromHere()) || activeRoute.coords;
-    const bounds = c.reduce((b, pt) => b.extend(pt), new maplibregl.LngLatBounds(c[0], c[0]));
-    // Cała trasa ma się zmieścić w GÓRNEJ części ekranu: nad oknem nawigatora, przyciskiem "Centruj"
-    // i znakiem ograniczenia prędkości (po tym widoku prędkościomierz ustępuje "Centruj").
-    // Odstępy są minimalne, żeby przybliżenie było jak największe przy zachowaniu całej trasy.
-    const chromeH = getNavBottomChromeHeight() || 220;
-    const locateBtn = document.getElementById("btnLocate");
-    const sign = document.getElementById("limitSign");
-    let bottomPad;
-    if(isRouteShownUi()){
-      bottomPad = chromeH + 14;      // planowanie: prędkościomierz, znak i Centruj są schowane
-    } else {
-      bottomPad = chromeH + 14 + (locateBtn ? locateBtn.offsetHeight : 46) + 10;
-      if(sign && !sign.classList.contains("hidden")) bottomPad += sign.offsetHeight + 8;
-      bottomPad += 10;
-    }
-    const topPad = isRouteShownUi() ? 56 : 64;
-    const mapH = map.getContainer().clientHeight || window.innerHeight;
-    // zabezpieczenie: MapLibre nie wykona fitBounds, gdy odstępy zjadają cały ekran
-    bottomPad = Math.max(0, Math.min(bottomPad, mapH - topPad - 140));
-    const padding = { top: topPad, left: isRouteShownUi() ? 20 : 24, right: isRouteShownUi() ? 20 : 24, bottom: bottomPad };
-    map.stop();      // przerwij trwający ruch kamery, żeby nie walczył z dopasowaniem
-    const cam = map.cameraForBounds(bounds, { padding, maxZoom: 18 });
-    if(!cam){ map.fitBounds(bounds, { padding, pitch: 0, bearing: 0, duration: 700, maxZoom: 18 }); return; }
-    map.easeTo({ center: cam.center, zoom: cam.zoom, pitch: 0, bearing: 0, duration: 700, essential: true });
-    // jeśli coś w trakcie ruchu przestawiło kamerę (zoom wyszedł mniejszy niż wyliczony — trasa za daleko), ustaw widok jeszcze raz, bez animacji
-    map.once("moveend", () => {
-      if(map.getZoom() < cam.zoom - 0.3) map.jumpTo({ center: cam.center, zoom: cam.zoom, pitch: 0, bearing: 0 });
-    });
+    fitMapToCoords(c, 18);      // to samo dopasowanie co przy planowaniu trasy (js/25)
   }
 
   // koniec planowania: wyłącz edycję, włącz widok jazdy
@@ -14750,13 +14786,20 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   // przycisk „cała trasa”: 1× od pozycji do celu · 2× cała trasa · 3× trasy alternatywne stąd · przytrzymanie: ręczna zmiana trasy
   (function setupFitRouteGestures(){
     const btn = document.getElementById("btnFitRoute");
-    const LONG_MS = 600, MULTI_MS = 320;
+    const LONG_MS = 600, MULTI_MS = 1000;      // MULTI_MS = czas napełniania przycisku: tyle masz na kolejne dotknięcie
     let taps = 0, tapTimer = null, pressTimer = null, longFired = false;
-    const flush = () => { taps = 0; tapTimer = null; };
+    const tapEl = document.getElementById("fitTap"), tapNum = document.getElementById("fitTapNum");
+    const hideTap = () => { btn.classList.remove("fit-counting"); tapEl.classList.remove("run"); };
+    const flush = () => { taps = 0; tapTimer = null; hideTap(); };
+    const showTap = n => {      // „1×”, „2×”, „3×” + woda napełnia przycisk w ciągu sekundy (restart przy każdym dotknięciu)
+      tapNum.textContent = n + "×";
+      btn.classList.add("fit-counting");
+      tapEl.classList.remove("run"); void tapEl.offsetWidth; tapEl.classList.add("run");
+    };
     btn.addEventListener("pointerdown", () => {
       longFired = false; clearTimeout(pressTimer);
       pressTimer = setTimeout(() => {
-        longFired = true; taps = 0; clearTimeout(tapTimer);
+        longFired = true; taps = 0; clearTimeout(tapTimer); hideTap();
         if(navigator.vibrate) try{ navigator.vibrate(30); }catch(e){}
         startRouteEditFromHere();
       }, LONG_MS);
@@ -14765,11 +14808,13 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     btn.addEventListener("click", () => {
       if(longFired){ longFired = false; return; }
       taps++; clearTimeout(tapTimer);
-      // 1× działa OD RAZU (cała reszta trasy do celu na ekranie); kolejne dotknięcia w ciągu chwili: 2× cała trasa, 3× trasy alternatywne
-      if(taps === 1) fitActiveRouteToView(true);
-      else if(taps === 2) fitActiveRouteToView(false);
+      const n = taps;
+      // 1× działa OD RAZU (cała reszta trasy do celu na ekranie); kolejne dotknięcia w ciągu sekundy: 2× cała trasa, 3× trasy alternatywne
+      if(n === 1) fitActiveRouteToView(true);
+      else if(n === 2) fitActiveRouteToView(false);
       else { taps = 0; offerRoutesFromHere(); }
-      if(taps) tapTimer = setTimeout(flush, MULTI_MS);
+      showTap(n);
+      tapTimer = setTimeout(flush, MULTI_MS);
     });
     btn.addEventListener("contextmenu", e => e.preventDefault());
   })();
