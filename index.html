@@ -5833,19 +5833,7 @@ body:not(.night) #navPanel[data-navstate="nav"].compact #tsEta{ color:#13813a; }
     }
     return pts;
   }
-  // Przy przeładowaniu mapy kafelki dochodzą po kolei: stare (mniej dokładne) i nowe leżą na sobie, a rysowanie z takiego stanu daje „poplątaną”
-  // drogę. Dlatego geometrię odświeżamy dopiero, gdy wszystkie kafelki są załadowane (do ~4 s czekania, potem bez względu na wszystko);
-  // do tego czasu zostaje poprzedni, spójny rysunek.
-  let mwWaitN = 0, mwWaitT = 0;
   function mwRefresh(lat, lon, hdg){
-    let loaded = true;
-    try{ loaded = map.isSourceLoaded(mwVectorSource); }catch(e){}
-    if(!loaded && mwWaitN < 8){
-      mwWaitN++;
-      if(!mwWaitT) mwWaitT = setTimeout(() => { mwWaitT = 0; try{ motorwayAsphaltTick(true); }catch(e){} }, 500);
-      return;
-    }
-    mwWaitN = 0;
     mwRefreshAt = Date.now();
     const src = map.getSource(MW_SRC); if(!src) return;
     let feats = [];
