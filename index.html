@@ -11242,7 +11242,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
             if(bias && results.filter(hasFullAddress).length < 3) return fetchPoiNear(query, bias, signal).then(poi => poi.concat(results));
             return results;
           })
-          .catch(err => { if(err.message === "UNAUTHORIZED") return freeSrc(); throw err; });   // nieprawidłowy klucz → darmowa wyszukiwarka zamiast błędu
+          .catch(err => { if(err && err.name === "AbortError") throw err; return freeSrc(); });   // klucz odrzucony, limit, błąd sieci/TomTom lub blokada przeglądarki → darmowa wyszukiwarka zamiast błędu
       }
       src
         .then(results => dePostbox(query, bias, signal, results))
@@ -11291,7 +11291,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         .catch(err => {
           if(err.name === "AbortError") return;
           console.warn("Błąd wyszukiwania adresów:", err);
-          showNavError("Nie udało się pobrać podpowiedzi adresów.");
+          showNavError("Nie udało się pobrać podpowiedzi adresów" + (err && err.message ? " (" + String(err.message).slice(0, 60) + ")" : "") + ".");
         });
     }
 
