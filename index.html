@@ -2466,7 +2466,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 #navPanel[data-navstate="nav"].compact{ min-height:78px; padding:0; }
 #navPanel[data-navstate="nav"].compact #navDragHandle{ display:none; }
 #navPanel[data-navstate="nav"].compact #navRouteInfo{ padding:0; min-height:78px; display:flex; align-items:center; justify-content:center; }
-#navPanel[data-navstate="nav"].compact #navTripStats{ flex:1; min-width:0; align-items:center; justify-content:space-around; gap:10px; padding:8px 54px 8px 68px; cursor:default; }
+#navPanel[data-navstate="nav"].compact #navTripStats{ flex:1; min-width:0; align-items:center; justify-content:center; gap:26px; padding:8px 54px 8px 68px; cursor:default; }
 #navPanel[data-navstate="nav"].compact #navTripStats .ts{ align-items:center; text-align:center; }
 #navPanel[data-navstate="nav"].compact #navTripStats .ts b{ font-size:21px; line-height:1.1; text-align:center; white-space:nowrap; }
 /* kolory: czas = jasny, odległość = niebieskawy, godzina dojazdu = zielonkawa — łatwiej odróżnić na pierwszy rzut oka */
@@ -2483,6 +2483,17 @@ body:not(.night) #navPanel[data-navstate="nav"].compact #tsEta{ color:#13813a; }
 /* ✕ na stałe: zawsze po prawej, na środku wysokości okna */
 #navPanel[data-navstate="nav"].compact .navHeader{ top:50%; right:8px; transform:translateY(-50%); }
 #navPanel[data-navstate="nav"].compact #navCloseBtn{ width:38px; height:38px; }
+
+
+/* ===== Czas / odległość / godzina: te same kolory i podobne odstępy w całej aplikacji ===== */
+#pickSummary .sTime, #navChooseMainSub .sTime, #navRouteInfo.planning #tsTime{ color:#f2f4f5; }
+#pickSummary .sDist, #navChooseMainSub .sDist, #navRouteInfo.planning #tsDist{ color:#7cc4ff; }
+#pickSummary .sEta,  #navRouteInfo.planning #tsEta{ color:#8fe3a0; }
+body:not(.night) :is(#pickSummary .sTime, #navChooseMainSub .sTime, #navRouteInfo.planning #tsTime){ color:#0d1c24; }
+body:not(.night) :is(#pickSummary .sDist, #navChooseMainSub .sDist, #navRouteInfo.planning #tsDist){ color:#0b63b8; }
+body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#13813a; }
+#pickSummary .sTime, #pickSummary .sDist, #pickSummary .sEta, #navChooseMainSub .sTime, #navChooseMainSub .sDist{ margin-right:18px; white-space:nowrap; }
+#navRouteInfo.planning #navTripStats{ gap:26px; justify-content:center; }
 </style>
 </head>
 <body>
@@ -5296,6 +5307,30 @@ body:not(.night) #navPanel[data-navstate="nav"].compact #tsEta{ color:#13813a; }
       if(!id || /^mw-asphalt-/.test(id) || /shield|^uk-|^road-/i.test(id)) return;
       if(!map.hasImage(id)) map.addImage(id, { width:1, height:1, data:new Uint8Array(4) });
     });
+    // brak kafelków mapy (serwer OpenFreeMap nie odpowiada, brak internetu albo blokada): widoczny komunikat i automatyczne ponawianie,
+    // żeby pusta mapa nie wyglądała jak błąd aplikacji (trasa, GPS i panel działają bez kafelków)
+    { let errN = 0, errT0 = 0, warnEl = null, retryT = 0;
+      const hideWarn = () => { if(warnEl){ warnEl.remove(); warnEl = null; } };
+      const retry = () => {
+        retryT = 0; if(!warnEl) return;
+        try{ Object.entries(map.getStyle().sources || {}).forEach(([id, sc]) => { if(sc && sc.type === "vector"){ const src = map.getSource(id); if(src && src.reload) src.reload(); } }); }catch(e){}
+        retryT = setTimeout(retry, 12000);
+      };
+      map.on("error", e => {
+        if(!e || !e.tile) return;
+        const now = Date.now(); if(now - errT0 > 10000){ errT0 = now; errN = 0; }
+        if(++errN < 4) return;
+        if(!warnEl){
+          warnEl = document.createElement("div"); warnEl.id = "mapTileWarn";
+          warnEl.style.cssText = "position:fixed; left:12px; right:12px; bottom:120px; z-index:60; padding:9px 12px; border-radius:12px; background:rgba(120,60,0,.94); color:#fff; font:600 13px/1.35 'Inter',system-ui,sans-serif; text-align:center; box-shadow:0 4px 14px rgba(0,0,0,.4);";
+          warnEl.textContent = "Mapa nie może pobrać kafelków — serwer map (OpenFreeMap) nie odpowiada albo brak internetu. GPS i trasa działają. Ponawiam…";
+          warnEl.addEventListener("click", hideWarn);
+          document.body.appendChild(warnEl);
+        }
+        if(!retryT) retryT = setTimeout(retry, 8000);
+      });
+      map.on("idle", () => { errN = 0; if(warnEl && map.areTilesLoaded()) hideWarn(); });
+    }
     map.once("load", () => { map.once("idle", splashHide); setTimeout(splashHide, 4000); });      // logo znika, gdy mapa jest gotowa i narysowana (js/07)
     map.on("load", () => {
       try{ const L = map.getStyle().layers; satBaseTopId = L.length ? L[L.length - 1].id : null; }catch(e){}
@@ -11894,7 +11929,10 @@ body:not(.night) #navPanel[data-navstate="nav"].compact #tsEta{ color:#13813a; }
       if(S){      // czas · dystans · godzina przyjazdu (teraz + czas jazdy, bez postojów i przerw kierowcy)
         const eta = new Date(Date.now() + S.timeS * 1000).toLocaleTimeString("pl-PL", { hour:"2-digit", minute:"2-digit" });
         const tm = Math.max(1, Math.round(S.timeS / 60)), dur = tm >= 60 ? Math.floor(tm / 60) + "h " + (tm % 60) + "min" : tm + "min";      // skrót: 1h 23min
-        sum.textContent = `${dur} · ${metersToDistanceLabel(S.distanceM)} · ${eta}` + (typeof pickRestrictionNote === "function" ? pickRestrictionNote(S) : "");
+        sum.textContent = "";      // te same kolory co w oknie jazdy: czas jasny, dystans niebieski, godzina zielona
+        [["sTime", dur], ["sDist", metersToDistanceLabel(S.distanceM)], ["sEta", eta]].forEach(([c, t]) => { const e = document.createElement("span"); e.className = c; e.textContent = t; sum.appendChild(e); });
+        const note = typeof pickRestrictionNote === "function" ? pickRestrictionNote(S) : "";
+        if(note) sum.appendChild(document.createTextNode(note));
       } else sum.textContent = "";
     }
     if(fit){
@@ -13416,8 +13454,9 @@ body:not(.night) #navPanel[data-navstate="nav"].compact #tsEta{ color:#13813a; }
     if(pendingRoutes.main){
       mainBtn.classList.remove("unavailable");
       const delay = pendingRoutes.main.trafficDelayS;
-      mainSub.textContent = `${metersToDistanceLabel(pendingRoutes.main.distanceM)} · ${secondsToTimeLabel(pendingRoutes.main.timeS)}` +
-        (delay > 60 ? ` · +${Math.round(delay/60)} min w korkach` : "");
+      mainSub.textContent = "";
+      [["sTime", secondsToTimeLabel(pendingRoutes.main.timeS)], ["sDist", metersToDistanceLabel(pendingRoutes.main.distanceM)]].forEach(([c, t]) => { const e = document.createElement("span"); e.className = c; e.textContent = t; mainSub.appendChild(e); });
+      if(delay > 60) mainSub.appendChild(document.createTextNode(`+${Math.round(delay/60)} min w korkach`));
     } else {
       mainBtn.classList.add("unavailable");
       mainSub.textContent = "Niedostępna";
