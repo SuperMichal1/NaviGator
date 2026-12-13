@@ -20424,7 +20424,12 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     let remote = [], ok = false;
     try{
       const cols = kind === "reviews" ? "id,rating,body,author,created_at" : "id,data,path,created_at";
-      remote = await psRest("GET", `poi_${kind}?select=${cols}&${psBoxQuery(t)}&order=created_at.desc&limit=${kind === "reviews" ? 40 : 12}`) || [];
+      const q = c => `poi_${kind}?select=${c}&${psBoxQuery(t)}&order=created_at.desc&limit=${kind === "reviews" ? 40 : 12}`;
+      try{ remote = await psRest("GET", q(cols)) || []; }
+      catch(e1){
+        if(kind !== "photos") throw e1;
+        remote = await psRest("GET", q("id,data,created_at")) || [];      // baza bez kolumny „path” (nie wgrano sql/zdjecia_storage.sql) — pokaż przynajmniej zdjęcia zapisane jako tekst
+      }
       ok = true;
     }catch(e){ remote = []; }
     return { items: local.concat(remote), ok };
