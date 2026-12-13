@@ -10325,7 +10325,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     const title = e.name ? (e.city ? e.name + " - " + e.city : e.name) : (e.label || "Cel");
     const street = String(e.label || "").split(",").map(x => x.trim()).find(x => x && smartNorm(x) !== smartNorm(e.name || "") && x !== e.pc) || "";
     const sub = [(e.own ? "📍" : "🕘") + ((e.count || 1) > 1 ? " " + e.count + "×" : ""), e.fix ? "poprawiona pozycja" : "", e.name ? street : "", e.pc].filter(Boolean).join(" · ");
-    return { smart: true, _sid: e.id, _fixOrigs: e.fix ? e.fix.orig : undefined, _title: title, _sub: sub, poi: e.name ? { name: e.name } : undefined,
+    return { smart: true, _sid: e.id, _aliases: e.aliases, _fixOrigs: e.fix ? e.fix.orig : undefined, _title: title, _sub: sub, poi: e.name ? { name: e.name } : undefined,
       address: { freeformAddress: e.label || title, municipality: e.city, postalCode: e.pc }, position: { lat: e.lat, lon: e.lon } };
   }
 
@@ -10380,6 +10380,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
           const pa = smartPcKey(s.address && s.address.postalCode), pb = smartPcKey(r.address && r.address.postalCode);
           if(!pa || !pb || pa === pb) return true;
         }
+        if(s._aliases && s._aliases.length && r.poi && r.poi.name && haversine(s.position.lat, s.position.lon, p.lat, p.lon) < 300
+           && s._aliases.some(al => al.toLowerCase() === String(r.poi.name).toLowerCase() || (typeof namesMatch === "function" && namesMatch(al, r.poi.name)))) return true;   // to stara nazwa poprawionej firmy
         if(haversine(s.position.lat, s.position.lon, p.lat, p.lon) >= SMART_SAME_M) return false;
         const a = s.poi && s.poi.name, b = r.poi && r.poi.name;
         return !a || !b || namesMatch(a, b);
@@ -10493,6 +10495,9 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       const list = smartLoad(), parsed = smartParseLabel(d.address || "");
       let e = list.find(x => haversine(x.lat, x.lon, d.lat, d.lon) < SMART_SAME_M || smartSameCompany(x, { name: d.name, label: d.address, pc: parsed.pc, lat: d.lat, lon: d.lon }));
       if(!e){ e = { id: smartNewId(), name: d.name, city: "", pc: "", label: d.address, lat: d.lat, lon: d.lon, count: 1, ts: Date.now() }; list.push(e); }
+      { const al = (e.aliases || []).slice();      // stare nazwy tej firmy (z TomTom/Photon/OSM) — żeby stary wynik z wyszukiwarki nie wracał obok poprawionego
+        [d.oldName, e.name].forEach(x => { x = String(x || "").trim(); if(x && x !== d.name && !al.some(a => a.toLowerCase() === x.toLowerCase())) al.push(x); });
+        e.aliases = al.slice(-6); }
       e.name = d.name; e.label = d.address; e.addrSet = true; e.own = true;
       if(parsed.pc) e.pc = parsed.pc;
       if(parsed.city) e.city = parsed.city;
@@ -17693,8 +17698,8 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         if(mode === "hide"){ hidePoiAsk(); showBanner("NAZWA USUNIĘTA", t.name + warn, false); return; }
         t.name = newName; $e("poiAskName").textContent = newName;
       }
-      if(mode === "save" && addrChanged){   // adres: zapamiętaj też lokalnie w pamięci podpowiedzi (działa nawet bez kolumny w bazie) i odśwież kartę
-        if(newAddr && typeof smartSetAddress === "function") smartSetAddress({ name: t.name, lat: t.lat, lon: t.lon, address: newAddr });
+      if(mode === "save" && (addrChanged || newAddr)){   // adres: zapamiętaj też lokalnie w pamięci podpowiedzi (działa nawet bez kolumny w bazie) i odśwież kartę
+        if(newAddr && typeof smartSetAddress === "function") smartSetAddress({ name: t.name, oldName: (t.ref && t.ref.osmName) || t.origName || "", lat: t.lat, lon: t.lon, address: newAddr });
         t.address = newAddr; if(newAddr) $e("poiAskAddr").textContent = newAddr;
       }
       showBanner(addrChanged ? "NAZWA I ADRES ZAPISANE" : "NAZWA ZAPISANA", t.name + warn, false);
@@ -20824,7 +20829,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
         if(kind === "poi"){
           psRenamesLoad();
           if(nameCh){ t.origName = t.origName || t.name; t.name = vals.newName || t.origName; $p("poiAskName").textContent = t.name; }
-          if(addrCh){ if(addrIn && typeof smartSetAddress === "function") smartSetAddress({ name: t.name, lat: t.lat, lon: t.lon, address: addrIn }); t.address = addrIn; if(addrIn) $p("poiAskAddr").textContent = addrIn; }
+          if(addrCh || nameCh || addrIn){ if(addrIn && typeof smartSetAddress === "function") smartSetAddress({ name: t.name, oldName: t.origName || "", lat: t.lat, lon: t.lon, address: addrIn }); t.address = addrIn; if(addrIn) $p("poiAskAddr").textContent = addrIn; }
         }else if((nameCh || addrCh) && typeof saveEdit === "function") await saveEdit("save");      // firma z OSM / nazwa kierowców: zapis nazwy i adresu jak dotąd (js/44)
         if(how === "noname") showBanner("NAZWA TYLKO NA TYM URZĄDZENIU", "Dane zapisane dla wszystkich, ale baza nie ma kolumny new_name — uruchom sql/poi_sheet.sql", false);
         else showBanner(how === "remote" ? "DANE ZAPISANE" : "ZAPISANO LOKALNIE", how === "remote" ? "Widzą je wszyscy kierowcy" : ((psWriteErr || "Brak połączenia z bazą") + " — zapis tylko na tym urządzeniu"), false);
