@@ -2463,16 +2463,23 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
 
 
 /* ===== Okno jazdy: na stałe „zwinięte” — wysoki przycisk Po drodze z lewej, duże wyśrodkowane czasy, ✕ na stałe ===== */
-#navPanel[data-navstate="nav"].compact{ min-height:64px; padding:0; }
+#navPanel[data-navstate="nav"].compact{ min-height:78px; padding:0; }
 #navPanel[data-navstate="nav"].compact #navDragHandle{ display:none; }
-#navPanel[data-navstate="nav"].compact #navRouteInfo{ padding:0; min-height:64px; display:flex; align-items:center; justify-content:center; }
-#navPanel[data-navstate="nav"].compact #navTripStats{ flex:1; align-items:center; justify-content:space-around; gap:14px; padding:8px 52px 8px 66px; cursor:default; }
+#navPanel[data-navstate="nav"].compact #navRouteInfo{ padding:0; min-height:78px; display:flex; align-items:center; justify-content:center; }
+#navPanel[data-navstate="nav"].compact #navTripStats{ flex:1; min-width:0; align-items:center; justify-content:space-around; gap:10px; padding:8px 54px 8px 68px; cursor:default; }
 #navPanel[data-navstate="nav"].compact #navTripStats .ts{ align-items:center; text-align:center; }
-#navPanel[data-navstate="nav"].compact #navTripStats .ts b{ font-size:27px; line-height:1.1; text-align:center; }
+#navPanel[data-navstate="nav"].compact #navTripStats .ts b{ font-size:21px; line-height:1.1; text-align:center; white-space:nowrap; }
+/* kolory: czas = jasny, odległość = niebieskawy, godzina dojazdu = zielonkawa — łatwiej odróżnić na pierwszy rzut oka */
+#navPanel[data-navstate="nav"].compact #tsTime{ color:#f2f4f5; }
+#navPanel[data-navstate="nav"].compact #tsDist{ color:#7cc4ff; }
+#navPanel[data-navstate="nav"].compact #tsEta{ color:#8fe3a0; }
+body:not(.night) #navPanel[data-navstate="nav"].compact #tsTime{ color:#0d1c24; }
+body:not(.night) #navPanel[data-navstate="nav"].compact #tsDist{ color:#0b63b8; }
+body:not(.night) #navPanel[data-navstate="nav"].compact #tsEta{ color:#13813a; }
 /* przycisk Po drodze: wysoki, od góry do dołu okna, po lewej; ikony jedna pod drugą: paliwo, parking, punkt */
 #navPanel[data-navstate="nav"].compact #navAlongRow{ display:block; position:absolute; left:8px; top:6px; bottom:6px; margin:0; z-index:2; }
 #navPanel[data-navstate="nav"].compact #navAlongBtn{ height:100%; width:46px; min-height:0; padding:4px 0; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:space-evenly; gap:0; }
-#navPanel[data-navstate="nav"].compact #navAlongBtn svg{ width:22px; height:22px; }
+#navPanel[data-navstate="nav"].compact #navAlongBtn svg{ width:20px; height:20px; flex:0 0 auto; }
 /* ✕ na stałe: zawsze po prawej, na środku wysokości okna */
 #navPanel[data-navstate="nav"].compact .navHeader{ top:50%; right:8px; transform:translateY(-50%); }
 #navPanel[data-navstate="nav"].compact #navCloseBtn{ width:38px; height:38px; }
@@ -5826,7 +5833,19 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     }
     return pts;
   }
+  // Przy przeładowaniu mapy kafelki dochodzą po kolei: stare (mniej dokładne) i nowe leżą na sobie, a rysowanie z takiego stanu daje „poplątaną”
+  // drogę. Dlatego geometrię odświeżamy dopiero, gdy wszystkie kafelki są załadowane (do ~4 s czekania, potem bez względu na wszystko);
+  // do tego czasu zostaje poprzedni, spójny rysunek.
+  let mwWaitN = 0, mwWaitT = 0;
   function mwRefresh(lat, lon, hdg){
+    let loaded = true;
+    try{ loaded = map.isSourceLoaded(mwVectorSource); }catch(e){}
+    if(!loaded && mwWaitN < 8){
+      mwWaitN++;
+      if(!mwWaitT) mwWaitT = setTimeout(() => { mwWaitT = 0; try{ motorwayAsphaltTick(true); }catch(e){} }, 500);
+      return;
+    }
+    mwWaitN = 0;
     mwRefreshAt = Date.now();
     const src = map.getSource(MW_SRC); if(!src) return;
     let feats = [];
@@ -10825,6 +10844,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if((w === "distribution") && /\b(r|n)?dc\b/.test(text)) return true;
     if(/\d/.test(w)) return /[a-z]/.test(w) && text.replace(/ /g, "").includes(w);    // kody typu BHX4 („BHX 4”) — bez zgadywania
     if(strict || w.length < 4) return false;
+    if(w.length >= 9 && tokens.some(t => t.length >= 6 && w.startsWith(t))) return true;    // słowa sklejone / z doklejoną literówką: „nottinghamail” zawiera „nottingham”
     if(w.length === 4) return tokens.some(t => t.length === 4 && t[0] === w[0] && [...t].sort().join("") === [...w].sort().join("") && wordDistance(w, t) === 1);   // krótkie słowa: tylko przestawione litery (Ceva ≠ Cera)
     const max = w.length >= 8 ? 2 : 1;
     return tokens.some(t => (t[0] === w[0] || t[1] === w[0]) && Math.abs(t.length - w.length) <= max && wordDistance(w, t) <= max);
@@ -10833,6 +10853,15 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
   function preferStrict(query, list){
     const s = list.filter(r => hasAllQueryWords(query, r, true));
     return s.length ? s : list;
+  }
+  // ile słów zapytania pasuje do wyniku — gdy nic nie pasuje do wszystkich, wyżej idzie ten, który trafia w więcej słów (miasto + nazwa)
+  function queryHitCount(query, r){
+    const words = searchNorm(query).split(" ").filter(w => w.length >= 2 && !QUERY_SKIP_WORDS.includes(w));
+    const a = r.address || {};
+    const text = searchNorm([r.poi && r.poi.name, a.municipality, a.postalCode, a.streetName,
+      r.local ? "" : a.localName, r.local ? "" : a.freeformAddress].filter(Boolean).join(" "));
+    const tokens = text.split(" ");
+    return words.reduce((n, w) => n + (queryWordHit(w, text, tokens, false) ? 1 : 0), 0);
   }
   function hasAllQueryWords(query, r, strict){
     const words = searchNorm(query).split(" ").filter(w => w.length >= 2 && !QUERY_SKIP_WORDS.includes(w));
@@ -11261,7 +11290,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
             ? (list => list.filter(r => r.position).map((r, i) => [haversine(pcBias.lat, pcBias.lon, r.position.lat, r.position.lon) - (r.local ? 2500 : 0), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]))
             : (list => list.map((r, i) => {
                 // pełne dopasowanie słów: TomTom z pełnym adresem → baza kierowców (od najbliższej) → reszta pełnych; niżej częściowe jak dotąd
-                if(!hasAllQueryWords(query, r)) return [1, addrRank(r), 0, i, r];
+                if(!hasAllQueryWords(query, r)) return [1, -queryHitCount(query, r), addrRank(r), i, r];
                 const sub = r._depot ? -1 : r.local ? 1 : (addrRank(r) === 0 ? 0 : 2);
                 return [0, sub, (r.local && bias) ? haversine(bias.lat, bias.lon, r.position.lat, r.position.lon) : 0, i, r];
               }).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]).map(x => x[4]));
@@ -18145,7 +18174,7 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(r.closure){
       const unc = r.nhUid && !r.confirmed;
       $d("detourTitle").textContent = (unc ? "⛔ Zamknięcie za " : "⛔ Droga zamknięta za ") + ukDistMiles(Math.max(0, d));
-      $d("detourText").textContent = unc ? "Według National Highways. Czy droga jest zamknięta w Twoim kierunku?" : "Zamknięcie na Twojej trasie.";
+      $d("detourText").textContent = (unc ? "Według National Highways. Czy droga jest zamknięta w Twoim kierunku?" : "Zamknięcie na Twojej trasie.") + (r.flow && r.flow.note ? " " + r.flow.note : "");
       $d("detourSkip").textContent = unc ? "Nie, jadę dalej" : "Jadę dalej";
     } else {
       $d("detourTitle").textContent = "⚠ " + DETOUR_KIND[r.kind] + " za " + ukDistMiles(Math.max(0, d));
@@ -18417,6 +18446,11 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
       box.appendChild(st); box.appendChild(h); box.appendChild(d1);
       if(mins){ const d2 = document.createElement("div"); d2.style.cssText = "margin-top:1px;font-weight:600;color:#333;font-size:14px"; d2.textContent = "opóźnienie ok. " + mins + " min"; box.appendChild(d2); }
       const c = document.createElement("div"); c.style.cssText = "margin-top:4px;color:#777;font-size:11px"; c.textContent = "TomTom"; box.appendChild(c);
+      if(blocked && ll){      // zamknięcie: sprawdź, czy ruch tam faktycznie stoi
+        const la = Array.isArray(ll) ? ll[1] : ll.lat, lo = Array.isArray(ll) ? ll[0] : ll.lng;
+        const vl = document.createElement("div"); vl.style.cssText = "margin-top:5px;font-size:12px;color:#555"; vl.textContent = "Sprawdzam ruch…"; box.insertBefore(vl, c);
+        trVerifyClosure([[la, lo]]).then(v => { vl.textContent = v.note || "Brak danych o prędkości ruchu w tym miejscu."; vl.style.fontWeight = v.note ? "700" : "400"; vl.style.color = v.state === "flowing" ? "#b45309" : (v.state === "closed" ? "#b3261e" : "#555"); });
+      }
       if(trPopup) trPopup.remove();
       trPopup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, maxWidth: "280px", offset: 18 }).setLngLat(ll).setDOMContent(box).addTo(map);
       if(typeof popupAutoClose === "function") popupAutoClose(trPopup, box);
@@ -18502,6 +18536,44 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
        .finally(() => { trBusy = false; });
   }
 
+  /* ---------- czy zamknięcie jest prawdziwe? prędkość ruchu w miejscu zamknięcia (TomTom Flow Segment Data) ----------
+     Źródła (National Highways, TomTom Incidents) czasem trzymają zamknięcie dłużej, niż trwa. Sprawdzamy 3 punkty odcinka (początek, środek, koniec):
+     ruch stoi / droga oznaczona jako zamknięta → „potwierdzone”; ruch płynie normalnie → „zamknięcie może być nieaktualne”; brak danych → bez oceny. */
+  const trFlowCache = new Map();
+  let trFlowOffUntil = 0;
+  function trFlowAt(lat, lon){
+    const key = lat.toFixed(4) + "," + lon.toFixed(4), hit = trFlowCache.get(key);
+    if(hit && Date.now() - hit.t < 3 * 60 * 1000) return hit.p;
+    const path = `/traffic/services/4/flowSegmentData/absolute/10/json?point=${lat.toFixed(5)},${lon.toFixed(5)}&unit=MPH`;
+    let req;
+    if(tomtomApiKey) req = fetch("https://api.tomtom.com" + path + "&key=" + encodeURIComponent(tomtomApiKey));
+    else if(trHasDb() && Date.now() > trFlowOffUntil)
+      req = fetch(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: supaHeaders(null, { "Accept": "application/json" }) })
+        .then(r => { if(r.status === 503 || r.status === 404 || r.status === 400){ trFlowOffUntil = Date.now() + 30 * 60 * 1000; throw new Error("NOFLOW"); } return r; });   // serwer jeszcze bez obsługi (sql/tt-proxy.ts) albo bez klucza
+    else return Promise.resolve(null);
+    const pr = req.then(r => r.ok ? r.json() : null).then(d => {
+      const f = d && d.flowSegmentData; if(!f) return null;
+      return { cur: Number(f.currentSpeed), free: Number(f.freeFlowSpeed), conf: Number(f.confidence), closed: f.roadClosure === true };
+    }).catch(() => null);
+    trFlowCache.set(key, { t: Date.now(), p: pr });
+    return pr;
+  }
+  // pts: [[lat, lon], ...] → { state: "closed" | "flowing" | "unknown", speed, note }
+  function trVerifyClosure(pts){
+    const work = Promise.all(pts.map(q => trFlowAt(q[0], q[1]))).then(list => {
+      const ok = list.filter(x => x && isFinite(x.cur) && isFinite(x.free) && x.free > 0);
+      if(!ok.length) return { state: "unknown", speed: null, note: "" };
+      const stopped = ok.filter(x => x.closed || x.cur <= 5 || x.cur <= 0.1 * x.free);
+      const flowing = ok.filter(x => !x.closed && x.conf >= 0.5 && x.cur >= Math.max(20, 0.5 * x.free));
+      const avg = Math.round(ok.reduce((a, x) => a + x.cur, 0) / ok.length);
+      if(stopped.length >= Math.ceil(ok.length / 2)) return { state: "closed", speed: avg, note: "Dane o ruchu potwierdzają: ruch tam stoi (" + avg + " mph)." };
+      if(flowing.length >= Math.ceil(ok.length / 2) && flowing.length === ok.length - stopped.length)
+        return { state: "flowing", speed: avg, note: "Uwaga: dane o ruchu pokazują płynny ruch (" + avg + " mph) — zamknięcie może być nieaktualne." };
+      return { state: "unknown", speed: avg, note: "" };
+    }).catch(() => ({ state: "unknown", speed: null, note: "" }));
+    return Promise.race([work, new Promise(res => setTimeout(() => res({ state: "unknown", speed: null, note: "" }), 3500))]);
+  }
+
   // zamknięta droga: pytanie „zaproponować objazd?” (karta js/46) — zaraz po wykryciu oraz ponownie 5 mil przed zamknięciem
   const TR_CLOSE_ASK_M = 5 * 1609.344, trClosureR = new Map();
   function trClosure(f, d, cum){
@@ -18512,10 +18584,17 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     if(!stage) return;
     let r = trClosureR.get(f.id);
     if(!r || r.route !== activeRoute){ r = { route: activeRoute, kind: "closure", closure: true, sev: "danger", along: cum[f.i0], to: cum[f.i1], lat: f.mid[1], lon: f.mid[0], said: {}, nhUid: f.uid || null, confirmed: f.confirmed !== false }; trClosureR.set(f.id, r); }
-    detourOffer(r, d);
-    guideSay(r.nhUid && !r.confirmed
-      ? "Uwaga! Za " + guideSpeakDist(Math.max(50, d), true) + " zamknięcie drogi według National Highways. Czy droga jest zamknięta w Twoim kierunku? Dotknij Tak, objazd."
-      : "Uwaga! Za " + guideSpeakDist(Math.max(50, d), true) + " droga zamknięta. Czy zaproponować objazd? Dotknij Tak, szukaj.", 2);
+    const rt = activeRoute, c = rt.coords, pts = [f.mid, c[f.i0], c[f.i1]].filter(Boolean).map(q => [q[1], q[0]]);
+    trVerifyClosure(pts).then(v => {      // najpierw sprawdź, czy ruch tam faktycznie stoi (do 3,5 s), potem karta i komunikat głosowy
+      if(activeRoute !== rt) return;
+      r.flow = v; detourOffer(r, d);
+      const dist = guideSpeakDist(Math.max(50, d), true);
+      guideSay(v.state === "flowing"
+        ? "Uwaga! Za " + dist + " zgłoszono zamknięcie drogi, ale dane o ruchu pokazują płynny ruch. Sprawdź na miejscu."
+        : (r.nhUid && !r.confirmed
+          ? "Uwaga! Za " + dist + " zamknięcie drogi według National Highways." + (v.state === "closed" ? " Dane o ruchu to potwierdzają." : "") + " Czy droga jest zamknięta w Twoim kierunku? Dotknij Tak, objazd."
+          : "Uwaga! Za " + dist + " droga zamknięta." + (v.state === "closed" ? " Dane o ruchu to potwierdzają." : "") + " Czy zaproponować objazd? Dotknij Tak, szukaj."), 2);
+    });
   }
 
   // --- alerty 3 mile przed robotami / dużym korkiem
@@ -21693,11 +21772,26 @@ body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height:
     slight_right: '<g transform="rotate(35 12 22)"><path d="M12 22V5M6 11l6-6 6 6"/></g>',
     reverse: '<path d="M7 22V10a5 5 0 0 1 10 0v6M13 12l4 5 4-5"/>'
   };
+  // pas z kilkoma kierunkami = jedna czytelna strzałka z odgałęzieniem (a nie kilka strzałek nałożonych na siebie)
+  const LANE_COMBO = {
+    tl:  '<path d="M15 22V4M10 9l5-5 5 5"/><path d="M15 20.5a4 4 0 0 0-4-4H6M9.5 13L6 16.5l3.5 3.5"/>',                  // prosto + lewo
+    tr:  '<path d="M9 22V4M4 9l5-5 5 5"/><path d="M9 20.5a4 4 0 0 1 4-4h5M14.5 13L18 16.5l-3.5 3.5"/>',                   // prosto + prawo
+    lr:  '<path d="M12 22v-3"/><path d="M12 19a4 4 0 0 0-4-4H5M8.5 11.5L5 15l3.5 3.5"/><path d="M12 19a4 4 0 0 1 4-4h3M15.5 11.5L19 15l-3.5 3.5"/>',   // lewo + prawo
+    tlr: '<path d="M12 22V4M7 9l5-5 5 5"/><path d="M12 20a4 4 0 0 0-4-4H5M8 12.5L4.5 16 8 19.5"/><path d="M12 20a4 4 0 0 1 4-4h3M16 12.5l3.5 3.5-3.5 3.5"/>'  // lewo + prosto + prawo
+  };
   function laneArrowSvg(tokens){
     const key = t => t === "sharp_left" ? "left" : t === "sharp_right" ? "right" : t;
     const uniq = []; (tokens.length ? tokens : ["through"]).forEach(t => { const k = key(t); if(LANE_ARROW[k] && uniq.indexOf(k) < 0) uniq.push(k); });
     if(!uniq.length) uniq.push("through");
-    return uniq.map(k => LANE_ARROW[k]).join("");
+    if(uniq.length === 1) return LANE_ARROW[uniq[0]];
+    const hasT = uniq.indexOf("through") >= 0, hasL = uniq.some(k => k === "left" || k === "slight_left"), hasR = uniq.some(k => k === "right" || k === "slight_right");
+    if(hasT && hasL && hasR) return LANE_COMBO.tlr;
+    if(hasT && hasL) return LANE_COMBO.tl;
+    if(hasT && hasR) return LANE_COMBO.tr;
+    if(hasL && hasR) return LANE_COMBO.lr;
+    if(hasL) return LANE_ARROW.left;
+    if(hasR) return LANE_ARROW.right;
+    return LANE_ARROW[uniq[0]];
   }
   function guideLanesHtml(step, g, dist){
     if(dist > LANE_SHOW_M) return "";
