@@ -2237,6 +2237,8 @@ body.night .psHrsRow input[type=time]{ color-scheme:dark; }
 #brkCard{ bottom:calc(env(safe-area-inset-bottom, 0px) + 14px); z-index:255; padding:12px; border:2px solid #f5a623; }
 #brkCard .brkTxt{ font-size:15px; line-height:1.4; white-space:pre-line; }
 :is(#shareAsk, #brkCard) .shTitle{ font-weight:800; font-size:17px; }
+#shareAsk .shHead{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#shareAsk .shSV{ flex:0 0 auto; width:42px; height:42px; margin:-4px -2px -4px 0; border-radius:12px; border:1px solid var(--panel-border); background:transparent; color:inherit; display:flex; align-items:center; justify-content:center; }
 #shareAsk .shAddr{ font-size:14px; opacity:.8; line-height:1.3; }
 #shareAsk .shAddr:empty{ display:none; }
 :is(#shareAsk, #brkCard) .shBtns{ display:flex; gap:10px; }
@@ -2824,7 +2826,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
 </div>
 
 <div id="shareAsk" role="dialog" aria-live="polite">
-  <div class="shTitle">Udostępnić tę lokalizację?</div>
+  <div class="shHead"><div class="shTitle">Udostępnić tę lokalizację?</div><button type="button" id="shareSV" class="shSV" aria-label="Widok z drogi (Street View)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="5.5" r="2.6" fill="currentColor"/><path d="M12 9.5c-2.6 0-4.2 1.4-4.2 3.6V16h1.7v5.5h5V16h1.7v-2.9c0-2.2-1.6-3.6-4.2-3.600Z" fill="currentColor"/></svg></button></div>
   <div class="shAddr" id="shareAddr"></div>
   <div class="shBtns"><button type="button" id="shareNo">Anuluj</button><button type="button" id="shareYes" class="go">Udostępnij</button></div>
 </div>
@@ -11090,6 +11092,13 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     writePlaceList(FAV_KEY, favorites);
     return true;
   }
+  // MIEJSCE PRACY (baza): trasa zaczęta z pracy sprawdza utrudnienia na drodze powrotnej (js/49b nhBackWanted), z innego miejsca nie
+  const WORK_KEY = "nawigator_work_v1", WORK_NEAR_M = 1500;
+  function workGet(){
+    try{ const w = JSON.parse(localStorage.getItem(WORK_KEY) || "null"); return w && typeof w.lat === "number" && typeof w.lon === "number" ? w : null; }catch(e){ return null; }
+  }
+  function workSet(p){ try{ if(p) localStorage.setItem(WORK_KEY, JSON.stringify({ name: p.name || p.label, label: p.label, lat: p.lat, lon: p.lon })); else localStorage.removeItem(WORK_KEY); }catch(e){} }
+  function workNear(lat, lon){ const w = workGet(); return !!w && haversine(w.lat, w.lon, lat, lon) <= WORK_NEAR_M; }
   function recordHistory(d){              // wywoływane przy starcie trasy
     if(!d || typeof d.lat !== "number" || typeof d.lon !== "number") return;
     if(d.moved && d.orig && !d.fixSaved){ if(addrFixSave(d)) d.fixSaved = true; }   // pinezka przesunięta ręcznie, trasa ruszyła → zapamiętaj poprawkę (js/23b)
@@ -11172,7 +11181,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       if(!favs.length && !hist.length){ box.classList.add("open", "saved"); return; }
       const tabs = document.createElement("div");
       tabs.className = "navSavedTabs";
-      [["hist", "🕘 Historia (" + destHistory.length + ")"], ["fav", "⭐ Ulubione (" + favs.length + ")"]].forEach(([id, txt]) => {
+      [["hist", "🕘 Historia (" + destHistory.length + ")"], ["fav", "⭐ Ulubione (" + favs.length + ")"], ["work", "💼 Praca"]].forEach(([id, txt]) => {
         const b = document.createElement("button");
         b.type = "button"; b.textContent = txt; b.className = savedTab === id ? "active" : "";
         b.addEventListener("click", e => { e.stopPropagation(); savedTab = id; renderSaved(); });
@@ -11185,13 +11194,15 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         b.addEventListener("click", e => { e.stopPropagation(); fn(); });
         return b;
       };
+      const setWork = it => { workSet(it); savedTab = "work"; renderSaved(); showBanner("💼 MIEJSCE PRACY", it.name || it.label, false); };
       const row = (it, kind) => {
         const el = document.createElement("div");
         el.className = "navSuggestion navSaved";
         el.innerHTML = '<div class="savedMain"><div class="addr1"></div><div class="addr2"></div></div><div class="savedBtns"></div>';
         const hasName = it.name && it.name !== it.label;
-        el.querySelector(".addr1").textContent = (kind === "fav" ? "⭐ " : "🕘 ") + (it.name || it.label);
-        el.querySelector(".addr2").textContent = kind === "fav"
+        el.querySelector(".addr1").textContent = (kind === "fav" ? "⭐ " : kind === "work" ? "💼 " : "🕘 ") + (it.name || it.label);
+        el.querySelector(".addr2").textContent = kind === "work" ? (hasName ? it.label : "")
+          : kind === "fav"
           ? (it.note ? "📝 " + it.note : (hasName ? it.label : ""))
           : (hasName ? it.label + " · " : "") + agoLabel(it.ts) + (it.count > 1 ? " · " + it.count + "×" : "");
         { const nameOnly = !hasName && !/\d|,/.test(String(it.label || ""));      // wpis ma tylko nazwę firmy → adres dociągamy z mapy
@@ -11200,7 +11211,10 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
             adrReverseFill({ lat: it.lat, lon: it.lon }, it.name || it.label, t => { if(el.isConnected) a2.textContent = kind === "fav" ? t : t + " · " + agoLabel(it.ts) + (it.count > 1 ? " · " + it.count + "×" : ""); });
           } }
         const btns = el.querySelector(".savedBtns");
-        if(kind === "fav"){
+        if(kind === "work"){
+          btns.appendChild(mkBtn("🗑", "Usuń miejsce pracy", () => { if(!confirm("Usunąć miejsce pracy?")) return; workSet(null); renderSaved(); }));
+        } else if(kind === "fav"){
+          btns.appendChild(mkBtn("💼", "To moja praca", () => setWork(it)));
           btns.appendChild(mkBtn("⋮", "Opcje", () => { favMenuFor = favMenuFor === it ? null : it; renderSaved(); }));
           if(favMenuFor === it){      // menu opcji: zmiana nazwy, kolejność, usunięcie
             const m = document.createElement("div"); m.className = "favMenu";
@@ -11224,6 +11238,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
             el.appendChild(m);
           }
         } else {
+          btns.appendChild(mkBtn("💼", "To moja praca", () => setWork(it)));
           btns.appendChild(mkBtn(findFav(it) ? "⭐" : "☆", findFav(it) ? "Usuń z ulubionych" : "Dodaj do ulubionych", () => { toggleFavorite(it); renderSaved(); refreshDestFavBtn(); }));
           btns.appendChild(mkBtn("✕", "Usuń z historii", () => {
             destHistory = destHistory.filter(x => x !== it); writePlaceList(HIST_KEY, destHistory); smartForget(it); renderSaved();
@@ -11236,11 +11251,12 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         });
         box.appendChild(el);
       };
-      const list = savedTab === "fav" ? favs : hist;
+      const wk = workGet();
+      const list = savedTab === "fav" ? favs : savedTab === "work" ? (wk ? [wk] : []) : hist;
       if(list.length) list.forEach(x => row(x, savedTab));
       else {
         const e = document.createElement("div"); e.className = "navSavedEmpty";
-        e.textContent = savedTab === "fav" ? "Brak ulubionych — dotknij ☆ przy wybranym celu." : "Historia jest pusta.";
+        e.textContent = savedTab === "fav" ? "Brak ulubionych — dotknij ☆ przy wybranym celu." : savedTab === "work" ? "Brak miejsca pracy — dotknij 💼 przy wpisie w Historii lub Ulubionych." : "Historia jest pusta.";
         box.appendChild(e);
       }
       box.classList.add("open", "saved");
@@ -19193,11 +19209,20 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     out.sort((a, b) => (a.k === "closure" ? 0 : 1) - (b.k === "closure" ? 0 : 1) || b.i - a.i);
     return out;
   }
+  // Powrót sprawdzamy tylko dla trasy z pracy do kogoś innego (praca → dostawa). Bez ustawionej pracy — jak dawniej, zawsze.
+  function nhBackWanted(route){
+    try{
+      if(typeof workGet !== "function" || !workGet()) return true;
+      const c = route && route.coords; if(!c || !c.length) return true;
+      const a = c[0], b = c[c.length - 1];
+      return workNear(a[1], a[0]) && !workNear(b[1], b[0]);
+    }catch(e){ return true; }
+  }
   let nhBackSig = "";
   function nhBackRender(tg){
     try{
       const box = nhEl("pickNHBack"); if(!box) return;
-      const list = tg && tg.picker ? nhBackHits(tg.route) : [];
+      const list = tg && tg.picker && nhBackWanted(tg.route) ? nhBackHits(tg.route) : [];
       if(!list.length){ box.style.display = "none"; box.classList.remove("open"); nhBackSig = ""; return; }
       box.style.display = "block";
       const sig = list.map(h => h.uid).join(",");
@@ -25429,16 +25454,17 @@ safeInit("udostępnianie lokalizacji przytrzymaniem", () => whenMapReady(() => {
     cur = { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6, addr: "" };
     if(!dot){ const el = document.createElement("div"); el.className = "shareDot"; dot = new maplibregl.Marker({ element: el }); }
     dot.setLngLat([cur.lon, cur.lat]).addTo(map);
-    addrEl.textContent = cur.lat.toFixed(5) + ", " + cur.lon.toFixed(5);
+    addrEl.textContent = "Szukam adresu…";
     box.classList.add("show");
     const my = ++seq;
     try{
-      if(typeof freeReverse !== "function") return;
+      if(typeof freeReverse !== "function"){ addrEl.textContent = ""; return; }
       const a = await freeReverse(cur.lat, cur.lon);
-      if(my !== seq || !a) return;
+      if(my !== seq) return;
+      if(!a){ addrEl.textContent = ""; return; }
       const txt = [[a.streetNumber, a.streetName].filter(Boolean).join(" "), a.municipality, a.postalCode].filter(Boolean).join(", ");
-      if(txt){ cur.addr = txt; addrEl.textContent = txt; }
-    }catch(e){}
+      if(txt){ cur.addr = txt; addrEl.textContent = txt; } else addrEl.textContent = "";
+    }catch(e){ if(my === seq) addrEl.textContent = ""; }
   }
   function close(){ seq++; box.classList.remove("show"); if(dot) dot.remove(); cur = null; }
   async function share(){
@@ -25447,6 +25473,7 @@ safeInit("udostępnianie lokalizacji przytrzymaniem", () => whenMapReady(() => {
   }
   document.getElementById("shareNo").addEventListener("click", close);
   document.getElementById("shareYes").addEventListener("click", share);
+  document.getElementById("shareSV").addEventListener("click", e => { if(cur) gSatOpen(cur.lat, cur.lon, e.currentTarget, "sv"); });
   map.on("click", () => { if(box.classList.contains("show") && Date.now() - (window.shareHoldAt || 0) > 800) close(); });
   map.on("touchstart", down); map.on("mousedown", down);
   map.on("touchmove", move); map.on("mousemove", move);
@@ -25489,11 +25516,11 @@ function gSatRect(el){
   if(!r || !r.width) return "inset(50% 50% 50% 50% round 30px)";
   return "inset(" + r.top + "px " + (W - r.right) + "px " + (H - r.bottom) + "px " + r.left + "px round " + Math.min(r.width, r.height) / 2 + "px)";
 }
-function gSatOpen(lat, lon, fromEl){
+function gSatOpen(lat, lon, fromEl, mode){
   const v = document.getElementById("gSatView"), f = document.getElementById("gSatFrame");
   if(!v || !f || lat == null || lon == null) return;
   gSat.from = fromEl || null; gSat.lat = lat; gSat.lon = lon;
-  gSatMode("sat");
+  gSatMode(mode || "sat");
   v.style.transition = "none"; v.style.clipPath = gSatRect(fromEl);
   v.classList.add("show"); v.setAttribute("aria-hidden", "false");
   void v.offsetWidth;
