@@ -2494,6 +2494,30 @@ body:not(.night) :is(#pickSummary .sDist, #navChooseMainSub .sDist, #navRouteInf
 body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#13813a; }
 #pickSummary .sTime, #pickSummary .sDist, #pickSummary .sEta, #navChooseMainSub .sTime, #navChooseMainSub .sDist{ margin-right:18px; white-space:nowrap; }
 #navRouteInfo.planning #navTripStats{ gap:26px; justify-content:center; }
+
+
+/* ===== Okno wyboru trasy = TO SAMO okno co w jeździe: wspólny pasek czasów #navTripStats, to samo ✕, brak chowania ===== */
+#navPanel[data-navstate="picker"]{ border-radius:14px 14px 0 0; }
+#navPanel[data-navstate="picker"] #navDragHandle{ display:none; }
+#navPanel[data-navstate="picker"] #pickSumRow{ position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:0; padding:0; margin:0 -14px; min-height:78px; }
+#navPanel[data-navstate="picker"] #pickSumRow #navTripStats{ display:flex; flex:1 1 100%; min-width:0; align-items:center; justify-content:center; gap:26px; padding:8px 54px 8px 68px; cursor:default; }
+#navPanel[data-navstate="picker"] #pickSumRow #navTripStats .ts{ align-items:center; text-align:center; }
+#navPanel[data-navstate="picker"] #pickSumRow #navTripStats .ts b{ font-size:21px; line-height:1.1; text-align:center; white-space:nowrap; }
+#navPanel[data-navstate="picker"] #pickSumRow #tsTime{ color:#f2f4f5; }
+#navPanel[data-navstate="picker"] #pickSumRow #tsDist{ color:#7cc4ff; }
+#navPanel[data-navstate="picker"] #pickSumRow #tsEta{ color:#8fe3a0; }
+body:not(.night) #navPanel[data-navstate="picker"] #pickSumRow #tsTime{ color:#0d1c24; }
+body:not(.night) #navPanel[data-navstate="picker"] #pickSumRow #tsDist{ color:#0b63b8; }
+body:not(.night) #navPanel[data-navstate="picker"] #pickSumRow #tsEta{ color:#13813a; }
+/* notatka o ograniczeniach (jeśli jest) pod czasami; pusta = schowana */
+#navPanel[data-navstate="picker"] #pickSummary{ flex:1 1 100%; min-height:0; padding:0 54px 6px; font-size:13px; text-align:center; white-space:normal; }
+#navPanel[data-navstate="picker"] #pickSummary:empty{ display:none; }
+/* strzałka opcji po lewej, w miejscu przycisku „Po drodze” z okna jazdy */
+#navPanel[data-navstate="picker"] #pickOptBtn{ position:absolute; left:8px; top:6px; width:46px; height:66px; margin:0; border-radius:14px; background:rgba(255,255,255,.05); }
+body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(0,0,0,.05); }
+/* ✕ dokładnie jak w oknie jazdy: prawy brzeg, środek wysokości paska czasów */
+#navPanel[data-navstate="picker"] .navHeader{ top:39px; right:8px; transform:translateY(-50%); }
+#navPanel[data-navstate="picker"] #navCloseBtn{ width:38px; height:38px; }
 </style>
 </head>
 <body>
@@ -7017,7 +7041,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
       const cached = JSON.parse(localStorage.getItem(JUNCTIONS_CACHE_KEY) || "null");
       if(cached && cached.savedAt && Array.isArray(cached.features)){
         setJunctionData(cached.features);
-        debugLog("info", `Zjazdy autostradowe: ${cached.features.length} z cache (zapisane ${new Date(cached.savedAt).toLocaleString()})`);
         baseRaw = Array.isArray(cached.rawFeatures) ? cached.rawFeatures : cached.features;
         const fresh = Date.now() - cached.savedAt < JUNCTIONS_CACHE_MAX_AGE_MS;
         const hasGaps = Array.isArray(cached.failedBands) && cached.failedBands.length > 0;
@@ -7036,7 +7059,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
         if(shared && shared.length){
           const features = shared.map(r => ({ type:"Feature", properties:{ ref: r.ref, name: r.name }, geometry:{ type:"Point", coordinates:[r.lon, r.lat] } }));
           setJunctionData(features);
-          debugLog("info", `Zjazdy autostradowe: ${features.length} ze wspólnej bazy — komplet`);
           try{ localStorage.setItem(JUNCTIONS_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), features, rawFeatures: features, failedBands: [] })); }catch(e){}
           sharedDataMarkSupabase("junctions", features.length);
           return;
@@ -7066,8 +7088,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
       const allRaw = baseRaw.concat(rawFeatures);
       const features = dedupeJunctions(allRaw);
       setJunctionData(features);
-      debugLog("info", `Zjazdy autostradowe: łącznie ${features.length}` +
-        (failedBands.length ? ` (${failedBands.length} fragment(y) do dociągnięcia później: ${[...new Set(failedBands.map(b => b.name))].join(", ")})` : " — komplet"));
       try{
         localStorage.setItem(JUNCTIONS_CACHE_KEY, JSON.stringify({
           savedAt: Date.now(),
@@ -7279,7 +7299,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
     const cached = readMotorwayCameraCache();
     if(cached){
       showMotorwayCameras(cached.cams);
-      debugLog("info", `Fotoradary autostradowe: ${cached.cams.length} z cache (zapisane ${new Date(cached.savedAt).toLocaleString()})`);
       if(Date.now() - cached.savedAt < MW_CAMERA_CACHE_MAX_AGE_MS && !force){ sharedDataMarkCache("cameras", cached.cams.length); return; } // świeże — nic nie pobieramy
     }
 
@@ -7364,7 +7383,7 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
   function avgSectionsLoadShared(){
     if(!supaConfigured()) return;
     fetchTableFromSupabase("avg_speed_sections", "id,mph,cams").then(rows => {
-      if(rows && rows.length){ debugLog("info", `Odcinki z OpenStreetMap: ${rows.length} ze wspólnej bazy`); avgSectionsSet(rows.filter(r => Array.isArray(r.cams))); }
+      if(rows && rows.length){ avgSectionsSet(rows.filter(r => Array.isArray(r.cams))); }
       else if(rows && avgOsmSections.length && isAdmin()) avgSectionsUpload(avgOsmSections, false);   // tabela pusta (np. świeżo utworzona): wysyłamy to, co ma telefon admina
     });
   }
@@ -7380,7 +7399,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
     try{
       for(let i = 0; i < list.length; i += 500) await supaAdminRequest("POST", "avg_speed_sections?on_conflict=id", list.slice(i, i + 500).map(s => ({ id: s.id, mph: s.mph, cams: s.cams, updated_at: stamp })), "resolution=merge-duplicates,return=minimal");
       if(complete) await supaAdminRequest("DELETE", "avg_speed_sections?updated_at=lt." + encodeURIComponent(stamp));   // odcinki usunięte z OSM
-      debugLog("info", `Odcinki z OpenStreetMap: wysłano ${list.length} do wspólnej bazy`);
     }catch(e){
       debugLog("warn", "Odcinki z OpenStreetMap: nie zapisano w bazie: " + (e.message || e));
       showBanner("ODCINKI TYLKO NA TYM TELEFONIE", "Uruchom w Supabase sql/avg_speed_sections.sql", false);
@@ -7397,7 +7415,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
     const vis = typeof cvIsHidden === "function" ? features.filter(f => !cvIsHidden(f.geometry.coordinates[1], f.geometry.coordinates[0])) : features;   // usunięte przez administratora znikają (js/64)
     if(map.getSource("avg-speed-cameras")) map.getSource("avg-speed-cameras").setData({ type:"FeatureCollection", features: vis });
     try{ if(typeof mwCamRender === "function") mwCamRender(); if(typeof rebuildCameraList === "function") rebuildCameraList(); }catch(e){}   // białe znaki w tych samych miejscach ustępują żółtym
-    if(typeof debugLog === "function" && avgLogN !== vis.length){ avgLogN = vis.length; debugLog("info", `Odcinkowe na mapie: ${vis.length} (źródło: ${map.getSource("avg-speed-cameras") ? "jest" : "BRAK"}, warstwa: ${map.getLayer("avg-speed-cameras-sign") ? "jest" : "BRAK"}, obraz: ${map.hasImage("avg-camera-sign") ? "jest" : "BRAK"})`); }
   }
 
   function fetchAvgSpeedCamerasBand(box){
@@ -7492,7 +7509,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
       if(cached && cached.savedAt && Array.isArray(cached.features)){
         baseFeatures = cached.features;
         setAvgSpeedCameraData(baseFeatures);
-        debugLog("info", `Odcinkowy pomiar prędkości: ${baseFeatures.length} z cache (zapisane ${new Date(cached.savedAt).toLocaleString()})`);
         const fresh = Date.now() - cached.savedAt < AVG_SPEED_CAMERA_CACHE_MAX_AGE_MS;
         const hasGaps = Array.isArray(cached.failedBands) && cached.failedBands.length > 0;
         if(fresh && !hasGaps && !force){ sharedDataMarkCache("avgSpeed", baseFeatures.length); avgAdminRefresh(false); return; }
@@ -7514,7 +7530,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
         if(shared && shared.length){
           const features = shared.map(r => ({ type:"Feature", properties:{ id: r.osm_id }, geometry:{ type:"Point", coordinates:[r.lon, r.lat] } }));
           setAvgSpeedCameraData(features);
-          debugLog("info", `Odcinkowy pomiar prędkości: ${features.length} ze wspólnej bazy — komplet`);
           try{ localStorage.setItem(AVG_SPEED_CAMERA_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), features: roundCoordsForCache(features), failedBands: [] })); }catch(e){}
           sharedDataMarkSupabase("avgSpeed", features.length);
           avgAdminRefresh(force);
@@ -7543,8 +7558,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
     }).then(({ features, failedBands }) => {
       const all = baseFeatures.concat(features);
       setAvgSpeedCameraData(all);
-      debugLog("info", `Odcinkowy pomiar prędkości: łącznie ${all.length}` +
-        (failedBands.length ? ` (${failedBands.length} fragment(y) do dociągnięcia później: ${[...new Set(failedBands.map(b => b.name))].join(", ")})` : " — komplet"));
       try{
         localStorage.setItem(AVG_SPEED_CAMERA_CACHE_KEY, JSON.stringify({
           savedAt: Date.now(),
@@ -7691,7 +7704,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
       if(cached && cached.savedAt && Array.isArray(cached.features)){
         baseFeatures = cached.features;
         setHgvCompaniesData(baseFeatures);
-        debugLog("info", `Firmy/operatorzy: ${baseFeatures.length} z cache (zapisane ${new Date(cached.savedAt).toLocaleString()})`);
         const fresh = Date.now() - cached.savedAt < HGV_COMPANIES_CACHE_MAX_AGE_MS;
         const hasGaps = Array.isArray(cached.failedBands) && cached.failedBands.length > 0;
         if(fresh && !hasGaps && !force){ sharedDataMarkCache("hgv", baseFeatures.length); return; }
@@ -7715,7 +7727,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
         if(shared && shared.length){
           const features = shared.map(r => ({ type:"Feature", properties:{ name: r.name, osm_id: r.osm_id }, geometry:{ type:"Point", coordinates:[r.lon, r.lat] } }));
           setHgvCompaniesData(features);
-          debugLog("info", `Firmy/operatorzy: ${features.length} ze wspólnej bazy — komplet`);
           saveHgvCache(features, []);
           sharedDataMarkSupabase("hgv", features.length);
           return;
@@ -7743,8 +7754,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
     }).then(({ features, failedBands }) => {
       const all = dedupeHgvCompanies(baseFeatures.concat(features));
       setHgvCompaniesData(all);
-      debugLog("info", `Firmy/operatorzy: łącznie ${all.length}` +
-        (failedBands.length ? ` (${failedBands.length} fragment(y) do dociągnięcia później)` : " — komplet"));
       saveHgvCache(all, failedBands);
       sharedAfterOverpass("hgv", failedBands.length, all.length, "hgv_companies", () =>
         all.filter(f => f.properties && f.properties.osm_id != null)
@@ -8075,7 +8084,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
         const cachedWidth = cached.widthFeatures || [];
         const cachedSigns = cached.signFeatures || [];
         setRestrictionsData(cachedHeight, cachedWeight, cachedWidth, cachedSigns); // pokaż od razu, choćby stare
-        debugLog("info", `Znaki wysokości/tonażu/szerokości: ${cachedHeight.length} wys. / ${cachedWeight.length} tonaż / ${cachedWidth.length} szer. z cache (zapisane ${new Date(cached.savedAt).toLocaleString()})`);
         const fresh = Date.now() - cached.savedAt < RESTRICTIONS_CACHE_MAX_AGE_MS;
         const hasGaps = Array.isArray(cached.failedBands) && cached.failedBands.length > 0;
         const hasWidthData = cached.hasWidth === true; // starszy cache (sprzed dodania szerokości) tego nie ma
@@ -8101,7 +8109,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
           if(shared && shared.length){
             const { heightFeatures, weightFeatures, widthFeatures, signFeatures } = restrictionRowsToFeatures(shared);
             setRestrictionsData(heightFeatures, weightFeatures, widthFeatures, signFeatures);
-            debugLog("info", `Znaki wysokości/tonażu/szerokości: ${heightFeatures.length} wys. / ${weightFeatures.length} tonaż / ${widthFeatures.length} szer. ze wspólnej bazy — komplet`);
             idbSet(RESTRICTIONS_CACHE_KEY, {
               savedAt: Date.now(),
               heightFeatures: roundCoordsForCache(heightFeatures),
@@ -8146,8 +8153,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
       const allWidth = baseWidth.concat(widthFeatures);
       const allSigns = baseSigns.concat(signFeatures);
       setRestrictionsData(allHeight, allWeight, allWidth, allSigns);
-      debugLog("info", `Znaki wysokości/tonażu/szerokości: łącznie ${allHeight.length} wys. / ${allWeight.length} tonaż / ${allWidth.length} szer.` +
-        (failedBands.length ? ` (${failedBands.length} fragment(y) do dociągnięcia później: ${[...new Set(failedBands.map(b => b.name))].join(", ")})` : " — komplet"));
       idbSet(RESTRICTIONS_CACHE_KEY, {
         savedAt: Date.now(),
         heightFeatures: roundCoordsForCache(allHeight),
@@ -8423,7 +8428,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
       }));
       const extra = typeof cvExtraFeatures === "function" ? cvExtraFeatures(cameras) : [];     // fotoradary w widoku mapy poza kółkiem wokół pojazdu (js/64)
       map.getSource("cameras").setData({ type:"FeatureCollection", features: feats.concat(extra) });
-      if(typeof debugLog === "function" && camLogN !== feats.length + extra.length){ camLogN = feats.length + extra.length; debugLog("info", `Fotoradary na mapie: ${camLogN} (alarm: ${cameras.length}, znak: ${map.getLayer("cameras-sign") ? "jest" : "BRAK"}, obraz: ${map.hasImage("mw-camera-sign") ? "jest" : "BRAK"})`); }
     }
   }
 </script>
@@ -10754,6 +10758,44 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
   document.addEventListener("navtab", e => { if(e.detail === "system") ttServerSave(); });   // administrator wchodzi w System → klucz trafia na serwer
 
   /* ---------- podpowiedzi adresów (TomTom Search — Fuzzy Search z typeahead; bez klucza: darmowe Photon + postcodes.io, js/23c) ---------- */
+  /* ---------- ADRES w drugiej linii (podpowiedzi, historia, ulubione, okno firmy): nigdy nie powtarza nazwy firmy ---------- */
+  function adrNorm(s){ return String(s || "").toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g, " ").trim(); }
+  function adrStrip(addr, name){      // wycina z adresu człon równy nazwie firmy; zwraca "" gdy został sam napis nazwy
+    const a = String(addr || "").trim(), n = adrNorm(name);
+    if(!a) return "";
+    if(!n) return a;
+    if(adrNorm(a) === n) return "";
+    const parts = a.split(",").map(x => x.trim()).filter(Boolean), kept = parts.filter(x => adrNorm(x) !== n);
+    return kept.length === parts.length ? a : kept.join(", ");
+  }
+  function adrFromAddress(ad, name){      // {streetNumber, streetName, municipality, postalCode} → „12 High St, Town AB1 2CD”
+    ad = ad || {};
+    const street = [ad.streetNumber, ad.streetName || ad.street].filter(Boolean).join(" ");
+    const tail = [ad.municipality || ad.localName || "", ad.postalCode || ""].filter(Boolean).join(" ");
+    return adrStrip([street, tail].filter(Boolean).join(", "), name);
+  }
+  // adres wyniku wyszukiwania: { text, full } — full = jest ulica/numer (inaczej można dociągnąć z odwrotnego geokodowania)
+  function resultAddress(r){
+    const name = (r.poi && r.poi.name) || "", ad = r.address || {};
+    const strip = s => adrStrip(adrStrip(s, name), r._title || "");
+    const hasStreet = !!(ad.streetName || ad.street);
+    let t = hasStreet ? strip(adrFromAddress(ad, name)) : "";
+    if(t) return { text: t, full: true };
+    t = strip(ad.freeformAddress);
+    if(t && (/\d/.test(t) || t.indexOf(",") >= 0)) return { text: t, full: true };
+    const u = strip(r._addrTxt);
+    if(u) return { text: u, full: true };
+    return { text: t || strip(adrFromAddress(ad, name)), full: false };
+  }
+  const adrCache = new Map();
+  function adrReverseFill(pos, name, done){      // dociąga ulicę / miasto / kod z darmowego odwrotnego geokodowania (Photon) → done(adres)
+    if(!pos || typeof pos.lat !== "number" || typeof freeReverse !== "function") return;
+    const key = pos.lat.toFixed(4) + "," + pos.lon.toFixed(4);
+    const use = rv => { const t = rv ? adrFromAddress(rv, name) : ""; if(t) done(t); };
+    if(adrCache.has(key)){ use(adrCache.get(key)); return; }
+    freeReverse(pos.lat, pos.lon).then(rv => { adrCache.set(key, rv); use(rv); }).catch(() => {});
+  }
+
   function navResultLabel(r){
     const addr = r.address || {};
     return addr.freeformAddress || r.poi?.name || "Nieznany adres";
@@ -11051,7 +11093,8 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
   function recordHistory(d){              // wywoływane przy starcie trasy
     if(!d || typeof d.lat !== "number" || typeof d.lon !== "number") return;
     if(d.moved && d.orig && !d.fixSaved){ if(addrFixSave(d)) d.fixSaved = true; }   // pinezka przesunięta ręcznie, trasa ruszyła → zapamiętaj poprawkę (js/23b)
-    const dd = (d.moved && d.orig) ? Object.assign({}, d, { label: d.orig.label || d.label, name: d.orig.name || d.name, pc: d.orig.pc || d.pc, city: d.orig.city || d.city }) : d;   // w historii zostaje czytelny adres, nie „Punkt wskazany na mapie”
+    let dd = (d.moved && d.orig) ? Object.assign({}, d, { label: d.orig.label || d.label, name: d.orig.name || d.name, pc: d.orig.pc || d.pc, city: d.orig.city || d.city }) : d;   // w historii zostaje czytelny adres, nie „Punkt wskazany na mapie”
+    if(dd.name && dd.addr && adrNorm(dd.label) === adrNorm(dd.name) && adrNorm(dd.addr) !== adrNorm(dd.name)) dd = Object.assign({}, dd, { label: dd.addr });   // w historii ma zostać ADRES firmy, nie drugi raz jej nazwa
     smartRecord(dd);   // js/23b: licznik wyborów + kod pocztowy → firma/miasto
     const label = dd.label || "Cel", name = dd.name || label;
     const h = destHistory.find(x => samePlace(x, d));
@@ -11065,7 +11108,7 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
   }
   function savedToResult(it){
     const r = { saved: true, address: { freeformAddress: it.name || it.label }, position: { lat: it.lat, lon: it.lon } };
-    if(it.name && it.name !== it.label) r.poi = { name: it.name };
+    if(it.name && it.name !== it.label){ r.poi = { name: it.name }; r._addrTxt = it.label; }
     return r;
   }
   function resultPlace(r){
@@ -11151,6 +11194,11 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
         el.querySelector(".addr2").textContent = kind === "fav"
           ? (it.note ? "📝 " + it.note : (hasName ? it.label : ""))
           : (hasName ? it.label + " · " : "") + agoLabel(it.ts) + (it.count > 1 ? " · " + it.count + "×" : "");
+        { const nameOnly = !hasName && !/\d|,/.test(String(it.label || ""));      // wpis ma tylko nazwę firmy → adres dociągamy z mapy
+          if(nameOnly && !(kind === "fav" && it.note) && typeof it.lat === "number"){
+            const a2 = el.querySelector(".addr2");
+            adrReverseFill({ lat: it.lat, lon: it.lon }, it.name || it.label, t => { if(el.isConnected) a2.textContent = kind === "fav" ? t : t + " · " + agoLabel(it.ts) + (it.count > 1 ? " · " + it.count + "×" : ""); });
+          } }
         const btns = el.querySelector(".savedBtns");
         if(kind === "fav"){
           btns.appendChild(mkBtn("⋮", "Opcje", () => { favMenuFor = favMenuFor === it ? null : it; renderSaved(); }));
@@ -11227,8 +11275,16 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
         const item = document.createElement("div");
         item.className = "navSuggestion navSaved";
         item.innerHTML = `<div class="savedMain"><div class="addr1"></div><div class="addr2"></div></div>`;
-        item.querySelector(".addr1").textContent = r._title || ((r.poi && r.poi.name) ? r.poi.name : label);
-        item.querySelector(".addr2").textContent = r._sub || (r.local ? localSubLabel(r) : ((r.poi && r.poi.name) ? label : sub));
+        const title = r._title || ((r.poi && r.poi.name) ? r.poi.name : label);
+        item.querySelector(".addr1").textContent = title;
+        const a2 = item.querySelector(".addr2"), oldSub = r._sub || (r.local ? localSubLabel(r) : ((r.poi && r.poi.name) ? label : sub));
+        a2.textContent = oldSub;
+        if((r.poi && r.poi.name) || r._title || r.local){      // firma: pierwsza linia = nazwa, druga = ZAWSZE adres (nigdy powtórzona nazwa)
+          const ra = resultAddress(r), lead = (String(r._sub || "").split(" · ")[0].match(/^([\d.]+ (m|mi)|[\u{1F4CD}\u{1F558}].*)$/u) || [""])[0];
+          const put = t => { a2.textContent = [lead, t].filter(Boolean).join(" · "); };
+          if(ra.text) put(ra.text); else a2.textContent = adrNorm(oldSub) === adrNorm(title) ? "" : oldSub;
+          if(!ra.full && r.position && results.indexOf(r) < 8) adrReverseFill(r.position, (r.poi && r.poi.name) || title, t => { if(item.isConnected) put(t); });
+        }
         item.addEventListener("click", () => { clear(); if(opts.onSelect) opts.onSelect(r); });
         const pl = resultPlace(r);
         if(r.smart && r._sid){   // wpis z historii: ✎ = edycja nazwy / kodu oraz łączenie z innym wpisem (js/23b)
@@ -11489,7 +11545,7 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
     navSelectedDest = { lat: pos.lat, lon: pos.lon, label, name: (r.poi && r.poi.name) || null,
       pc: ad.postalCode || "", city: ad.municipality || ad.localName || "",   // do cache podpowiedzi (js/23b)
       orig: smartOrigFor(r, pos, label, ad) };   // pierwotny punkt wyniku — do późniejszej poprawki pozycji pinezki
-    navSelectedDest.addr = ad.freeformAddress || "";
+    navSelectedDest.addr = resultAddress(r).text || (navSelectedDest.name ? "" : (ad.freeformAddress || ""));      // adres firmy (nigdy sama nazwa)
     document.getElementById("navDest").value = label;
     updateAddWaypointVisibility();
     if(typeof savedPointRemember === "function") savedPointRemember(r);   // firma zostaje na mapie (js/69)
@@ -11873,6 +11929,7 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
 
   function navIsDriving(){ return !!(navUiState === "nav" && activeRoute && !activeRoute.planning); }
   function setNavPanelCollapsed(collapsed){
+    if(collapsed && navUiState === "picker") collapsed = false;   // okno wyboru trasy jest stałe, tak samo jak okno jazdy
     const panel = document.getElementById("navPanel");
     panel.classList.toggle("collapsed", collapsed);
     panel.classList.toggle("compact", !!collapsed && navIsDriving());   // w jeździe zostają widoczne statystyki
@@ -11929,11 +11986,13 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
       if(S){      // czas · dystans · godzina przyjazdu (teraz + czas jazdy, bez postojów i przerw kierowcy)
         const eta = new Date(Date.now() + S.timeS * 1000).toLocaleTimeString("pl-PL", { hour:"2-digit", minute:"2-digit" });
         const tm = Math.max(1, Math.round(S.timeS / 60)), dur = tm >= 60 ? Math.floor(tm / 60) + "h " + (tm % 60) + "min" : tm + "min";      // skrót: 1h 23min
-        sum.textContent = "";      // te same kolory co w oknie jazdy: czas jasny, dystans niebieski, godzina zielona
-        [["sTime", dur], ["sDist", metersToDistanceLabel(S.distanceM)], ["sEta", eta]].forEach(([c, t]) => { const e = document.createElement("span"); e.className = c; e.textContent = t; sum.appendChild(e); });
-        const note = typeof pickRestrictionNote === "function" ? pickRestrictionNote(S) : "";
-        if(note) sum.appendChild(document.createTextNode(note));
-      } else sum.textContent = "";
+        // czasy pokazuje WSPÓLNY pasek #navTripStats (ten sam co w oknie jazdy); tu zostaje tylko ewentualna notatka o ograniczeniach
+        [["tsTime", dur], ["tsDist", metersToDistanceLabel(S.distanceM)], ["tsEta", eta]].forEach(([id, t]) => { const e = document.getElementById(id); if(e) e.textContent = t; });
+        sum.textContent = typeof pickRestrictionNote === "function" ? (pickRestrictionNote(S) || "") : "";
+      } else {
+        sum.textContent = "";
+        ["tsTime", "tsDist", "tsEta"].forEach(id => { const e = document.getElementById(id); if(e) e.textContent = "–"; });
+      }
     }
     if(fit){
       const all = (S ? S.coords : []).concat(O ? O.coords : []);
@@ -12358,8 +12417,16 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
   }
   addTick(syncStopFlags, 400);
 
+  // WSPÓLNY pasek czasów (#navTripStats): w oknie jazdy stoi w #navRouteInfo, w oknie wyboru trasy jest przenoszony do #pickSumRow
+  function navMountTripStats(state){
+    const ts = document.getElementById("navTripStats"); if(!ts) return;
+    const row = document.getElementById("pickSumRow"), info = document.getElementById("navRouteInfo");
+    if(state === "picker" && row){ if(ts.parentNode !== row) row.insertBefore(ts, row.firstChild); }
+    else if(info && ts.parentNode !== info){ const ref = document.getElementById("navTollNote"); info.insertBefore(ts, ref && ref.parentNode === info ? ref : null); }
+  }
   function setNavUiState(state){
     navUiState = state;
+    navMountTripStats(state);
     document.getElementById("navPanel").dataset.navstate = state;
     if(state !== "nav") document.getElementById("navPanel").classList.remove("nav-expanded");
     document.getElementById("navPanel").classList.toggle("picker-reroute", state === "picker" && !!(pendingRoutes && pendingRoutes.reroute));
@@ -13126,18 +13193,16 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
     try{ amFill(document.getElementById("poiAmen"), lat, lon, true, name); }catch(e){}      // stacja / parking: ikony udogodnień (js/70)
     if(typeof psOnShow === "function") psOnShow();      // okno firmy (js/52): zwinięte, szczegóły dopiero po wysunięciu
     if(!addrOverride && typeof smartAddressAt === "function"){ const ka = smartAddressAt(lat, lon, name); if(ka) addrOverride = ka; }   // adres ustawiony ręcznie (administrator / formularz)
+    if(typeof addrOverride === "string") addrOverride = adrStrip(addrOverride, name) || null;      // druga linia = adres, nigdy powtórzona nazwa firmy
     if(addrOverride){ // adres wpisany/poprawiony przez kierowcę — bez nadpisywania z Nominatim
       poiAskTarget.address = addrOverride;
       document.getElementById("poiAskAddr").textContent = addrOverride;
       return;
     }
+    const setAddr = addr => { if(seq !== poiAskSeq || !poiAskTarget || !addr) return false; poiAskTarget.address = addr; document.getElementById("poiAskAddr").textContent = addr; return true; };
     nominatimReverse(lat, lon)
-      .then(addr => {
-        if(seq !== poiAskSeq || !poiAskTarget || !addr) return;
-        poiAskTarget.address = addr;
-        document.getElementById("poiAskAddr").textContent = addr;
-      })
-      .catch(err => console.warn("Nominatim reverse geocode (POI):", err));
+      .then(addr => { if(!setAddr(adrStrip(addr, name))) adrReverseFill({ lat, lon }, name, setAddr); })      // brak adresu / sama nazwa → zapasowe odwrotne geokodowanie
+      .catch(err => { console.warn("Nominatim reverse geocode (POI):", err); adrReverseFill({ lat, lon }, name, setAddr); });
   }
   // Jedź / Zaplanuj trasę kliknięte bez GPS i bez punktu początkowego: czekamy, aż użytkownik wpisze punkt początkowy
   let pendingRouteMode = null;
@@ -13241,10 +13306,8 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
         // etykieta ma szerokie pole dotyku (cały napis) — otwieramy kartę tylko, gdy dotknięcie jest blisko punktu z nazwą; inaczej traktujemy to jak dotknięcie budynku pod napisem
         const dM = haversine(e.lngLat.lat, e.lngLat.lng, best.lat, best.lon);
         if(bestD <= 56 && dM <= 70){
-          console.log("[Klik] etykieta:", best.name, "—", Math.round(bestD) + " px,", Math.round(dM) + " m od dotknięcia");
           showPoiAsk(best.name, best.lat, best.lon, best.placeId, best.ref, best.address); return;
         }
-        console.log("[Klik] pominięto etykietę (za daleko od dotknięcia):", best.name, "—", Math.round(bestD) + " px,", Math.round(dM) + " m");
       }
       // brak nazwy — przy dużym zbliżeniu klik w budynek pozwala dodać nazwę (zapis w Supabase)
       if(map.getZoom() >= PLACE_NAME_MIN_ZOOM){
@@ -13262,12 +13325,9 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
           else if((known = findKnownNameNear(e.lngLat.lat, e.lngLat.lng, 300, inB))) why = "punkt nazwy leży w obrysie budynku";
           else if((known = findKnownNameNear(c.lat, c.lon, PLACE_KNOWN_NEAR_M))) why = "nazwa blisko środka budynku";
           else if((known = findKnownNameNear(e.lngLat.lat, e.lngLat.lng, PLACE_KNOWN_NEAR_M))) why = "nazwa blisko miejsca dotknięcia";
-          if(known) console.log("[Klik] budynek ze znaną nazwą:", known.name, "—", why + ",", Math.round(haversine(c.lat, c.lon, known.lat, known.lon)) + " m od środka budynku");
-          else console.log("[Klik] budynek bez znanej nazwy → pytanie o dodanie nazwy");
           if(known){ showPoiAsk(known.name, known.lat, known.lon, known.placeId, known.companyId != null ? { companyId: known.companyId, osmName: known.osmName, edited: known.edited } : null, known.address); return; }
           // zwykły kierowca: pytanie o nazwę tylko w strefie przemysłowej / handlowej (dom mieszkalny = brak pytania, dotknięcie traktowane jak puste miejsce)
           if(!isAdmin() && !placeZoneOk(e.point)){
-            console.log("[Klik] budynek poza strefą przemysłową — bez pytania o nazwę");
             hidePoiAsk(); return;
           }
           // dodawanie nazw dopiero, gdy firmy/operatorzy HGV są już wczytani (inaczej nie wiemy, czy nazwa istnieje)
@@ -15056,7 +15116,7 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
   // pozostały czas, pozostałe mile i godzina przyjazdu (liczone na żywo z postępu na trasie)
   function updateNavTripStats(){
     const r = activeRoute;
-    if(!r) return;
+    if(!r || navUiState === "picker") return;      // w oknie wyboru trasy ten sam pasek pokazuje czasy wybranej trasy (js/25 paintPicker)
     const rem = (r._remain && r._remain.ref === r.coords) ? r._remain : { m: r.distanceM, s: r.timeS };
     const set = (id, v) => { const el = document.getElementById(id); if(el && el.textContent !== v) el.textContent = v; };
     const tm = Math.max(0, Math.round(rem.s / 60)), th = Math.floor(tm / 60);
@@ -18860,7 +18920,7 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
       nhData = r.feats; nhAt = Date.now(); nhFails = 0; nhNext = nhAt + NH_TTL;
       try{ localStorage.setItem(NH_CACHE_LS, JSON.stringify({ t: nhAt, feats: nhData })); }catch(e){}
       if(!r.recs){ const keys = payload && typeof payload === "object" ? Object.keys(payload).slice(0, 8).join(", ") : typeof payload;
-        nhStatus("Odebrano dane, ale nie rozpoznałem pozycji (klucze: " + keys + "). Wyślij próbkę z konsoli 🐞."); console.log("NH próbka:", JSON.stringify(payload).slice(0, 3000)); }
+        nhStatus("Odebrano dane, ale nie rozpoznałem pozycji (klucze: " + keys + "). Wyślij próbkę z konsoli 🐞."); }
       else nhStatus("OK: " + nhData.length + " pozycji (" + nhData.filter(f => f.act).length + " aktywnych), z " + r.recs + " rekordów · " + new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }));
       nhDraw();
     }catch(e){
@@ -23726,7 +23786,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
         await cvSupaLoad(b);
         (await cvTilesPrepare(ids)).forEach(p => got.push(p));
         cvViewCams = got; cvSig = sig;
-        debugLog("info", `Fotoradary w widoku: ${got.length} (w tym odcinkowych: ${got.filter(p => p[2]).length}) z ${ids.length} kafelków, wpisy kierowców: ${cvSupa.length}, zoom ${map.getZoom().toFixed(1)}, środek ${map.getCenter().lat.toFixed(3)},${map.getCenter().lng.toFixed(3)}`);
         rebuildCameraList();
         try{ if(typeof mwCamRender === "function") mwCamRender(); }catch(e){}      // autostradowy biały znak ustępuje żółtemu odcinkowemu
       } finally { cvBusy = false; }
@@ -24347,7 +24406,6 @@ body:not(.night) :is(#pickSummary .sEta, #navRouteInfo.planning #tsEta){ color:#
       map.getSource("avg-sections").setData({ type: "FeatureCollection", features: cvAvgSites.map(s => ({
         type: "Feature", properties: { label: (s.idx === 1 ? "POCZĄTEK " : s.idx === s.of ? "KONIEC " : "") + s.idx + "/" + s.of },
         geometry: { type: "Point", coordinates: [s.lon, s.lat] } })) });
-      debugLog("info", `Odcinki pomiarowe: ${cvAvgSites.length} ponumerowanych stanowisk kamer w ${cvAvgSites.filter(s => s.idx === 1).length} odcinkach`);
     }catch(e){ console.warn("Numeracja odcinków:", e); }
   }
   addTick(cvAvgRender, 3000);
