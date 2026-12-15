@@ -618,6 +618,9 @@
   .navSavedTabs button{ flex:1; padding:8px 6px; border-radius:9px; border:1px solid rgba(0,0,0,.15); background:transparent; color:inherit; font:700 12px 'Inter', system-ui, sans-serif; cursor:pointer; }
   .navSavedTabs button.active{ background: var(--gator-dark); border-color: var(--gator-dark); color: var(--gator-on); }
   .navSavedEmpty{ padding:14px 12px; font-size:12px; color:#5b6570; text-align:center; }
+  .navSavedTabs button.workTab{ flex:0 0 36px; padding:6px 0; display:flex; align-items:center; justify-content:center; }
+  .navSavedTabs button.workTab svg{ display:block; }
+  .savedBtns .svBtn svg{ display:block; }
   body.night .navSavedTabs{ background:rgba(255,255,255,.05); }
   body.night .navSavedTabs button{ border-color: var(--panel-border); }
   body.night .navSavedEmpty{ color: var(--text-dim); }
@@ -11098,6 +11101,8 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     try{ const w = JSON.parse(localStorage.getItem(WORK_KEY) || "null"); return w && typeof w.lat === "number" && typeof w.lon === "number" ? w : null; }catch(e){ return null; }
   }
   function workSet(p){ try{ if(p) localStorage.setItem(WORK_KEY, JSON.stringify({ name: p.name || p.label, label: p.label, lat: p.lat, lon: p.lon })); else localStorage.removeItem(WORK_KEY); }catch(e){} }
+  // ikona firmy (budynek z halą i oknami) — własna, zamiast walizki
+  const WORK_ICO = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2.5 21.5V10.5l5.5 3.2v-3.2l5.5 3.2V4h4.5v17.5Z" fill="currentColor"/><path d="M15.5 7.5h1.5M15.5 11h1.5M15.5 14.5h1.5M5 17.5h2.5M10.5 17.5h2.5" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".85"/></svg>';
   function workNear(lat, lon){ const w = workGet(); return !!w && haversine(w.lat, w.lon, lat, lon) <= WORK_NEAR_M; }
   function recordHistory(d){              // wywoływane przy starcie trasy
     if(!d || typeof d.lat !== "number" || typeof d.lon !== "number") return;
@@ -11181,20 +11186,42 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       if(!favs.length && !hist.length){ box.classList.add("open", "saved"); return; }
       const tabs = document.createElement("div");
       tabs.className = "navSavedTabs";
-      [["hist", "🕘 Historia (" + destHistory.length + ")"], ["fav", "⭐ Ulubione (" + favs.length + ")"], ["work", "💼 Praca"]].forEach(([id, txt]) => {
+      [["hist", "🕘 Historia (" + destHistory.length + ")"], ["fav", "⭐ Ulubione (" + favs.length + ")"]].forEach(([id, txt]) => {
         const b = document.createElement("button");
         b.type = "button"; b.textContent = txt; b.className = savedTab === id ? "active" : "";
         b.addEventListener("click", e => { e.stopPropagation(); savedTab = id; renderSaved(); });
         tabs.appendChild(b);
       });
+      { // mała ikona Pracy: dotknięcie = od razu karta firmy (Jedź / Zaplanuj trasę); przytrzymanie = zmiana miejsca pracy
+        const wb = document.createElement("button");
+        wb.type = "button"; wb.className = "workTab" + (savedTab === "work" ? " active" : ""); wb.innerHTML = WORK_ICO;
+        wb.setAttribute("aria-label", "Praca");
+        let wt = null, long = false;
+        const stop = () => { if(wt){ clearTimeout(wt); wt = null; } };
+        wb.addEventListener("pointerdown", () => { long = false; stop(); wt = setTimeout(() => { wt = null; long = true; try{ navigator.vibrate && navigator.vibrate(30); }catch(_){}
+          if(!workGet()){ savedTab = "work"; renderSaved(); return; }
+          if(!confirm("Zmienić miejsce pracy?")) return;
+          workSet(null); savedTab = "fav"; renderSaved();
+          alert("Miejsce pracy usunięte. W Ulubionych dotknij ikony pracy przy nowej firmie."); }, 650); });
+        ["pointerup", "pointerleave", "pointercancel"].forEach(ev => wb.addEventListener(ev, stop));
+        wb.addEventListener("contextmenu", e => e.preventDefault());
+        wb.addEventListener("click", e => {
+          e.stopPropagation();
+          if(long){ long = false; return; }
+          const w = workGet();
+          if(w){ clear(); if(opts.onSelect) opts.onSelect(savedToResult(w)); }
+          else { savedTab = "work"; renderSaved(); }
+        });
+        tabs.appendChild(wb);
+      }
       box.appendChild(tabs);
       const mkBtn = (txt, title, fn) => {
         const b = document.createElement("button");
-        b.type = "button"; b.className = "svBtn"; b.textContent = txt; b.title = title;
+        b.type = "button"; b.className = "svBtn"; if(/^<svg/.test(txt)) b.innerHTML = txt; else b.textContent = txt; b.title = title;
         b.addEventListener("click", e => { e.stopPropagation(); fn(); });
         return b;
       };
-      const setWork = it => { workSet(it); savedTab = "work"; renderSaved(); showBanner("💼 MIEJSCE PRACY", it.name || it.label, false); };
+      const setWork = it => { workSet(it); renderSaved(); alert("Miejsce pracy ustawione: " + (it.name || it.label) + "\n\nMożesz je zmienić, przytrzymując dłużej ikonę pracy."); };
       const row = (it, kind) => {
         const el = document.createElement("div");
         el.className = "navSuggestion navSaved";
@@ -11214,7 +11241,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         if(kind === "work"){
           btns.appendChild(mkBtn("🗑", "Usuń miejsce pracy", () => { if(!confirm("Usunąć miejsce pracy?")) return; workSet(null); renderSaved(); }));
         } else if(kind === "fav"){
-          btns.appendChild(mkBtn("💼", "To moja praca", () => setWork(it)));
+          if(!workGet()) btns.appendChild(mkBtn(WORK_ICO, "To moja praca", () => setWork(it)));
           btns.appendChild(mkBtn("⋮", "Opcje", () => { favMenuFor = favMenuFor === it ? null : it; renderSaved(); }));
           if(favMenuFor === it){      // menu opcji: zmiana nazwy, kolejność, usunięcie
             const m = document.createElement("div"); m.className = "favMenu";
@@ -11238,7 +11265,6 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
             el.appendChild(m);
           }
         } else {
-          btns.appendChild(mkBtn("💼", "To moja praca", () => setWork(it)));
           btns.appendChild(mkBtn(findFav(it) ? "⭐" : "☆", findFav(it) ? "Usuń z ulubionych" : "Dodaj do ulubionych", () => { toggleFavorite(it); renderSaved(); refreshDestFavBtn(); }));
           btns.appendChild(mkBtn("✕", "Usuń z historii", () => {
             destHistory = destHistory.filter(x => x !== it); writePlaceList(HIST_KEY, destHistory); smartForget(it); renderSaved();
@@ -11256,7 +11282,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       if(list.length) list.forEach(x => row(x, savedTab));
       else {
         const e = document.createElement("div"); e.className = "navSavedEmpty";
-        e.textContent = savedTab === "fav" ? "Brak ulubionych — dotknij ☆ przy wybranym celu." : savedTab === "work" ? "Brak miejsca pracy — dotknij 💼 przy wpisie w Historii lub Ulubionych." : "Historia jest pusta.";
+        e.textContent = savedTab === "fav" ? "Brak ulubionych — dotknij ☆ przy wybranym celu." : savedTab === "work" ? "Brak miejsca pracy — w Ulubionych dotknij ikony firmy przy swojej pracy." : "Historia jest pusta.";
         box.appendChild(e);
       }
       box.classList.add("open", "saved");
@@ -15201,6 +15227,9 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     applyRouteEditVisuals();
     document.getElementById("navDest").value = "";
     document.getElementById("navOrigin").value = "";
+    { const pcEl = document.getElementById("navPostcode"), opc = document.getElementById("navOriginPc");   // po dotarciu: puste także kody pocztowe
+      if(pcEl) pcEl.value = ""; if(opc) opc.value = "";
+      try{ navRefreshClearBtns(); }catch(e){} }
     document.getElementById("navWaypointsList").innerHTML = "";
     updateAddWaypointVisibility();
     document.getElementById("navRouteInfo").classList.remove("show", "planning");
