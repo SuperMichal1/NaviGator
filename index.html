@@ -18659,21 +18659,41 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     return el;
   }
   function trClear(){ trMarkers.forEach(m => m.remove()); trMarkers = []; trFeat = []; }
+  // zamknięcia TomTom na rysowanej (wybranej / aktywnej) trasie: kolor wg prędkości ruchu w tym miejscu — ≥50 mph znika, wolniej = żółte utrudnienia, stoi = czerwone
+  let trDrawSeq = 0;
+  const TR_WARN_SVG = '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="12" fill="#E3B100"/><path d="M12 5.5l7 12.5H5z" fill="#fff"/><rect x="11.1" y="10" width="1.8" height="4.4" fill="#E3B100"/><circle cx="12" cy="16" r="1.05" fill="#E3B100"/></svg>';
+  function trVerifyDrawn(list, feats, route, seq){
+    list.slice(0, 3).forEach(cl => trVerifyClosure(cl.pts).then(v => {
+      if(seq !== trDrawSeq || !map.getSource(TR_SRC)) return;
+      if(v.state === "closed" || v.speed == null) return;                 // ruch stoi / brak danych → zostaje czerwone zamknięcie
+      if(v.speed >= 50){
+        cl.f.free = true; const k = feats.indexOf(cl.feat); if(k >= 0) feats.splice(k, 1);
+        if(cl.marker){ cl.marker.remove(); trMarkers = trMarkers.filter(m => m !== cl.marker); }
+      } else {
+        cl.feat.properties.col = "#E3B100";
+        const el = cl.marker && cl.marker.getElement(), svg = el && el.querySelector("svg"); if(svg) svg.outerHTML = TR_WARN_SVG;
+        if(el) el.title = "Utrudnienia · ruch ok. " + v.speed + " mph";
+      }
+      map.getSource(TR_SRC).setData({ type: "FeatureCollection", features: feats });
+    }));
+  }
   function trDraw(route, secs, from, to){
     try{
       if(!map || !map.getStyle()) return false;
-      const c = route.coords, feats = []; trClear();
+      const c = route.coords, feats = [], closures = [], seq = ++trDrawSeq; trClear();
       let nInc = 0, sumDelay = 0;
       secs.forEach(s => {
         const A = trNearest(c, s.a, from, to), B = trNearest(c, s.b, from, to); if(A.m > 60 || B.m > 60) return;
         const i0 = Math.min(A.i, B.i), i1 = Math.max(A.i, B.i); if(i1 - i0 < 1) return;
         const cat = TR_CAT[s.cat] || TR_CAT.OTHER, col = cat.color || TR_MAGCOL[s.mag] || "#EE8A2E", mid = c[(i0 + i1) >> 1];
         nInc++; sumDelay += s.delay || 0;
-        feats.push({ type: "Feature", properties: { col }, geometry: { type: "LineString", coordinates: c.slice(i0, i1 + 1) } });
-        trFeat.push({ id: s.cat + ":" + i0, i0, i1, cat: s.cat, mag: s.mag, delay: s.delay, mid });
+        const feat = { type: "Feature", properties: { col }, geometry: { type: "LineString", coordinates: c.slice(i0, i1 + 1) } }, tf = { id: s.cat + ":" + i0, i0, i1, cat: s.cat, mag: s.mag, delay: s.delay, mid };
+        feats.push(feat); trFeat.push(tf);
+        let mk = null;
         if(s.cat === "ROAD_WORK" || s.cat === "ROAD_CLOSURE" || s.mag >= 3){
-          trMarkers.push(new maplibregl.Marker({ element: trBubble(s, mid), anchor: "bottom", offset: [0, -5] }).setLngLat(mid).addTo(map));
+          mk = new maplibregl.Marker({ element: trBubble(s, mid), anchor: "bottom", offset: [0, -5] }).setLngLat(mid).addTo(map); trMarkers.push(mk);
         }
+        if(s.cat === "ROAD_CLOSURE") closures.push({ feat, f: tf, marker: mk, pts: [mid, c[i0], c[i1]].map(q => [q[1], q[0]]) });
       });
       if(!map.getSource(TR_SRC)) map.addSource(TR_SRC, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       if(!map.getLayer(TR_LYR)){
@@ -18683,6 +18703,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
           paint: { "line-width": routeEditMode ? 8 : 5, "line-opacity": 0.95, "line-color": ["get", "col"] } }, before);
       }
       map.getSource(TR_SRC).setData({ type: "FeatureCollection", features: feats });
+      if(closures.length) trVerifyDrawn(closures, feats, route, seq);
       trStatus(nInc ? nInc + " utrudn." + (sumDelay >= 60 ? " · +" + Math.round(sumDelay / 60) + " min" : "") : "");
       return true;
     }catch(e){ console.warn("Ruch na trasie:", e); return false; }
@@ -18799,7 +18820,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     if(!trFeat.length || !lastPos) return;
     const c = route.coords, cum = trCum(route), pos = trNearest(c, [lastPos.lon, lastPos.lat], 0, c.length - 1).i;
     for(const f of trFeat){
-      if(f.cat === "ROAD_CLOSURE"){ trClosure(f, cum[f.i0] - cum[pos], cum); continue; }
+      if(f.cat === "ROAD_CLOSURE"){ if(!f.free) trClosure(f, cum[f.i0] - cum[pos], cum); continue; }
       if(f.cat === "JAM" && f.mag < 3) continue;
       const d = cum[f.i0] - cum[pos]; if(d < -50 || d > 3 * 1609.344 || trSaid.has(f.id)) continue;
       trSaid.add(f.id);
@@ -19633,10 +19654,19 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     alSearch(k);
   }
   function alLocalParking(){
+    const out = [], fl = (name, la, lo, extra) => out.push(Object.assign({ name, lat: la, lon: lo, local: true }, extra || {}));
     try{
       const src = map.getSource("hgv-parking"), d = src && src.serialize && src.serialize().data;
-      return ((d && d.features) || []).filter(f => !/^(private|no|customers|permit|delivery|agricultural|forestry)$/i.test((f.properties && f.properties.access) || "")).map(f => ({ name: f.properties.name || "Parking HGV", lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], local: true }));
-    }catch(e){ return []; }
+      ((d && d.features) || []).filter(f => !/^(private|no|customers|permit|delivery|agricultural|forestry)$/i.test((f.properties && f.properties.access) || "")).forEach(f => fl(f.properties.name || "Parking HGV", f.geometry.coordinates[1], f.geometry.coordinates[0]));
+    }catch(e){}
+    try{       // zgłoszone przez kierowców (parking / layby / strefa) — wspólna baza
+      const cs = map.getSource("hgv-parking-community"), cd = cs && cs.serialize && cs.serialize().data;
+      ((cd && cd.features) || []).filter(f => !/removed|rejected|inactive/i.test((f.properties && f.properties.status) || "")).forEach(f => fl("Parking / layby (kierowcy)", f.geometry.coordinates[1], f.geometry.coordinates[0], { comm: true }));
+    }catch(e){}
+    try{       // własne zgłoszenia z tego telefonu (też jeszcze niepotwierdzone)
+      (typeof userHgvParking !== "undefined" ? userHgvParking : []).forEach(p => fl(p.sub === "layby" ? "Layby (moje zgłoszenie)" : p.sub === "zone" || p.sub === "strefa" ? "Strefa przem. (moje zgłoszenie)" : "Parking (moje zgłoszenie)", p.lat, p.lon, { comm: true }));
+    }catch(e){}
+    return out;
   }
   // Wyszukiwanie miejsc: 1) własny klucz TomTom (administrator), 2) wspólny klucz z serwera (funkcja tt-proxy; kierowca niczego nie wpisuje),
   // 3) awaryjnie darmowe dane OpenStreetMap (Overpass). Zwraca listę albo null, gdy źródło jest niedostępne.
@@ -19835,28 +19865,9 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   const alDistText = it => it.roadM !== undefined
     ? "dojazd " + alMi(it.roadM) + (it.roadS ? " · ok. " + Math.max(1, Math.round(it.roadS / 60)) + " min" : "")
     : "≈ " + alMi(it.distM) + " (szacunek)";
-  async function alSearch(kind){
-    const token = ++alToken, st = alEl("alStatus");
-    st.textContent = "Szukam…";
-    try{
-      let raw = kind === "parking" ? alLocalParking() : [];
-      try{ raw = raw.concat(await alCorridor(kind)); }catch(e){}
-      if(token !== alToken) return;
-      for(const at of alCenters()){
-        if(alRank(raw).length >= AL_MAX) break;      // dość miejsc — nie pytamy dalej
-        raw = raw.concat(await alFetch(kind, at));
-        if(token !== alToken) return;
-      }
-      alDrop = []; let res = alRank(raw);
-      if(token !== alToken) return;
-      await alLoadExcluded(); if(token !== alToken) return;
-      res = res.filter(it => { if(alIsHidden(it)){ alDrop.push(it.name + ": ukryte (usunięte/zgłoszone jako nie dla HGV)"); return false; } return true; });
-      res.slice(AL_ROAD_CAND).forEach(it => alDrop.push(it.name + ": poza " + AL_ROAD_CAND + " najbliższymi")); res = res.slice(0, AL_ROAD_CAND);
-      if(res.length) st.textContent = "Liczę dojazd po drogach…";
-      res = await alRoad(res); res.slice(AL_MAX).forEach(it => alDrop.push(it.name + ": poza " + AL_MAX + " wynikami (dalej niż pozostałe)")); res = res.slice(0, AL_MAX);
-      try{ debugLog("info", "[Po drodze] " + kind + ": znaleziono " + raw.length + ", pokazano " + res.length + ", odrzucono " + alDrop.length + (alDrop.length ? "\n" + alDrop.slice(0, 40).join("\n") : "")); }catch(e){}
-      if(token !== alToken) return;
-      st.textContent = res.length ? "" : "Brak miejsc blisko trasy przed Tobą (do " + alMi(AL_CORRIDOR_M) + " od trasy).";
+  let alRenderSig = "";
+  function alRender(kind, res, token, st){
+    st = st || alEl("alStatus");
       const box = alEl("alList"); box.innerHTML = ""; alClearMarks();
       res.forEach((it, n) => {
         const row = document.createElement("div"); row.className = "alRow";
@@ -19884,6 +19895,40 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         if(token !== alToken) return;
         r.forEach((f, j) => { const el = alMarks[noFl[j]] && alMarks[noFl[j]].row.querySelector(".alAmen"); if(el && f) el.innerHTML = amHtml(f); });
       }).catch(() => {});
+  }
+  async function alSearch(kind){
+    const token = ++alToken, st = alEl("alStatus");
+    st.textContent = "Szukam…"; alRenderSig = "";
+    try{
+      let raw = kind === "parking" ? alLocalParking() : [];
+      // etap po etapie: najpierw to, co już mamy (nasza baza, zgłoszenia kierowców), potem wspólna baza kafelków, na końcu TomTom / Overpass i prawdziwy dojazd
+      alLoadExcluded().catch(() => {});
+      const stage = more => {
+        if(token !== alToken) return false;
+        const r = alRank(raw).filter(it => !alIsHidden(it)).slice(0, AL_MAX), sig = r.map(it => it.lat.toFixed(5) + it.lon.toFixed(5)).join("|");
+        if(r.length && sig !== alRenderSig){ alRenderSig = sig; alRender(kind, r, token, st); }
+        if(more) st.textContent = r.length ? "Szukam więcej…" : "Szukam…";
+        return true;
+      };
+      stage(true);
+      try{ raw = raw.concat(await alCorridor(kind)); }catch(e){}
+      if(!stage(true)) return;
+      for(const at of alCenters()){
+        if(alRank(raw).length >= AL_MAX) break;      // dość miejsc — nie pytamy dalej
+        raw = raw.concat(await alFetch(kind, at));
+        if(token !== alToken) return;
+      }
+      alDrop = []; let res = alRank(raw);
+      if(token !== alToken) return;
+      await alLoadExcluded(); if(token !== alToken) return;
+      res = res.filter(it => { if(alIsHidden(it)){ alDrop.push(it.name + ": ukryte (usunięte/zgłoszone jako nie dla HGV)"); return false; } return true; });
+      res.slice(AL_ROAD_CAND).forEach(it => alDrop.push(it.name + ": poza " + AL_ROAD_CAND + " najbliższymi")); res = res.slice(0, AL_ROAD_CAND);
+      if(res.length) st.textContent = "Liczę dojazd po drogach…";
+      res = await alRoad(res); res.slice(AL_MAX).forEach(it => alDrop.push(it.name + ": poza " + AL_MAX + " wynikami (dalej niż pozostałe)")); res = res.slice(0, AL_MAX);
+      try{ debugLog("info", "[Po drodze] " + kind + ": znaleziono " + raw.length + ", pokazano " + res.length + ", odrzucono " + alDrop.length + (alDrop.length ? "\n" + alDrop.slice(0, 40).join("\n") : "")); }catch(e){}
+      if(token !== alToken) return;
+      st.textContent = res.length ? "" : "Brak miejsc blisko trasy przed Tobą (do " + alMi(AL_CORRIDOR_M) + " od trasy).";
+      alRender(kind, res, token, st);
     }catch(e){ if(token === alToken){ st.textContent = "Nie udało się pobrać miejsc."; console.warn("Po drodze:", e); } }
   }
   // ---------- rozwijane pole ze zdjęciami punktu + zgłoszenie / usunięcie punktu nieodpowiedniego dla HGV ----------
