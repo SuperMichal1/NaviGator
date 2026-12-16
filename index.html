@@ -620,6 +620,10 @@
   .navSavedEmpty{ padding:14px 12px; font-size:12px; color:#5b6570; text-align:center; }
   .navSavedTabs button.workTab{ flex:0 0 36px; padding:6px 0; display:flex; align-items:center; justify-content:center; }
   .navSavedTabs button.workTab svg{ display:block; }
+  .workEmpty{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:14px 12px; text-align:center; }
+  .workEmpty .workSetBtn{ display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px; border:0; background:#26756d; color:#fff; font:800 14px 'Inter',system-ui,sans-serif; }
+  .workEmpty .workSetBtn svg{ width:18px; height:18px; }
+  .workEmpty .workHint{ font-size:12px; opacity:.75; line-height:1.35; }
   .savedBtns .svBtn svg{ display:block; }
   body.night .navSavedTabs{ background:rgba(255,255,255,.05); }
   body.night .navSavedTabs button{ border-color: var(--panel-border); }
@@ -11102,7 +11106,27 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   }
   function workSet(p){ try{ if(p) localStorage.setItem(WORK_KEY, JSON.stringify({ name: p.name || p.label, label: p.label, lat: p.lat, lon: p.lon })); else localStorage.removeItem(WORK_KEY); }catch(e){} }
   // ikona firmy (budynek z halą i oknami) — własna, zamiast walizki
-  const WORK_ICO = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2.5 21.5V10.5l5.5 3.2v-3.2l5.5 3.2V4h4.5v17.5Z" fill="currentColor"/><path d="M15.5 7.5h1.5M15.5 11h1.5M15.5 14.5h1.5M5 17.5h2.5M10.5 17.5h2.5" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".85"/></svg>';
+  const WORK_ICO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 21.5V11l6 3.4V11l6 3.4V3.5h6v18Z" fill="#2f9e86"/><path d="M15 3.5h6v4h-6Z" fill="#26756d"/><path d="M3 11l6 3.4V11l6 3.4V21.5H3Z" fill="#3cb99f"/><g fill="#ffd166"><rect x="16.8" y="9.5" width="2.4" height="2.2" rx=".5"/><rect x="16.8" y="13.5" width="2.4" height="2.2" rx=".5"/><rect x="5" y="16.5" width="2.6" height="2.2" rx=".5"/><rect x="10.4" y="16.5" width="2.6" height="2.2" rx=".5"/></g><rect x="16.3" y="17.5" width="3.4" height="4" rx=".6" fill="#16463f"/></svg>';
+  let workPicking = false, workPlaceholder = "";
+  function workPickCancel(){
+    if(!workPicking) return; workPicking = false;
+    const d = document.getElementById("navDest"); if(d && workPlaceholder) d.placeholder = workPlaceholder;
+  }
+  function workPickStart(){      // pole celu zmienia podpis na „Moje miejsce pracy” — wybrana firma zostaje pracą (nie celem trasy)
+    const d = document.getElementById("navDest"); if(!d) return;
+    workPickCancel(); workPicking = true; workPlaceholder = d.placeholder;
+    d.placeholder = "Moje miejsce pracy";
+    d.value = ""; d.dispatchEvent(new Event("input", { bubbles: true }));
+    d.focus();
+  }
+  function workPickDone(p){
+    workSet(p); workPickCancel();
+    const d = document.getElementById("navDest");
+    if(d){ d.value = ""; d.dispatchEvent(new Event("input", { bubbles: true })); d.blur(); }
+    try{ clearNavSuggestions(); }catch(e){}
+    alert("Miejsce pracy ustawione: " + (p.name || p.label) + "\n\nAby je zmienić, przytrzymaj dłużej ikonę pracy.");
+  }
+  (function(){ const d = document.getElementById("navDest"); if(d) d.addEventListener("blur", () => setTimeout(() => { if(workPicking && !d.value) workPickCancel(); }, 900)); })();
   function workNear(lat, lon){ const w = workGet(); return !!w && haversine(w.lat, w.lon, lat, lon) <= WORK_NEAR_M; }
   function recordHistory(d){              // wywoływane przy starcie trasy
     if(!d || typeof d.lat !== "number" || typeof d.lon !== "number") return;
@@ -11201,8 +11225,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         wb.addEventListener("pointerdown", () => { long = false; stop(); wt = setTimeout(() => { wt = null; long = true; try{ navigator.vibrate && navigator.vibrate(30); }catch(_){}
           if(!workGet()){ savedTab = "work"; renderSaved(); return; }
           if(!confirm("Zmienić miejsce pracy?")) return;
-          workSet(null); savedTab = "fav"; renderSaved();
-          alert("Miejsce pracy usunięte. W Ulubionych dotknij ikony pracy przy nowej firmie."); }, 650); });
+          workSet(null); clear(); workPickStart(); }, 650); });
         ["pointerup", "pointerleave", "pointercancel"].forEach(ev => wb.addEventListener(ev, stop));
         wb.addEventListener("contextmenu", e => e.preventDefault());
         wb.addEventListener("click", e => {
@@ -11221,7 +11244,6 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         b.addEventListener("click", e => { e.stopPropagation(); fn(); });
         return b;
       };
-      const setWork = it => { workSet(it); renderSaved(); alert("Miejsce pracy ustawione: " + (it.name || it.label) + "\n\nMożesz je zmienić, przytrzymując dłużej ikonę pracy."); };
       const row = (it, kind) => {
         const el = document.createElement("div");
         el.className = "navSuggestion navSaved";
@@ -11241,7 +11263,6 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         if(kind === "work"){
           btns.appendChild(mkBtn("🗑", "Usuń miejsce pracy", () => { if(!confirm("Usunąć miejsce pracy?")) return; workSet(null); renderSaved(); }));
         } else if(kind === "fav"){
-          if(!workGet()) btns.appendChild(mkBtn(WORK_ICO, "To moja praca", () => setWork(it)));
           btns.appendChild(mkBtn("⋮", "Opcje", () => { favMenuFor = favMenuFor === it ? null : it; renderSaved(); }));
           if(favMenuFor === it){      // menu opcji: zmiana nazwy, kolejność, usunięcie
             const m = document.createElement("div"); m.className = "favMenu";
@@ -11279,7 +11300,12 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       };
       const wk = workGet();
       const list = savedTab === "fav" ? favs : savedTab === "work" ? (wk ? [wk] : []) : hist;
-      if(list.length) list.forEach(x => row(x, savedTab));
+      if(savedTab === "work" && !wk){
+        const e = document.createElement("div"); e.className = "navSavedEmpty workEmpty";
+        e.innerHTML = '<div>Brak miejsca pracy.</div><button type="button" class="workSetBtn">' + WORK_ICO + 'Ustaw miejsce pracy</button><div class="workHint">Aby później zmienić miejsce pracy, przytrzymaj dłużej ikonę pracy.</div>';
+        e.querySelector(".workSetBtn").addEventListener("click", ev => { ev.stopPropagation(); clear(); workPickStart(); });
+        box.appendChild(e);
+      } else if(list.length) list.forEach(x => row(x, savedTab));
       else {
         const e = document.createElement("div"); e.className = "navSavedEmpty";
         e.textContent = savedTab === "fav" ? "Brak ulubionych — dotknij ☆ przy wybranym celu." : savedTab === "work" ? "Brak miejsca pracy — w Ulubionych dotknij ikony firmy przy swojej pracy." : "Historia jest pusta.";
@@ -11580,6 +11606,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   // Wybór wyniku (z listy albo z pinezki w okolicy, js/68): pinezka staje tam, dokąd GPS faktycznie ma doprowadzić — jeśli
   // TomTom podaje punkt wjazdu/dojazdu ("main entry point"), używamy go, inaczej środka adresu.
   function selectDestResult(r){
+    if(typeof workPicking !== "undefined" && workPicking){ workPickDone(resultPlace(r)); return; }   // wybór miejsca pracy (js/24b), nie celu trasy
     const label = navResultLabel(r);
     const entry = (r.entryPoints || []).find(e => e.type === "main");
     const pos = (entry && entry.position) || r.position;
@@ -17785,7 +17812,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     const t = poiAskTarget, kind = t ? poiKind(t) : "", can = !!(t && isAdmin());
     $e("poiAdminRow").style.display = can ? "flex" : "none";
     $e("poiAdminEdit").style.display = "";
-    $e("poiAdminMove").style.display = kind === "poi" ? "none" : "";
+    $e("poiAdminMove").style.display = "";
     $e("poiEditBox").style.display = "none";
   }
   function poiKind(t){ return t && t.ref && t.ref.companyId != null ? "company" : (t && t.placeId != null ? "place" : "poi"); }   // firma z OSM / nazwa kierowców / zwykły punkt z mapy (poczta, bank, hotel…)
@@ -17902,6 +17929,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       const item = placeNames.find(p => (t.placeId != null && p.id === t.placeId) || (p.name === t.name && haversine(p.lat, p.lon, t.lat, t.lon) < 10));
       if(item){ item.lat = ll.lat; item.lon = ll.lng; renderPlaceNames(); }
     }
+    else if(kind === "poi"){ await psMovePoi(t, ll); return; }
     showBanner("NAZWA PRZESUNIĘTA", t.name + warn, false);
   }
   $e("poiAdminMove").addEventListener("click", () => { const t = poiAskTarget; if(!t || !isAdmin()) return; nmPick({ t: "PRZESUŃ NAZWĘ", s: "Dotknij mapy w nowym miejscu dla „" + t.name + "”" }, ll => nmMoveApply(t, ll)); });
@@ -20836,19 +20864,24 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   async function psRenamesLoad(){
     psRenamesAt = Date.now();
     let rows = [];
-    try{ rows = (await psRest("GET", "poi_overrides?select=key,lat,lon,new_name&new_name=not.is.null&limit=2000")) || []; }catch(e){ debugErr("psRenamesLoad", e); }
-    const out = rows.filter(r => r && r.new_name).map(r => ({ lat: +r.lat, lon: +r.lon, name: String(r.new_name), key: r.key || "" }));
-    psOvLocal().filter(r => r.new_name).forEach(r => { if(!out.some(o => haversine(o.lat, o.lon, r.lat, r.lon) < 12)) out.push({ lat: +r.lat, lon: +r.lon, name: String(r.new_name), key: r.key || "" }); });
+    try{ rows = (await psRest("GET", "poi_overrides?select=key,lat,lon,new_name,to_lat,to_lon&new_name=not.is.null&limit=2000")) || []; }
+    catch(e0){ try{ rows = (await psRest("GET", "poi_overrides?select=key,lat,lon,new_name&new_name=not.is.null&limit=2000")) || []; }catch(e){ debugErr("psRenamesLoad", e); } }   // baza bez kolumn przesunięcia (sql/poi_move.sql)
+    const mk = r => ({ lat: +r.lat, lon: +r.lon, name: String(r.new_name), key: r.key || "", toLat: r.to_lat != null ? +r.to_lat : null, toLon: r.to_lon != null ? +r.to_lon : null });
+    const out = rows.filter(r => r && r.new_name).map(mk);
+    psOvLocal().filter(r => r.new_name).forEach(r => { if(!out.some(o => haversine(o.lat, o.lon, r.lat, r.lon) < 12)) out.push(mk(r)); });
     psRenames = out; psRenamesApply();
   }
-  function psRenameFor(lat, lon){      // nazwa ustawiona przez administratora dla punktu w promieniu 12 m (null, gdy brak)
+  const psRnDist = (r, lat, lon) => { const c = psRnProps.get(psRnKey(r)); return Math.min(haversine(r.lat, r.lon, lat, lon), c ? haversine(c.lat, c.lon, lat, lon) : 1e9, r.toLat != null ? haversine(r.toLat, r.toLon, lat, lon) : 1e9); };
+  function psRenameRow(lat, lon){      // wpis własnej nazwy/przesunięcia dla punktu w promieniu 12 m (także od nowego miejsca)
     let best = null, bd = 12;
-    psRenames.forEach(r => { if(r.name === PS_HIDE) return; const c = psRnProps.get(psRnKey(r)); const d = Math.min(haversine(r.lat, r.lon, lat, lon), c ? haversine(c.lat, c.lon, lat, lon) : 1e9); if(d < bd){ bd = d; best = r; } });
-    return best ? best.name : null;
+    psRenames.forEach(r => { if(r.name === PS_HIDE) return; const d = psRnDist(r, lat, lon); if(d < bd){ bd = d; best = r; } });
+    return best;
+  }
+  function psRenameFor(lat, lon){      // nazwa ustawiona przez administratora dla punktu w promieniu 12 m (null, gdy brak)
+    const b = psRenameRow(lat, lon); return b ? b.name : null;
   }
   function psRenameOrig(lat, lon){     // oryginalna nazwa z mapy dla przemianowanego punktu (do „↩ Nazwa z mapy”)
-    let best = null, bd = 12;
-    psRenames.forEach(r => { if(r.name === PS_HIDE) return; const c = psRnProps.get(psRnKey(r)); const d = Math.min(haversine(r.lat, r.lon, lat, lon), c ? haversine(c.lat, c.lon, lat, lon) : 1e9); if(d < bd){ bd = d; best = r; } });
+    const best = psRenameRow(lat, lon);
     const c = best && psRnProps.get(psRnKey(best));
     return c && c.props && c.props.name ? String(c.props.name) : undefined;
   }
@@ -20887,7 +20920,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       if(!psRenames.length && !map.getSource("poi-renames")) return;
       psRnCapture(base[0].source);
       const ready = psRenames.filter(r => psRnProps.has(psRnKey(r)));
-      const sig = JSON.stringify(ready.map(r => [r.lat, r.lon, r.name]));
+      const sig = JSON.stringify(ready.map(r => [r.lat, r.lon, r.name, r.toLat, r.toLon]));
       if(!map.getSource("poi-renames")){ map.addSource("poi-renames", { type: "geojson", data: { type: "FeatureCollection", features: [] } }); psRnSig = ""; }
       const polys = ready.map(r => { const c = psRnProps.get(psRnKey(r)), dy = 0.00013, dx = 0.0002; return [[[c.lon - dx, c.lat - dy], [c.lon + dx, c.lat - dy], [c.lon + dx, c.lat + dy], [c.lon - dx, c.lat + dy], [c.lon - dx, c.lat - dy]]]; });
       base.forEach(l => {
@@ -20910,7 +20943,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         psRnSig = sig;
         map.getSource("poi-renames").setData({ type: "FeatureCollection", features: ready.filter(r => r.name !== PS_HIDE).map(r => {
           const c = psRnProps.get(psRnKey(r));
-          return { type: "Feature", properties: Object.assign({}, c.props, { name: r.name, "name:en": r.name, name_en: r.name, "name:latin": r.name }), geometry: { type: "Point", coordinates: [c.lon, c.lat] } };
+          return { type: "Feature", properties: Object.assign({}, c.props, { name: r.name, "name:en": r.name, name_en: r.name, "name:latin": r.name }), geometry: { type: "Point", coordinates: r.toLat != null ? [r.toLon, r.toLat] : [c.lon, c.lat] } };
         }) });
       }
     }catch(e){ console.warn("Własne nazwy punktów na mapie:", e); }
@@ -21013,6 +21046,22 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     const how = await psOverrideWrite(t, vals, i.ov);
     showBanner(how === "remote" ? "POTWIERDZONE" : "ZAPISANO LOKALNIE", how === "remote" ? "Dane firmy zapisane jako sprawdzone" : ((psWriteErr || "Brak połączenia z bazą") + " — zapis tylko na tym urządzeniu"), false);
     PS.infoCache.delete(psKey(t)); PS.detailsFor = null; psLoadDetails();
+  }
+  // administrator: przesuwa nazwę zwykłego punktu z mapy (OSM) na budynek — nowe miejsce zapisuje poi_overrides.to_lat/to_lon (sql/poi_move.sql)
+  async function psMovePoi(t, ll){
+    const b = psRenameRow(t.lat, t.lon), old = PS.curInfo && PS.curInfo.ov;
+    const row = { key: (b && b.key) || (old && old.key) || psKey(t), name: t.name, lat: b ? b.lat : t.lat, lon: b ? b.lon : t.lon, new_name: b ? b.name : t.name,
+      to_lat: Math.round(ll.lat * 1e7) / 1e7, to_lon: Math.round(ll.lng * 1e7) / 1e7 };
+    const by = (typeof adminEmail === "function" && adminEmail()) || null;
+    let warn = "";
+    try{ await supaAdminRequest("POST", "poi_overrides?on_conflict=key", [Object.assign({}, row, { updated_by: by })], "resolution=merge-duplicates,return=minimal"); }
+    catch(err){
+      const raw = String(err.raw || err.message || err);
+      warn = /PGRST204|to_lat|to_lon/.test(raw) ? " (tylko na tym urządzeniu — w bazie brak kolumn: uruchom sql/poi_move.sql w Supabase)" : " (tylko na tym urządzeniu — " + (err.message || err) + ")";
+      psOvLocalSave(psOvLocal().filter(r => r.key !== row.key).concat([row]));
+    }
+    PS.infoCache.clear(); PS.detailsFor = null; await psRenamesLoad();
+    showBanner("NAZWA PRZESUNIĘTA", t.name + warn, false);
   }
   async function poiHideName(){      // administrator: ukrywa nazwę/ikonę punktu z mapy u wszystkich (nadpisanie new_name = __hide__)
     const t = poiAskTarget; if(!t || !isAdmin()) return;
