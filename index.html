@@ -522,7 +522,7 @@
   #navPanel[data-navstate="nav"] #navConfirmBlock{ display:none; }
   #navConfirmLabel{ font-size:13px; color: var(--text-main); }
   /* pinezka celu podróży */
-  .dest-pin{ width:36px; height:48px; cursor:grab; touch-action:none; }
+  .dest-pin{ width:24px; height:32px; cursor:grab; touch-action:none; }
   .dest-pin:active{ cursor:grabbing; }
   .dest-pin{ transition: opacity .2s; }
   .dest-pin.locked{ opacity:.6; cursor:default; }
@@ -530,7 +530,7 @@
   .dest-pin .flagSvg{ display:none !important; }
   .dest-pin.finish .pinSvg{ display:none !important; }
   .dest-pin.finish .flagSvg{ display:block !important; }
-  .dest-pin svg{ display:block; overflow:visible; filter: drop-shadow(0 3px 4px rgba(0,0,0,.65)); }
+  .dest-pin svg{ display:block; overflow:visible; width:24px; height:32px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
   #navDestWrap{ position:relative; }
   .navStopWrap{ position:relative; }
   #navWaypointsList{ display:flex; flex-direction:column; gap:8px; }
@@ -622,9 +622,10 @@
   .navSavedTabs button.workTab svg{ display:block; }
   #poiAsk .poiSrc{ font-size:11px; opacity:.55; margin-top:2px; letter-spacing:.2px; }
   .workEmpty{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:14px 12px; text-align:center; }
-  .workEmpty .workSetBtn{ display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px; border:0; background:#26756d; color:#fff; font:800 14px 'Inter',system-ui,sans-serif; }
+  .workEmpty .workSetBtn{ display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px; border:1px solid var(--gator-dark); background:var(--gator-dark); color:var(--gator-on); font:800 14px 'Inter',system-ui,sans-serif; }
+  body.night .workEmpty .workSetBtn{ background:rgba(63,90,36,.55); border-color:var(--panel-border); color:#cdbf9f; }
   .workEmpty .workSetBtn svg{ width:18px; height:18px; }
-  .workEmpty .workHint{ font-size:12px; opacity:.75; line-height:1.35; }
+
   .savedBtns .svBtn svg{ display:block; }
   body.night .navSavedTabs{ background:rgba(255,255,255,.05); }
   body.night .navSavedTabs button{ border-color: var(--panel-border); }
@@ -1155,6 +1156,7 @@ body.origin-wait #navTopBar #navOriginCombo{ animation:originBlink 1.1s ease-in-
     top:calc(var(--guidance-h, 0px) + max(14px, env(safe-area-inset-top)) + 84px);
     padding:12px 14px; border-radius:18px; background:#3a1010; color:#fff; border:2px solid #ff5a4d; box-shadow:0 8px 28px rgba(0,0,0,.55); }
   #detourCard.show{ display:flex; }
+  #detourCard.soft #detourTitle{ color:#E3B100; }
   #detourTitle{ font:800 16px 'Inter',system-ui,sans-serif; letter-spacing:.01em; }
   #detourText{ font:600 14px 'Inter',system-ui,sans-serif; opacity:.92; }
   #detourCost{ font:800 15px 'Inter',system-ui,sans-serif; color:#ffd9a8; }
@@ -2445,7 +2447,7 @@ body:not(.has-dest) .area-pin.sel{ visibility:visible; }
 body:not(.has-dest) #areaChip{ top:calc(env(safe-area-inset-top, 0px) + 74px); }
 body.flag-placing #areaChip, body:has(#navSettingsPanel.open) #areaChip{ display:none; }
 /* podpis wybranej firmy pod pinezką + przycisk dodania nazwy (js/69) */
-.dest-pin .destName{ position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); width:max-content; max-width:200px; padding:3px 9px; border-radius:9px; background:rgba(13,28,36,.9); color:#fff; font:700 13px/1.3 'Inter',system-ui,sans-serif; text-align:center; overflow-wrap:anywhere; pointer-events:none; }
+.dest-pin .destName{ position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); width:max-content; max-width:200px; padding:0; background:none; color:#FFD400; text-shadow:0 0 3px #000, 0 0 3px #000, 0 1px 2px #000, 0 -1px 2px #000, 1px 0 2px #000, -1px 0 2px #000; font:700 12px/1.25 'Inter',system-ui,sans-serif; text-align:center; overflow-wrap:anywhere; pointer-events:none; }
 .dest-pin .destName:empty, body:has(#navPanel[data-navstate="nav"]) .destName{ display:none; }
 #poiAsk #psAddName{ display:none; }
 #poiAsk #psAddName.show{ display:inline-block; }
@@ -11125,7 +11127,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   }
   function workPickStart(){      // pole celu zmienia podpis na „Moje miejsce pracy” — wybrana firma zostaje pracą (nie celem trasy)
     const d = document.getElementById("navDest"); if(!d) return;
-    workPickCancel(); workPicking = true; workPlaceholder = d.placeholder;
+    workPickCancel(); workPicking = true; workPickAt = Date.now(); workPlaceholder = d.placeholder;
     d.placeholder = "Moje miejsce pracy";
     d.value = ""; d.dispatchEvent(new Event("input", { bubbles: true }));
     d.focus();
@@ -11137,7 +11139,16 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     try{ clearNavSuggestions(); }catch(e){}
     alert("Miejsce pracy ustawione: " + (p.name || p.label) + "\n\nAby je zmienić, przytrzymaj dłużej ikonę pracy.");
   }
-  (function(){ const d = document.getElementById("navDest"); if(d) d.addEventListener("blur", () => setTimeout(() => { if(workPicking && !d.value) workPickCancel(); }, 900)); })();
+  // rezygnacja z wyboru pracy: klawiatura schowana (pole nieaktywne, pusta lista) albo ✕ — NIE od razu po dotknięciu przycisku (wtedy pole na chwilę traci fokus)
+  let workPickAt = 0;
+  (function(){
+    const d = document.getElementById("navDest"); if(!d) return;
+    d.addEventListener("blur", () => setTimeout(() => {
+      const box = document.getElementById("navSuggestions");
+      if(workPicking && !d.value && Date.now() - workPickAt > 2500 && document.activeElement !== d && !(box && box.classList.contains("open"))) workPickCancel();
+    }, 1200));
+    const x = document.getElementById("navDestClear"); if(x) x.addEventListener("click", () => workPickCancel());
+  })();
   function workNear(lat, lon){ const w = workGet(); return !!w && haversine(w.lat, w.lon, lat, lon) <= WORK_NEAR_M; }
   function recordHistory(d){              // wywoływane przy starcie trasy
     if(!d || typeof d.lat !== "number" || typeof d.lon !== "number") return;
@@ -11313,7 +11324,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       const list = savedTab === "fav" ? favs : savedTab === "work" ? (wk ? [wk] : []) : hist;
       if(savedTab === "work" && !wk){
         const e = document.createElement("div"); e.className = "navSavedEmpty workEmpty";
-        e.innerHTML = '<div>Brak miejsca pracy.</div><button type="button" class="workSetBtn">' + WORK_ICO + 'Ustaw miejsce pracy</button><div class="workHint">Aby później zmienić miejsce pracy, przytrzymaj dłużej ikonę pracy.</div>';
+        e.innerHTML = '<button type="button" class="workSetBtn">' + WORK_ICO + 'Ustaw miejsce pracy</button>';
         e.querySelector(".workSetBtn").addEventListener("click", ev => { ev.stopPropagation(); clear(); workPickStart(); });
         box.appendChild(e);
       } else if(list.length) list.forEach(x => row(x, savedTab));
@@ -11627,7 +11638,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     navSelectedDest = { lat: pos.lat, lon: pos.lon, label, name: (r.poi && r.poi.name) || null,
       pc: ad.postalCode || "", city: ad.municipality || ad.localName || "",   // do cache podpowiedzi (js/23b)
       orig: smartOrigFor(r, pos, label, ad) };   // pierwotny punkt wyniku — do późniejszej poprawki pozycji pinezki
-    if(r.poi && r.id && !r.free && !r.local && !r.saved) navSelectedDest.src = "tt";      // firma znaleziona przez TomTom (nie z mapy ani z naszej bazy) — administrator widzi adnotację w oknie firmy
+    if(r.poi && r.id && !r.free && !r.local && !r.saved) { navSelectedDest.src = "tt"; navSelectedDest.addr = navSelectedDest.addr || ""; }      // firma znaleziona przez TomTom (nie z mapy ani z naszej bazy) — administrator widzi adnotację w oknie firmy
     navSelectedDest.addr = resultAddress(r).text || (navSelectedDest.name ? "" : (ad.freeformAddress || ""));      // adres firmy (nigdy sama nazwa)
     document.getElementById("navDest").value = label;
     updateAddWaypointVisibility();
@@ -12645,7 +12656,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     destMarkerEl.innerHTML = `
       <svg class="pinSvg" width="36" height="48" viewBox="0 0 36 48">
         <path d="M18 48 C18 48 3 31 3 18 A15 15 0 0 1 33 18 C33 31 18 48 18 48 Z"
-              fill="#e5484d" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>
+              fill="#e5484d" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
         <circle cx="18" cy="18" r="5.5" fill="#ffffff"/>
       </svg><svg class="flagSvg" width="36" height="48" viewBox="0 0 36 48"><rect x="9.5" y="6" width="22" height="15" fill="#fff"/><rect x="9.5" y="6" width="5.5" height="5" fill="#111"/><rect x="20.5" y="6" width="5.5" height="5" fill="#111"/><rect x="15.0" y="11" width="5.5" height="5" fill="#111"/><rect x="26.0" y="11" width="5.5" height="5" fill="#111"/><rect x="9.5" y="16" width="5.5" height="5" fill="#111"/><rect x="20.5" y="16" width="5.5" height="5" fill="#111"/><rect x="9.5" y="6" width="22" height="15" fill="none" stroke="#111" stroke-width="1.2"/><rect x="6.5" y="3" width="3" height="43" rx="1.5" fill="#fff" stroke="#111" stroke-width="1.2"/><circle cx="8" cy="3.5" r="2.4" fill="#fff" stroke="#111" stroke-width="1.2"/><ellipse cx="8" cy="46" rx="4" ry="1.8" fill="#111" opacity=".45"/></svg>`;
     // ostrze pinezki (dół elementu) wskazuje dokładny punkt celu
@@ -13454,6 +13465,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     const label = d.label || "";
     showPoiAsk(d.name || label.split(",")[0] || label, d.lat, d.lon, null, null, d.addr || null);
     if(typeof PS !== "undefined") PS.fromSearch = true;
+    if(d.src === "tt" && !d.ttSent){ d.ttSent = true; try{ psReportTtFirm({ name: d.name || label.split(",")[0] || label, lat: d.lat, lon: d.lon, addr: d.addr }); }catch(e){} }   // cicha wiadomość do administratora
     { const st = document.getElementById("poiSrcTag"); if(st && d.src === "tt" && typeof isAdmin === "function" && isAdmin()) st.style.display = ""; }   // administrator: delikatny znaczek „źródło: TomTom”
     if(typeof psAddNameRefresh === "function") psAddNameRefresh();
     if(map) map.easeTo({ center: [d.lon, d.lat], zoom: 15, pitch: 0, bearing: 0, offset: [0, 0], duration: 600 });
@@ -18347,7 +18359,12 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   function detourOffer(r, d){
     if(!activeRoute || activeRoute.planning || !navSelectedDest || r.sev !== "danger" || !lastPos) return;
     detour.r = r; detour.route = activeRoute;
-    if(r.closure){
+    $d("detourCard").classList.toggle("soft", !!r.soft);
+    if(r.closure && r.soft){      // ruch jedzie, ale wolniej niż 50 mph: żółte utrudnienia zamiast czerwonego zamknięcia
+      $d("detourTitle").textContent = "⚠ Utrudnienia za " + ukDistMiles(Math.max(0, d));
+      $d("detourText").textContent = "Ruch wolniejszy" + (r.flow && r.flow.speed != null ? " (" + r.flow.speed + " mph)" : "") + " — możliwe utrudnienia na trasie.";
+      $d("detourSkip").textContent = "Jadę dalej";
+    } else if(r.closure){
       const unc = r.nhUid && !r.confirmed;
       $d("detourTitle").textContent = (unc ? "⛔ Zamknięcie za " : "⛔ Droga zamknięta za ") + ukDistMiles(Math.max(0, d));
       $d("detourText").textContent = (unc ? "Według National Highways. Czy droga jest zamknięta w Twoim kierunku?" : "Zamknięcie na Twojej trasie.") + (r.flow && r.flow.note ? " " + r.flow.note : "");
@@ -18763,9 +18780,13 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     const rt = activeRoute, c = rt.coords, pts = [f.mid, c[f.i0], c[f.i1]].filter(Boolean).map(q => [q[1], q[0]]);
     trVerifyClosure(pts).then(v => {      // najpierw sprawdź, czy ruch tam faktycznie stoi (do 3,5 s), potem karta i komunikat głosowy
       if(activeRoute !== rt) return;
-      r.flow = v; detourOffer(r, d);
+      const soft = v.state !== "closed" && v.speed != null;       // ruch jedzie: ≥50 mph → zamknięcie nieaktualne, nic nie pokazujemy; poniżej → tylko żółte utrudnienia
+      if(soft && v.speed >= 50) return;
+      r.flow = v; r.soft = soft; detourOffer(r, d);
       const dist = guideSpeakDist(Math.max(50, d), true);
-      guideSay(v.state === "flowing"
+      guideSay(soft
+        ? "Uwaga! Za " + dist + " utrudnienia na drodze, ruch jest wolniejszy."
+        : v.state === "flowing"
         ? "Uwaga! Za " + dist + " zgłoszono zamknięcie drogi, ale dane o ruchu pokazują płynny ruch. Sprawdź na miejscu."
         : (r.nhUid && !r.confirmed
           ? "Uwaga! Za " + dist + " zamknięcie drogi według National Highways." + (v.state === "closed" ? " Dane o ruchu to potwierdzają." : "") + " Czy droga jest zamknięta w Twoim kierunku? Dotknij Tak, objazd."
@@ -19330,7 +19351,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     try{
       if(!map || !map.getStyle()) return;
       nhRouteMarkers.forEach(m => m.remove()); nhRouteMarkers = [];
-      const feats = hits.map(h => ({ type: "Feature", properties: { col: !h.flow ? "#C4122B" : h.flow.st === "open" ? "#2E9E4F" : h.flow.st === "slow" ? "#E8890C" : h.flow.st === "mid" ? "#D9A400" : "#C4122B" }, geometry: { type: "LineString", coordinates: route.coords.slice(h.i0, h.i1 + 1) } }));
+      const feats = hits.map(h => ({ type: "Feature", properties: { col: !h.flow ? "#C4122B" : h.flow.st === "open" ? "#2E9E4F" : h.flow.st === "slow" ? "#E3B100" : h.flow.st === "mid" ? "#E3B100" : "#C4122B" }, geometry: { type: "LineString", coordinates: route.coords.slice(h.i0, h.i1 + 1) } }));
       if(!map.getSource(NH_ROUTE_SRC)) map.addSource(NH_ROUTE_SRC, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       if(!map.getLayer(NH_ROUTE_LYR)){
         const ls = map.getStyle().layers, mi = ls.findIndex(l => l.id === "route-line-main"), before = mi >= 0 && ls[mi + 1] ? ls[mi + 1].id : undefined;
@@ -20940,12 +20961,11 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     const tc = (() => { try{ return (ref && map.getPaintProperty(ref, "text-color")) || "#1c2b33"; }catch(e){ return "#1c2b33"; } })();
     const th = (() => { try{ return (ref && map.getPaintProperty(ref, "text-halo-color")) || "#ffffff"; }catch(e){ return "#ffffff"; } })();
     if(!map.getLayer("poi-extra-icon")){
-      const layout = { "text-field": ["get", "name"], "text-size": 12, "text-anchor": "top", "text-offset": [0, 0.5], "text-allow-overlap": false, "text-max-width": 8 };
+      const layout = { "text-field": ["get", "name"], "text-size": 12, "text-anchor": "center", "text-allow-overlap": false, "text-max-width": 8 };
       if(font) layout["text-font"] = font;
-      map.addLayer({ id: "poi-extra-dot", type: "circle", source: "poi-extra", minzoom: 14, paint: { "circle-radius": 4, "circle-color": tc, "circle-stroke-color": th, "circle-stroke-width": 1.5 } });
       map.addLayer({ id: "poi-extra-icon", type: "symbol", source: "poi-extra", minzoom: 14, layout, paint: { "text-color": tc, "text-halo-color": th, "text-halo-width": 1.6 } });
     }
-    try{ map.setPaintProperty("poi-extra-icon", "text-color", tc); map.setPaintProperty("poi-extra-icon", "text-halo-color", th); map.setPaintProperty("poi-extra-dot", "circle-color", tc); map.setPaintProperty("poi-extra-dot", "circle-stroke-color", th); }catch(e){}
+    try{ map.setPaintProperty("poi-extra-icon", "text-color", tc); map.setPaintProperty("poi-extra-icon", "text-halo-color", th); }catch(e){}
     const sg = JSON.stringify(ex.map(r => [r.toLat, r.toLon, r.name]));
     if(sg === psRnExtraSig) return; psRnExtraSig = sg;
     map.getSource("poi-extra").setData({ type: "FeatureCollection", features: ex.map(r => ({ type: "Feature", properties: { name: r.name }, geometry: { type: "Point", coordinates: [r.toLon, r.toLat] } })) });
@@ -21086,6 +21106,23 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     PS.infoCache.delete(psKey(t)); PS.detailsFor = null; psLoadDetails();
   }
   // administrator: przesuwa nazwę zwykłego punktu z mapy (OSM) na budynek — nowe miejsce zapisuje poi_overrides.to_lat/to_lon (sql/poi_move.sql)
+  // użytkownik wybrał firmę znalezioną przez TomTom → po cichu zgłoszenie dla administratora (Ustawienia → Zgłoszenia → „Poprawki danych firm”); raz na firmę
+  const PS_TT_SENT = "nawigator_tt_sent_v1";
+  async function psReportTtFirm(d){
+    try{
+      if(!d || !d.name || typeof d.lat !== "number" || (typeof isAdmin === "function" && isAdmin())) return;
+      const key = psNorm(d.name) + "@" + d.lat.toFixed(3) + "," + d.lon.toFixed(3);
+      let sent = []; try{ sent = JSON.parse(localStorage.getItem(PS_TT_SENT) || "[]"); }catch(e){}
+      if(sent.indexOf(key) >= 0) return;
+      if(typeof psRenameFor === "function" && psRenameFor(d.lat, d.lon)) return;                                  // administrator już ustawił tę firmę
+      try{ const k = typeof findKnownNameNear === "function" ? findKnownNameNear(d.lat, d.lon, 150) : null; if(k && namesMatch(k.name, d.name)) return; }catch(e){}   // jest już w naszej bazie
+      if(!psSuggRateOk()) return;
+      sent.push(key); localStorage.setItem(PS_TT_SENT, JSON.stringify(sent.slice(-200)));
+      const row = { name: d.name, lat: d.lat, lon: d.lon, new_name: d.name, kind: "new_place", note: "TomTom", status: "pending", device: getDeviceId() };
+      if(d.addr) row.address = d.addr;
+      await psRest("POST", "poi_suggestions", [row], "return=minimal");
+    }catch(e){ debugErr("psReportTtFirm", e); }
+  }
   async function psMovePoi(t, ll){
     const b = psRenameRow(t.lat, t.lon), old = PS.curInfo && PS.curInfo.ov;
     const row = { key: (b && b.key) || (old && old.key) || psKey(t), name: t.name, lat: b ? b.lat : t.lat, lon: b ? b.lon : t.lon, new_name: b ? b.name : t.name,
@@ -21631,14 +21668,15 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     }
   }
   function sugItemHtml(r, out){
-    const rows = [[r.kind === "new_place" ? "Nowa nazwa budynku:" : "Nowa nazwa:", r.new_name], ["Adres:", r.address], ["Tel.:", r.phone], ["WWW:", r.url], ["Godziny:", r.hours], ["Notatka:", r.note]].filter(x => x[1]).map(x => `<div class="rpNote">${x[0]} ${hgvEsc(x[1])}</div>`).join("");
+    const tt = r.kind === "new_place" && r.note === "TomTom";      // firma znaleziona przez kierowcę w TomTom — administrator ustawia ją na właściwym budynku (sam napis, bez kropki)
+    const rows = (tt ? [["Firma z TomTom — punkt leży na ulicy, ustaw ją na budynku.", " "], ["Adres:", r.address]] : [[r.kind === "new_place" ? "Nowa nazwa budynku:" : "Nowa nazwa:", r.new_name], ["Adres:", r.address], ["Tel.:", r.phone], ["WWW:", r.url], ["Godziny:", r.hours], ["Notatka:", r.note]]).filter(x => x[1]).map(x => `<div class="rpNote">${x[0]} ${hgvEsc(x[1])}</div>`).join("");
     return `<div class="rpItem" data-id="${hgvEsc(r.id)}">
       <div class="rpHead"><span class="rpKind">${hgvEsc(r.name)}</span>${out ? `<b class="rpVal">${r.status === "approved" ? "✔ Zatwierdzone" : "✖ Odrzucone"}</b>` : ""}</div>
       <div class="psMuted">${Number(r.lat).toFixed(5)}, ${Number(r.lon).toFixed(5)} · ${hgvEsc(hgvDate(out && r.reviewed_at ? r.reviewed_at : r.created_at))} · kierowca</div>
       ${rows}
       ${out ? "" : `<div class="rpTt">TomTom: sprawdzam…</div>`}
       <div class="rpAct"><button type="button" data-act="show" data-lat="${r.lat}" data-lon="${r.lon}">Pokaż na mapie</button>
-        ${out ? RP_DEL_BTN : `<button type="button" data-act="sok" class="psPrimary">✔ Zatwierdź</button><button type="button" data-act="sno">✖ Odrzuć</button>`}</div></div>`;
+        ${out ? RP_DEL_BTN : (tt ? `<button type="button" data-act="stt" class="psPrimary">📍 Ustaw na mapie</button>` : `<button type="button" data-act="sok" class="psPrimary">✔ Zatwierdź</button>`) + `<button type="button" data-act="sno">✖ Odrzuć</button>`}</div></div>`;
   }
   function alFlagItemHtml(r, out){      // punkt „Po drodze” zgłoszony jako nieodpowiedni dla HGV (js/50, sql/along_flags.sql)
     return `<div class="rpItem" data-id="${hgvEsc(r.id)}">
@@ -21675,6 +21713,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     try{ sug = await hgvAdminGet("poi_suggestions?select=id,name,lat,lon,phone,url,hours,note,new_name,kind,address,created_at&status=eq.pending&order=created_at.desc&limit=100"); }catch(e){
       try{ sug = await hgvAdminGet("poi_suggestions?select=id,name,lat,lon,phone,url,hours,note,created_at&status=eq.pending&order=created_at.desc&limit=100"); }catch(e2){}
     }
+    { const seen = new Set(); sug = sug.filter(r => { if(!(r.kind === "new_place" && r.note === "TomTom")) return true; const k = psNorm(r.name) + "@" + Number(r.lat).toFixed(3) + "," + Number(r.lon).toFixed(3); if(seen.has(k)) return false; seen.add(k); return true; }); }   // ta sama firma od wielu kierowców = jedna pozycja
     HGVC.sugg = sug;
     hgvEl("rpSug").innerHTML = sug.length ? sug.map(sugItemHtml).join("") : `<div class="psMuted">Brak propozycji poprawek.</div>`;
     hgvEl("rpSugCount").textContent = sug.length ? "(" + sug.length + ")" : "";
@@ -21767,6 +21806,21 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       hgvPanelLoad(); return;
     }
     if(act === "show"){ hgvShowOnMap(Number(btn.dataset.lat), Number(btn.dataset.lon)); return; }
+    if(act === "stt"){                                   // firma z TomTom: dotknij mapy na właściwym budynku → sam napis (psMovePoi), bez kropki
+      const sg = (HGVC.sugg || []).find(r => String(r.id) === String(id)); if(!sg) return;
+      hgvShowOnMap(Number(sg.lat), Number(sg.lon));
+      showBanner("USTAW FIRMĘ", "Dotknij mapy na budynku firmy „" + sg.name + "”", false);
+      window.nmMoving = async ll => {
+        window.nmMoving = null;
+        try{
+          await psMovePoi({ name: sg.new_name || sg.name, lat: sg.lat, lon: sg.lon }, ll);
+          const same = (HGVC.sugg || []).filter(r => r.kind === "new_place" && r.note === "TomTom" && haversine(r.lat, r.lon, sg.lat, sg.lon) < 150 && psNorm(r.name) === psNorm(sg.name));
+          for(const r of same) await supaAdminRequest("PATCH", `poi_suggestions?id=eq.${encodeURIComponent(r.id)}`, { status: "approved", reviewed_at: new Date().toISOString(), reviewed_by: (typeof adminEmail === "function" && adminEmail()) || null }, "return=minimal");
+        }catch(e){ showBanner("NIE ZAPISANO", String((e && e.message) || e).slice(0, 100), false); }
+      };
+      setTimeout(() => { if(window.nmMoving) window.nmMoving = null; }, 120000);
+      return;
+    }
     const askTxt = act === "camback" ? "Cofnąć tę zmianę fotoradaru? Wróci stan sprzed zmiany."
       : act === "alok" ? "Usunąć ten punkt z listy „Po drodze” u wszystkich kierowców?"
       : act === "alback" ? "Przywrócić ten punkt na listę „Po drodze”?"
