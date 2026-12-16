@@ -620,6 +620,7 @@
   .navSavedEmpty{ padding:14px 12px; font-size:12px; color:#5b6570; text-align:center; }
   .navSavedTabs button.workTab{ flex:0 0 36px; padding:6px 0; display:flex; align-items:center; justify-content:center; }
   .navSavedTabs button.workTab svg{ display:block; }
+  #poiAsk .poiSrc{ font-size:11px; opacity:.55; margin-top:2px; letter-spacing:.2px; }
   .workEmpty{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:14px 12px; text-align:center; }
   .workEmpty .workSetBtn{ display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px; border:0; background:#26756d; color:#fff; font:800 14px 'Inter',system-ui,sans-serif; }
   .workEmpty .workSetBtn svg{ width:18px; height:18px; }
@@ -2609,6 +2610,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       <div class="psTitle">
         <div class="poiName" id="poiAskName"></div>
         <div class="poiAddr" id="poiAskAddr"></div>
+        <div class="poiSrc" id="poiSrcTag" style="display:none">źródło: TomTom</div>
         <div class="amenRow" id="poiAmen"></div>
       </div>
       <button id="psSat" type="button" class="psSatBtn" aria-label="Widok satelitarny"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="psSatSh" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></radialGradient></defs>
@@ -10596,7 +10598,9 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   const _freeCache = new Map();                        // zapytanie → wyniki (mniej zapytań przy cofaniu / dopisywaniu liter)
 
   async function _freeJson(url, signal){
-    const r = await fetch(url, { signal });
+    let r;
+    try{ r = await fetch(url, { signal }); }
+    catch(e){ if(e && e.name === "AbortError") throw e; await new Promise(res => setTimeout(res, 700)); if(signal && signal.aborted) throw e; r = await fetch(url, { signal }); }   // chwilowy błąd sieci → jedna ponowna próba
     if(r.status === 404) return null;
     if(!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
@@ -11474,7 +11478,9 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         .catch(err => {
           if(err.name === "AbortError") return;
           console.warn("Błąd wyszukiwania adresów:", err);
-          showNavError("Nie udało się pobrać podpowiedzi adresów" + (err && err.message ? " (" + String(err.message).slice(0, 60) + ")" : "") + ".");
+          showNavError(/Failed to fetch|NetworkError|Load failed/i.test(String(err && err.message))
+            ? "Brak połączenia z wyszukiwarką adresów — sprawdź internet albo wyłącz blokadę reklam / VPN."
+            : "Nie udało się pobrać podpowiedzi adresów" + (err && err.message ? " (" + String(err.message).slice(0, 60) + ")" : "") + ".");
         });
     }
 
@@ -11621,6 +11627,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     navSelectedDest = { lat: pos.lat, lon: pos.lon, label, name: (r.poi && r.poi.name) || null,
       pc: ad.postalCode || "", city: ad.municipality || ad.localName || "",   // do cache podpowiedzi (js/23b)
       orig: smartOrigFor(r, pos, label, ad) };   // pierwotny punkt wyniku — do późniejszej poprawki pozycji pinezki
+    if(r.poi && r.id && !r.free && !r.local && !r.saved) navSelectedDest.src = "tt";      // firma znaleziona przez TomTom (nie z mapy ani z naszej bazy) — administrator widzi adnotację w oknie firmy
     navSelectedDest.addr = resultAddress(r).text || (navSelectedDest.name ? "" : (ad.freeformAddress || ""));      // adres firmy (nigdy sama nazwa)
     document.getElementById("navDest").value = label;
     updateAddWaypointVisibility();
@@ -13264,6 +13271,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     if(typeof accPointCard === "function") accPointCard("poi", placeId != null ? { kind: "place", id: placeId, sub: "place" } : null);   // kto dodał nazwę, kiedy; własna: popraw / przesuń / usuń (js/61)
     if(placeId == null && typeof placeLocalCard === "function") placeLocalCard(poiAskTarget);   // starszy wpis tylko z tego urządzenia: Nazwa / Przesuń / Usuń (js/27)
     document.getElementById("poiAskName").textContent = name;
+    { const st = document.getElementById("poiSrcTag"); if(st) st.style.display = "none"; }
     document.getElementById("poiAskAddr").textContent = "";   // adres wpisze się sam, gdy będzie znany (bez pokazywania współrzędnych)
     document.getElementById("poiAsk").classList.add("show");
     try{ amFill(document.getElementById("poiAmen"), lat, lon, true, name); }catch(e){}      // stacja / parking: ikony udogodnień (js/70)
@@ -13342,7 +13350,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       const tgt = e.originalEvent && e.originalEvent.target;
       if(tgt && tgt.closest && tgt.closest(".dest-pin")) return;
       const poiLayers = map.getStyle().layers
-        .filter(l => l["source-layer"] === "poi" || l.source === "poi-renames" || l.id === "hgv-companies-icon" || l.id === "place-names-icon" || l.id === "saved-points-icon")     // poi-renames: punkty z własną nazwą (js/52)
+        .filter(l => l["source-layer"] === "poi" || l.source === "poi-renames" || l.id === "hgv-companies-icon" || l.id === "place-names-icon" || l.id === "saved-points-icon" || l.id === "poi-extra-icon")     // poi-renames: punkty z własną nazwą (js/52)
         .map(l => l.id).filter(id => map.getLayer(id));
       if(typeof parkingClickAt === "function" && parkingClickAt(e)) return;   // parking HGV → karta z ocenami kierowców (js/56)
       // parking HGV zgłoszony przez kierowców → karta głosowania (potwierdzam / nie ma)
@@ -13446,6 +13454,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     const label = d.label || "";
     showPoiAsk(d.name || label.split(",")[0] || label, d.lat, d.lon, null, null, d.addr || null);
     if(typeof PS !== "undefined") PS.fromSearch = true;
+    { const st = document.getElementById("poiSrcTag"); if(st && d.src === "tt" && typeof isAdmin === "function" && isAdmin()) st.style.display = ""; }   // administrator: delikatny znaczek „źródło: TomTom”
     if(typeof psAddNameRefresh === "function") psAddNameRefresh();
     if(map) map.easeTo({ center: [d.lon, d.lat], zoom: 15, pitch: 0, bearing: 0, offset: [0, 0], duration: 600 });
   }
@@ -20920,6 +20929,27 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       if(best) psRnProps.set(psRnKey(r), { props: Object.assign({}, best.properties), lon: best.geometry.coordinates[0], lat: best.geometry.coordinates[1] });
     });
   }
+  // przesunięta firma, której nie ma w kafelkach mapy (np. znaleziona przez TomTom): rysujemy własny napis w nowym miejscu (warstwa poi-extra-icon)
+  let psRnExtraSig = "";
+  function psRnExtra(){
+    const ex = psRenames.filter(r => r.toLat != null && r.name !== PS_HIDE && !psRnProps.has(psRnKey(r)));
+    if(!ex.length && !map.getSource("poi-extra")) return;
+    if(!map.getSource("poi-extra")) map.addSource("poi-extra", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    const ref = map.getLayer("hgv-companies-icon") ? "hgv-companies-icon" : null;
+    const font = (() => { try{ return ref ? map.getLayoutProperty(ref, "text-font") : null; }catch(e){ return null; } })();
+    const tc = (() => { try{ return (ref && map.getPaintProperty(ref, "text-color")) || "#1c2b33"; }catch(e){ return "#1c2b33"; } })();
+    const th = (() => { try{ return (ref && map.getPaintProperty(ref, "text-halo-color")) || "#ffffff"; }catch(e){ return "#ffffff"; } })();
+    if(!map.getLayer("poi-extra-icon")){
+      const layout = { "text-field": ["get", "name"], "text-size": 12, "text-anchor": "top", "text-offset": [0, 0.5], "text-allow-overlap": false, "text-max-width": 8 };
+      if(font) layout["text-font"] = font;
+      map.addLayer({ id: "poi-extra-dot", type: "circle", source: "poi-extra", minzoom: 14, paint: { "circle-radius": 4, "circle-color": tc, "circle-stroke-color": th, "circle-stroke-width": 1.5 } });
+      map.addLayer({ id: "poi-extra-icon", type: "symbol", source: "poi-extra", minzoom: 14, layout, paint: { "text-color": tc, "text-halo-color": th, "text-halo-width": 1.6 } });
+    }
+    try{ map.setPaintProperty("poi-extra-icon", "text-color", tc); map.setPaintProperty("poi-extra-icon", "text-halo-color", th); map.setPaintProperty("poi-extra-dot", "circle-color", tc); map.setPaintProperty("poi-extra-dot", "circle-stroke-color", th); }catch(e){}
+    const sg = JSON.stringify(ex.map(r => [r.toLat, r.toLon, r.name]));
+    if(sg === psRnExtraSig) return; psRnExtraSig = sg;
+    map.getSource("poi-extra").setData({ type: "FeatureCollection", features: ex.map(r => ({ type: "Feature", properties: { name: r.name }, geometry: { type: "Point", coordinates: [r.toLon, r.toLat] } })) });
+  }
   function psRenamesApply(){
     try{
       if(!map || !map.getStyle()) return;
@@ -20946,6 +20976,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
           }
         }else if(has) map.setFilter(l.id, orig || null);
       });
+      psRnExtra();
       if(sig !== psRnSig){
         psRnSig = sig;
         map.getSource("poi-renames").setData({ type: "FeatureCollection", features: ready.filter(r => r.name !== PS_HIDE).map(r => {
@@ -26131,7 +26162,7 @@ safeInit("przesuwanie nazw przeciągnięciem", () => whenMapReady(() => {
   const box = document.getElementById("nmDragAsk"), txt = document.getElementById("nmDragTxt");
   let pending = null;
   function layersOf(){
-    return map.getStyle().layers.filter(l => l["source-layer"] === "poi" || l.source === "poi-renames" || l.id === "hgv-companies-icon" || l.id === "place-names-icon")
+    return map.getStyle().layers.filter(l => l["source-layer"] === "poi" || l.source === "poi-renames" || l.id === "hgv-companies-icon" || l.id === "place-names-icon" || l.id === "poi-extra-icon")
       .map(l => l.id).filter(id => map.getLayer(id));
   }
   window.nameDragHit = function(pt){        // → cel (jak w js/28) albo null
