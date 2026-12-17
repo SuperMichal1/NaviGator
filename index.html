@@ -10610,18 +10610,40 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   const FREE_NON_POI_KEYS = new Set(["place", "highway", "boundary", "waterway", "natural", "landuse", "route", "junction"]);
   const _freeCache = new Map();                        // zapytanie → wyniki (mniej zapytań przy cofaniu / dopisywaniu liter)
 
+  // fetch z limitem czasu: zawieszony serwer nie blokuje wyszukiwania (TIMEOUT); przerwanie przez użytkownika zostaje AbortError
+  function _fetchTimeout(url, init, signal, ms){
+    const ac = new AbortController(); let timedOut = false;
+    const t = setTimeout(() => { timedOut = true; ac.abort(); }, ms);
+    const onAbort = () => ac.abort();
+    if(signal){ if(signal.aborted) ac.abort(); else signal.addEventListener("abort", onAbort, { once: true }); }
+    return fetch(url, Object.assign({}, init, { signal: ac.signal }))
+      .catch(e => { if(timedOut && !(signal && signal.aborted)) throw new Error("TIMEOUT"); throw e; })
+      .finally(() => { clearTimeout(t); if(signal) signal.removeEventListener("abort", onAbort); });
+  }
   async function _freeJson(url, signal){
-    let r;
-    try{ r = await fetch(url, { signal }); }
-    catch(e){ if(e && e.name === "AbortError") throw e; await new Promise(res => setTimeout(res, 700)); if(signal && signal.aborted) throw e; r = await fetch(url, { signal }); }   // chwilowy błąd sieci → jedna ponowna próba
+    const r = await _fetchTimeout(url, {}, signal, 3000);   // darmowy serwer: 3 s, bez ponawiania — przy awarii od razu idzie zapas (nasz serwer)
     if(r.status === 404) return null;
     if(!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
   }
+  // ZAPAS: nasz serwer (funkcja tt-proxy w Supabase, wspólny klucz TomTom) — używany tylko, gdy darmowe serwery nie odpowiadają. Zwraca listę wyników albo null.
+  let _freeDownUntil = 0;   // po awarii Photona przez minutę pytamy od razu nasz serwer (bez czekania na limit czasu)
+  async function _ttSearchProxy(query, bias, signal, limit, extra){
+    try{
+      if(typeof supaConfigured !== "function" || !supaConfigured()) return null;
+      const p = new URLSearchParams(Object.assign({ typeahead: "true", limit: String(Math.min(limit || 8, 30)), countrySet: "GB" }, extra || {}));
+      if(bias){ p.set("lat", bias.lat.toFixed(5)); p.set("lon", bias.lon.toFixed(5)); }
+      const path = "/search/2/search/" + encodeURIComponent(query) + ".json?" + p.toString();
+      const r = await _fetchTimeout(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: supaHeaders(null, { "Accept": "application/json" }) }, signal, 6000);
+      if(!r.ok) return null;
+      const j = await r.json();
+      return (j && j.results) || [];
+    }catch(e){ if(e && e.name === "AbortError") throw e; return null; }
+  }
   const _freeUniq = parts => parts.filter(Boolean).filter((p, i, a) => a.findIndex(x => String(x).toLowerCase() === String(p).toLowerCase()) === i);
 
   // kod pocztowy UK → wynik „Geography” (środek kodu); pełny kod, sektor („B66 2”) albo sam początek („B66”)
-  async function freeGeocodePc(pc, signal){
+  async function _freeGeocodePcMain(pc, signal){
     const clean = String(pc || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     if(clean.length < 2) return null;
     let lat, lon, label, muni = "", postal = "";
@@ -10643,6 +10665,16 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     }
     if(typeof lat !== "number" || typeof lon !== "number") return null;
     return { type: "Geography", position: { lat, lon }, address: { freeformAddress: label, postalCode: postal, municipality: muni, country: "United Kingdom" } };
+  }
+
+  async function freeGeocodePc(pc, signal){
+    try{ return await _freeGeocodePcMain(pc, signal); }
+    catch(e){
+      if(e && e.name === "AbortError") throw e;
+      const alt = await _ttSearchProxy(pc, null, signal, 5, { typeahead: "false" });   // postcodes.io nie odpowiada → nasz serwer
+      if(alt) return alt.find(r => r.type === "Geography" && r.position) || alt.find(r => r.position) || null;
+      throw new Error("SEARCH_DOWN");
+    }
   }
 
   // obiekt Photon (GeoJSON Feature) → wynik w kształcie TomTom
@@ -10678,19 +10710,33 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     if(pr){ const hit = await freeGeocodePc(pr.v, signal); return hit ? [hit] : []; }
     const key = q.toLowerCase() + "|" + (bias ? bias.lat.toFixed(1) + "," + bias.lon.toFixed(1) : "");
     if(_freeCache.has(key)) return _freeCache.get(key);
-    const params = new URLSearchParams({ q, limit: String(limit + 4), lang: "en", bbox: FREE_UK_BBOX });
-    if(bias){ params.set("lat", bias.lat.toFixed(5)); params.set("lon", bias.lon.toFixed(5)); params.set("location_bias_scale", "0.4"); }
-    const d = await _freeJson(`${FREE_PHOTON}/api/?${params.toString()}`, signal);
-    const out = [];
-    ((d && d.features) || []).forEach(f => {
-      const r = _freeFromPhoton(f); if(!r) return;
-      if(out.some(o => o.address.freeformAddress === r.address.freeformAddress && haversine(o.position.lat, o.position.lon, r.position.lat, r.position.lon) < 80)) return;   // duplikaty
-      out.push(r);
-    });
-    const res = out.slice(0, limit);
-    if(_freeCache.size > 60) _freeCache.clear();
-    _freeCache.set(key, res);
-    return res;
+    const viaPhoton = async () => {
+      const params = new URLSearchParams({ q, limit: String(limit + 4), lang: "en", bbox: FREE_UK_BBOX });
+      if(bias){ params.set("lat", bias.lat.toFixed(5)); params.set("lon", bias.lon.toFixed(5)); params.set("location_bias_scale", "0.4"); }
+      const d = await _freeJson(`${FREE_PHOTON}/api/?${params.toString()}`, signal);
+      const out = [];
+      ((d && d.features) || []).forEach(f => {
+        const r = _freeFromPhoton(f); if(!r) return;
+        if(out.some(o => o.address.freeformAddress === r.address.freeformAddress && haversine(o.position.lat, o.position.lon, r.position.lat, r.position.lon) < 80)) return;   // duplikaty
+        out.push(r);
+      });
+      return out.slice(0, limit);
+    };
+    const keep = res => { if(_freeCache.size > 60) _freeCache.clear(); _freeCache.set(key, res); return res; };
+    if(Date.now() < _freeDownUntil){          // Photon niedawno padł → od razu nasz serwer
+      const alt = await _ttSearchProxy(q, bias, signal, limit);
+      if(alt) return keep(alt);
+    }
+    try{
+      const res = await viaPhoton();
+      _freeDownUntil = 0;
+      return keep(res);
+    }catch(e){
+      if(e && e.name === "AbortError") throw e;
+      const alt = await _ttSearchProxy(q, bias, signal, limit);     // darmowy serwer nie odpowiada (awaria, limit zapytań, blokada) → nasz serwer
+      if(alt){ _freeDownUntil = Date.now() + 60000; return keep(alt); }
+      throw new Error("SEARCH_DOWN");
+    }
   }
 
   // odwrotne geokodowanie (wpisy z bazy kierowców bez miasta / kodu) → { municipality, postalCode, streetName, streetNumber } albo null
@@ -11501,9 +11547,15 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         .catch(err => {
           if(err.name === "AbortError") return;
           console.warn("Błąd wyszukiwania adresów:", err);
-          showNavError(/Failed to fetch|NetworkError|Load failed/i.test(String(err && err.message))
-            ? "Brak połączenia z wyszukiwarką adresów — sprawdź internet albo wyłącz blokadę reklam / VPN."
-            : "Nie udało się pobrać podpowiedzi adresów" + (err && err.message ? " (" + String(err.message).slice(0, 60) + ")" : "") + ".");
+          const msg = String(err && err.message || "");
+          showNavError(
+            (typeof navigator !== "undefined" && navigator.onLine === false)
+              ? "Brak internetu w telefonie — sprawdź połączenie."
+            : msg === "SEARCH_DOWN"
+              ? "Wyszukiwarka adresów chwilowo nie odpowiada (to nie wina Twojego internetu). Spróbuj za chwilę."
+            : /Failed to fetch|NetworkError|Load failed|TIMEOUT/i.test(msg)
+              ? "Nie udało się połączyć z wyszukiwarką adresów. Spróbuj za chwilę."
+              : "Wyszukiwarka adresów zwróciła błąd" + (msg ? " (" + msg.slice(0, 60) + ")" : "") + ". Spróbuj za chwilę.");
         });
     }
 
