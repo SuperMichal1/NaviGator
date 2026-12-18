@@ -257,8 +257,9 @@
   body.no-gps :is(#limitSign, #btnLocate){ display:none !important; }
   body.gps-still :is(#speedPanel, #limitSign){ display:none !important; }
   /* stawianie chorągiewki (fotoradar / parking): z ekranu znika wszystko poza mapą i kartą zatwierdzenia */
-  body.flag-placing :is(#navPanel, #navTopBar, #alongSheet, #btnLocate, #reportFloat, #zoomChip, #btnCompass, #btnFitRoute, #speedCluster, #guidanceCard, #statusPill, #alertBanner, #detourCard, #overSpeedFx, #limitSign, #limitEdit, #voteCard, #poiAsk, #btnFullscreen, #navSettingsPanel, #voicePanel, #avatarPanel){ display:none !important; }
+  
   /* karta zatwierdzenia chorągiewki: mała, przy samym dole, nie zasłania punktu na środku mapy */
+  body.flag-placing :is(#navPanel, #navTopBar, #alongSheet, #btnLocate, #reportFloat, #zoomChip, #btnCompass, #btnFitRoute, #speedCluster, #guidanceCard, #statusPill, #alertBanner, #detourCard, #overSpeedFx, #limitSign, #limitEdit, #voteCard, #poiAsk, #btnFullscreen, #navSettingsPanel){ display:none !important; }
   body.flag-placing #flagCard{ top:auto !important; bottom:calc(env(safe-area-inset-bottom, 0px) + 8px); left:10px; right:10px; padding:7px 10px; gap:3px; border-radius:12px; }
   body.flag-placing #flagCard .poiName{ font-size:13px; }
   body.flag-placing #flagCard .poiAddr{ font-size:11px; }
@@ -355,8 +356,6 @@
   #btnCompass{ flex-direction:column; gap:0; }
   #btnCompass #viewLabel{ font:800 10px/1 'Inter',system-ui,sans-serif; letter-spacing:.02em; margin-top:-1px; }
 
-
-
 /* przycisk „cała trasa”: po dotknięciu pokazuje „1×/2×/3×” i napełnia się „wodą” w ciągu 1 s (tyle czasu na kolejne dotknięcie) */
 #btnFitRoute{ overflow:hidden; }
 #btnFitRoute #fitTap{ position:absolute; inset:0; display:none; align-items:center; justify-content:center; border-radius:inherit; pointer-events:none; overflow:hidden; }
@@ -415,14 +414,9 @@
     font-size:12px; font-weight:700; letter-spacing:.04em;
     color: var(--text-dim); text-transform:uppercase;
   }
-  #navTruckBtn, #navBillboardBtn{
-    width:30px; height:30px; border-radius:9px;
-    display:flex; align-items:center; justify-content:center;
-    font-size:15px; cursor:pointer; background: rgba(255,255,255,0.06);
-  }
-  #navTruckBtn.active, #navBillboardBtn.active{ background: var(--gator-dark); box-shadow: 0 0 0 1px var(--gator); }
-  body:not(.night) #navTruckBtn, body:not(.night) #navBillboardBtn{ background: rgba(0,0,0,0.08); }
-  body:not(.night) #navTruckBtn.active, body:not(.night) #navBillboardBtn.active{ background: var(--gator-dark); }
+
+  
+  
   /* zakładka z parametrami ciężarówki zajmuje miejsce szczegółów trasy */
   #navTruckBlock{ display:flex; flex-direction:column; gap:8px; }
   /* zakładka ciężarówki rozwija się pod nagłówkiem zamiast celu podróży i szczegółów trasy */
@@ -516,9 +510,6 @@
   #navPanel[data-navstate="picker"] #navConfirmBlock{ display:flex; flex-direction:column; gap:8px; }
   #navPanel[data-navstate="picker"] #navRoutePicker{ display:none; }
   #navPanel[data-navstate="picker"] #navGoRow{ display:none; }
-  #navPanel[data-navstate="confirm"] #navSearchBlock,
-  #navPanel[data-navstate="picker"] #navSearchBlock,
-  #navPanel[data-navstate="nav"] #navSearchBlock,
   #navPanel[data-navstate="nav"] #navConfirmBlock{ display:none; }
   #navConfirmLabel{ font-size:13px; color: var(--text-main); }
   /* pinezka celu podróży */
@@ -706,8 +697,7 @@
   #navPlanBtn:disabled{ opacity:.4; cursor:default; }
   #navPlanBtn:active:not(:disabled){ transform: scale(0.98); }
   /* podpowiedź i przycisk startu widać tylko, gdy zaplanowana trasa czeka na ewentualne poprawki */
-  #navPlanHint{ display:none; font-size:12px; line-height:1.35; color: var(--text-dim); }
-  #navRouteInfo.planning #navPlanHint{ display:block; }
+
   #navRouteBtnRow{ display:none; gap:8px; }
   #navRouteInfo.planning #navRouteBtnRow{ display:flex; }
   #navRouteBtnRow > button{ flex:1; }
@@ -737,14 +727,9 @@
   }
   #navUndoEditBtn.show{ display:block; }
   #navUndoEditBtn:active{ transform: scale(0.98); }
-  #navRerouteRow{ display:none; margin-top:8px; }
-  #navRouteInfo.show:not(.planning) #navRerouteRow{ display:block; }
-  #navRerouteBtn{
-    width:100%; background:transparent; color:var(--text-main); border:1px solid var(--panel-border);
-    padding:10px 12px; border-radius:10px; font-weight:700; font-size:14px; font-family:'Inter', sans-serif; cursor:pointer;
-  }
-  #navRerouteBtn:active{ transform: scale(0.98); }
-  #navRerouteBtn:disabled{ opacity:.6; cursor:default; }
+
+  
+
   #navPanel[data-navstate="picker"] #navRouteInfo{ display:none; }
 
   /* pole celu = jedno pole z dwiema częściami: cel podróży | kod pocztowy (subtelna kreska między nimi) */
@@ -856,8 +841,7 @@
   #pickAddMapBtn{ position:static; flex:0 0 auto; height:44px; box-sizing:border-box; display:flex; align-items:center; gap:5px; padding:0 11px; border:none; border-radius:10px;
     background:color-mix(in srgb, var(--accent, #0b7a6d) 16%, transparent); color:var(--accent, #0b7a6d); font-size:13px; font-weight:700; cursor:pointer; }
   #pickAddMapBtn svg{ width:16px; height:16px; }
-  #pickAddGoBtn{ position:static; flex:0 0 auto; width:44px; height:44px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border:none; border-radius:10px; background:var(--accent, #0b7a6d); color:#fff; padding:0; }
-  #pickAddGoBtn svg{ width:20px; height:20px; }
+
   #pickAddMapBtn.on{ background:var(--accent, #0b7a6d); color:#fff; }
   body.pick-map-point #map{ cursor:crosshair; }
   /* X do szybkiego czyszczenia pól (widoczny tylko gdy w polu jest tekst) */
@@ -916,7 +900,6 @@
   .alPin{ width:34px; height:34px; border-radius:50%; background:#1b6fd1; color:#fff; border:3px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.55); font:800 15px/28px 'Inter',sans-serif; text-align:center; cursor:pointer; }
   .alPin.fuel{ background:#d9822b; }
   .alPin.sel{ transform:scale(1.25); background:#0b7a6d; z-index:2; }
-
 
   /* chorągiewka zgłoszenia parkingu / fotoradaru (js/20): duża, łatwa do złapania palcem */
   .report-flag{ width:76px; height:92px; cursor:grab; touch-action:none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.45)); }
@@ -1101,6 +1084,25 @@ body.origin-wait #navTopBar #navOriginCombo{ animation:originBlink 1.1s ease-in-
   #alPickCard #alPickOk:not(:disabled){ background:var(--accent); border-color:var(--accent); color:var(--alOnAccent); }
   #alPickTxt{ color:var(--text-main); }
   #alongSheet.min > :not(#alGrip):not(.alTabs){ display:none !important; }
+
+/* ===== „Dodaj przystanek”: jedno pole z przyciskiem „Na mapie” w środku (bez lupy — szukanie z klawiatury) ===== */
+  #pickAddWrap{ display:block; }
+  #pickAddCombo{ display:flex; align-items:stretch; width:100%; box-sizing:border-box; min-height:46px; border-radius:14px; overflow:hidden; background:var(--fieldBg, rgba(255,255,255,.08)); border:1.5px solid var(--fieldBorder, var(--panel-border)); }
+  body:not(.night) #pickAddCombo{ background:#fff; border-color:rgba(11,122,109,.65); }
+  body.night #pickAddCombo{ background:#17120a; border-color:rgba(255,176,32,.55); }
+  #pickAddCombo:focus-within{ border-color:var(--accent); }
+  #pickAddCombo #pickAddInput{ flex:1 1 auto; width:auto; min-width:0; height:auto; background:transparent !important; border:none !important; border-radius:0; outline:none; box-sizing:border-box; padding:0 6px 0 14px; }
+  #pickAddCombo .navComboSep{ flex:0 0 1px; align-self:center; height:24px; background:rgba(128,128,128,.45); }
+  #pickAddCombo #pickAddMapBtn{ flex:0 0 auto; height:auto; min-width:104px; justify-content:center; padding:0 12px; border-radius:0; background:transparent; color:var(--text-main); font-weight:800; }
+  body:not(.night) #pickAddCombo #pickAddMapBtn{ color:#0d1c24; }
+  #pickAddCombo #pickAddMapBtn.on{ background:var(--accent); color:#fff; }
+  #pickAddWrap #pickAddSuggestions{ margin-top:4px; }
+/* chorągiewki przystanków można przesuwać palcem (okno wyboru trasy) */
+  .stop-flag.drag{ pointer-events:auto; cursor:grab; touch-action:none; }
+  .stop-flag.drag::before{ content:""; position:absolute; left:-16px; right:-16px; top:-12px; bottom:-4px; }
+/* lista przystanków: przytrzymanie wiersza zaczyna przeciąganie */
+  #pickStops .pickRow{ touch-action:none; -webkit-touch-callout:none; }
+  #pickStops .pickHint{ font:500 11.5px/1.3 'Inter',system-ui,sans-serif; color:var(--text-dim); text-align:center; padding:1px 0 0; }
   /* ---------- DZIEŃ: jasne szkło nawigatora leży na jasnej mapie, więc czcionki muszą być ciemne ----------
      (w nocy zostają jasne — patrz body.night). Nadpisanie zmiennych działa na cały panel naraz. */
   body:not(.night) #navPanel{
@@ -1162,14 +1164,9 @@ body.origin-wait #navTopBar #navOriginCombo{ animation:originBlink 1.1s ease-in-
   body:has(#navPanel.planning-mode) #btnMenu{ display:none !important; }
 
   /* ---------- Okno edycji trasy: tylko czas i dystans + przyciski ---------- */
-  #navRouteInfo.planning #navRouteSub,
-  #navRouteInfo.planning #navRouteTraffic,
-  #navRouteInfo.planning #navPlanHint{ display:none; }
+  #navRouteInfo.planning #navRouteSub,#navRouteInfo.planning #navRouteTraffic{ display:none; }
   #navRouteInfo.planning #navRouteMain{ font:700 16px 'Space Grotesk','Inter',system-ui,sans-serif; font-variant-numeric:tabular-nums; }
-  #navPanel.planning-mode .navTitle,
-  #navPanel.planning-mode #navTruckBtn,
-  #navPanel.planning-mode #navBillboardBtn,
-  #navPanel.planning-mode #navSettingsBtn{ display:none; }
+  #navPanel.planning-mode .navTitle,#navPanel.planning-mode #navSettingsBtn{ display:none; }
   #navPanel.planning-mode .navHeader{ justify-content:flex-end; min-height:0; margin:0; }
 
   /* ---------- Okno wyboru tras: trasy na mapie, na dole jeden wąski pasek ---------- */
@@ -1177,11 +1174,7 @@ body.origin-wait #navTopBar #navOriginCombo{ animation:originBlink 1.1s ease-in-
   #navRetryBtn.show{ display:inline-block; }
   #navPickEdit{ display:none; flex-direction:column; gap:8px; }
   #navPanel[data-navstate="picker"] #navPickEdit{ display:flex; }
-  #navPanel[data-navstate="picker"] #navConfirmLabel,
-  #navPanel[data-navstate="picker"] .navTitle,
-  #navPanel[data-navstate="picker"] #navTruckBtn,
-  #navPanel[data-navstate="picker"] #navBillboardBtn,
-  #navPanel[data-navstate="picker"] #navSettingsBtn{ display:none; }
+  #navPanel[data-navstate="picker"] #navConfirmLabel,#navPanel[data-navstate="picker"] .navTitle,#navPanel[data-navstate="picker"] #navSettingsBtn{ display:none; }
   #navPanel[data-navstate="picker"] .navHeader{ justify-content:flex-end; min-height:0; margin:0; }
   #navPanel[data-navstate="picker"] #pickSummary{ padding-right:44px; min-height:36px; display:flex; align-items:center; }   /* ✕ mieści się w wierszu podsumowania i nie zachodzi na punkty trasy poniżej */
   .stop-flag{ width:30px; height:42px; pointer-events:none; }
@@ -1260,13 +1253,10 @@ body.night #pickTrafficRow, body.night #pickNHRow, body.night #pickMbRow{ color:
   #pickTruckBtn:active{ transform:scale(.95); }
   #navPanel[data-navstate="picker"] #pickTruckBtn{ display:block; }
 
-
 /* opcje trasy (roboty, korki, płatne drogi, ciężarówka) schowane pod strzałką — mniej zasłaniają mapę */
 #pickTollRow{ display:flex; align-items:center; gap:8px; padding:7px 4px; font:500 13px/1.2 'Inter',system-ui,sans-serif; cursor:pointer; color:#14181c; -webkit-tap-highlight-color:transparent; }
 body.night #pickTollRow{ color:var(--text-main); }
 #pickTollRow input{ width:17px; height:17px; flex:0 0 auto; margin:0; accent-color:#1FD6C1; }
-
-
 
 /* wiersz podsumowania: czas · dystans · godzina w JEDNEJ linii, strzałka opcji na samym końcu po prawej (bez opisu) */
 #pickSumRow{ display:flex; align-items:center; gap:6px; padding-top:4px; }
@@ -1294,7 +1284,6 @@ body:not(.night) #pickOptBtn.has-alert{ background:rgba(245,158,11,.25); color:#
 #pickTrafficInfo{ grid-column:1 / -1; margin:0 0 2px 27px; font:500 11.5px/1.2 'Inter',system-ui,sans-serif; opacity:.85; color:var(--text-main); }
 #pickTrafficInfo:empty{ display:none; }
 #pickChecks #pickTruckBtn{ justify-self:end; width:124px; margin:0; }
-
 
 /* „Pokaż na mapie” przy zamknięciu drogi: wszystko, co mogłoby zasłaniać odcinek, znika; zostaje tylko „Wróć do jazdy” */
 body.closure-view :is(#detourCard, #alertBanner, #guidanceCard, #statusPill, #wxChip, #speedCluster, #limitSign, #overSpeedFx, #gLanes, #reportFloat, #btnFitRoute, #btnLocate, #zoomChip, #btnCompass, #btnMenu, #btnFullscreen, #voteCard, #camCard){ display:none !important; }
@@ -1423,28 +1412,10 @@ body:not(.night) #navPanel:is([data-navstate="nav"], [data-navstate="picker"]) #
     box-shadow: 0 -10px 30px rgba(0,0,0,.4);
   }
   .sheetGrip{ align-self:center; flex:0 0 auto; width:38px; height:4px; border-radius:2px; background: var(--text-dim); opacity:.45; margin:-6px 0 2px; }
-  #navSettingsCard, #voiceCard{ touch-action: pan-y; }
-  #voicePanel{
-    position:fixed; inset:0; z-index:81;
-    display:none; align-items:flex-end; justify-content:center;
-  }
-  #voicePanel.open{ display:flex; }
-  #voiceBackdrop{ position:absolute; inset:0; background: rgba(0,0,0,0.5); }
-  #voiceCard{
-    position:relative;
-    width:100%; max-width:420px;
-    background: var(--panel-bg-solid);
-    border:1px solid var(--panel-border);
-    border-radius:20px 20px 0 0;
-    padding: 16px 16px max(16px, env(safe-area-inset-bottom));
-    display:flex; flex-direction:column; gap:12px;
-    box-shadow: 0 -10px 30px rgba(0,0,0,.4);
-  }
-  #voiceClose{
-    width:28px; height:28px; border-radius:8px;
-    display:flex; align-items:center; justify-content:center;
-    background: rgba(255,255,255,0.08); cursor:pointer; color: var(--text-main);
-  }
+  #navSettingsCard{ touch-action: pan-y; }
+
+  
+
   .voiceRow{ display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13px; color: var(--text-main); }
   .voiceRow input[type=range]{ flex:1; accent-color: var(--accent); height:28px; }
   #vpVolVal{ min-width:40px; text-align:right; font-weight:700; font-variant-numeric: tabular-nums; }
@@ -1618,10 +1589,11 @@ body:not(.night) #navPanel:is([data-navstate="nav"], [data-navstate="picker"]) #
   #adminGateStatus:empty{ display:none; }
 
 /* ===== jaśniejsze, mniej ponure tło ustawień (mapa nie ciemnieje tak mocno, karta to lekkie szkło) ===== */
-#navSettingsBackdrop, #voiceBackdrop{ background:rgba(20,34,46,.16); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
-#navSettingsCard, #voiceCard{ -webkit-backdrop-filter:blur(22px) saturate(1.4); backdrop-filter:blur(22px) saturate(1.4); box-shadow:0 -8px 28px rgba(20,34,46,.22), inset 0 1px 0 rgba(255,255,255,.35); }
-body:not(.night) :is(#navSettingsCard, #voiceCard){ background:rgba(247,250,249,.93); }
-body.night :is(#navSettingsCard, #voiceCard){ --panel-bg-solid:#2c3540; --panel-border:rgba(255,255,255,.18); --text-dim:#c3b08f; background:rgba(44,53,64,.93); border-color:rgba(255,255,255,.18); }
+#navSettingsBackdrop{ background:rgba(20,34,46,.16); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+#navSettingsCard{ -webkit-backdrop-filter:blur(22px) saturate(1.4); backdrop-filter:blur(22px) saturate(1.4); box-shadow:0 -8px 28px rgba(20,34,46,.22), inset 0 1px 0 rgba(255,255,255,.35); }
+
+body:not(.night) #navSettingsCard{ background:rgba(247,250,249,.93); }
+body.night #navSettingsCard{ --panel-bg-solid:#2c3540; --panel-border:rgba(255,255,255,.18); --text-dim:#c3b08f; background:rgba(44,53,64,.93); border-color:rgba(255,255,255,.18); }
 body.night #navSettingsCard #setTabs{ background:transparent; }
 
 /* ===== uproszczone ustawienia ciężarówki (otwierane z okna wyboru trasy): tylko wymiary i masa, „Przywróć domyślne” i OK ===== */
@@ -1892,7 +1864,7 @@ body.truck-quick .truckActionRow #tpOk:active{ transform:scale(.96); }
 
   /* Noc: informacje o celu i podpowiedź do edycji trasy — czarny tekst na jasnym, półprzezroczystym tle,
      żeby było je widać na szkle niezależnie od mapy pod spodem */
-  body.night #navConfirmLabel, body.night #navPlanHint{
+  body.night #navConfirmLabel{
     color:#000;
     background: rgba(255,255,255,0.78);
     border-radius:10px;
@@ -2537,10 +2509,12 @@ body.flag-placing #areaList, body:has(#navSettingsPanel.open) #areaList{ display
 /* menu zgłoszeń otwarte: znikają pozostałe ikony po prawej (zostaje fotoradar, parking, znaki) */
 body.report-open :is(#btnLocate, #btnCompass, #btnFitRoute, #zoomChip, #btnFullscreen, #speedCluster){ opacity:0 !important; pointer-events:none !important; }
 
-/* „Dodaj przystanek” z klawiaturą: reszta panelu chowa się, pole i lista wyników są nad klawiaturą */
-body.kb-open #navPanel:has(#pickAddInput:focus) :is(#pickSummary, #pickMid, #navRoutePicker, #navConfirmLabel, #navError, #navStatus){ display:none !important; }
-body.kb-open #navPanel:has(#pickAddInput:focus){ overflow-y:auto !important; }
-body.kb-open #navPanel:has(#pickAddInput:focus) #pickAddSuggestions{ max-height: calc(var(--vvh, 100vh) - 150px) !important; }
+/* „Dodaj przystanek” z klawiaturą: panel wskakuje na GÓRĘ widocznego obszaru (klawiatura nigdy go nie zasłoni), reszta panelu się chowa,
+   pole i lista wyników zajmują cały widoczny obszar nad klawiaturą */
+#navPanel:has(#pickAddInput:focus, #pickAddSuggestions.open){ top:calc(var(--vvtop, 0px) + env(safe-area-inset-top, 0px) + 6px); bottom:auto !important; transform:none !important;
+  left:8px; right:8px; width:auto; border-radius:16px; max-height:calc(var(--vvh, 100vh) - env(safe-area-inset-top, 0px) - 14px); overflow-y:auto; padding-top:8px; z-index:60; }
+#navPanel:has(#pickAddInput:focus, #pickAddSuggestions.open) :is(#navDragHandle, .navHeader, #pickSummary, #pickMid, #pickOpts, #navRoutePicker, #navConfirmLabel, #navError, #navStatus, #pickSumRow, #pickStops, .pickHint){ display:none !important; }
+#navPanel:has(#pickAddInput:focus, #pickAddSuggestions.open) #pickAddSuggestions{ max-height:calc(var(--vvh, 100vh) - env(safe-area-inset-top, 0px) - 90px) !important; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
 #psAddStop{ background:#0b7a6d; color:#fff; font-weight:700; }
 
 
@@ -3092,9 +3066,11 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       <div id="pickSumRow"><div id="pickSummary"></div><button id="pickOptBtn" type="button" aria-expanded="false" aria-label="Opcje trasy"><svg class="poChev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <div id="pickStops"></div>
       <div id="pickAddWrap" class="navStopWrap" style="display:none">
-        <input type="text" id="pickAddInput" class="navStopInput" placeholder="Dodaj przystanek…" autocomplete="off" enterkeyhint="search">
-        <button id="pickAddGoBtn" type="button" title="Szukaj wzdłuż trasy" aria-label="Szukaj wzdłuż trasy"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></button>
-        <button id="pickAddMapBtn" type="button" title="Wskaż miejsce na mapie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.200 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.600" fill="#fff"/></svg>Na mapie</button>
+        <div id="pickAddCombo">
+          <input type="text" id="pickAddInput" class="navStopInput" placeholder="Dodaj przystanek…" autocomplete="off" enterkeyhint="search">
+          <span class="navComboSep" aria-hidden="true"></span>
+          <button id="pickAddMapBtn" type="button" title="Wskaż miejsce na mapie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.200 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.600" fill="#fff"/></svg>Na mapie</button>
+        </div>
         <div id="pickAddSuggestions" class="navSuggestions"></div>
       </div>
       <div id="pickOpts">
@@ -8436,14 +8412,24 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     return result;
   }
 
-  // szybkie, jednorazowe zapytanie (karta firmy, brama, geometria drogi): dwa pierwsze serwery po kolei, 9 s na każdy, bez kolejki; null = brak odpowiedzi
+  // szybkie, jednorazowe zapytanie (karta firmy, brama, geometria drogi): do trzech serwerów po kolei (od ostatnio działającego), 8 s na każdy, bez kolejki;
+  // odpowiedź, która nie jest JSON-em (serwer zwraca XML z błędem, gdy jest przeciążony), liczy się jako porażka i idzie następny serwer; null = brak odpowiedzi
   async function overpassQuick(q){
-    for(let i = 0; i < Math.min(2, OVERPASS_ENDPOINTS.length); i++){
+    const n = Math.min(3, OVERPASS_ENDPOINTS.length);
+    for(let i = 0; i < n; i++){
+      const url = OVERPASS_ENDPOINTS[(preferredEndpointIdx + i) % OVERPASS_ENDPOINTS.length];
+      let to = null;
       try{
-        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
-        const r = await fetch(OVERPASS_ENDPOINTS[i], { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ctl.signal });
-        clearTimeout(to); if(r.ok) return await r.json();
-      }catch(e){ debugErr("overpassQuick", e); }
+        const ctl = new AbortController(); to = setTimeout(() => ctl.abort(), 8000);
+        const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ctl.signal });
+        if(!r.ok) throw new Error("status " + r.status);
+        const txt = await r.text();
+        if(/^\s*</.test(txt)) throw new Error("serwer zwrócił błąd (XML), prawdopodobnie przeciążony");
+        const data = JSON.parse(txt);
+        preferredEndpointIdx = OVERPASS_ENDPOINTS.indexOf(url);
+        return data;
+      }catch(e){ debugErr("overpassQuick " + url.replace(/^https?:\/\//, "").split("/")[0], e); }
+      finally{ if(to) clearTimeout(to); }
     }
     return null;
   }
@@ -10202,7 +10188,8 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
 
 
   function onPositionError(err){
-    console.warn("Błąd geolokalizacji (kod " + (err && err.code) + "; 1 = brak zgody, 2 = brak sygnału, 3 = za długo):", (err && err.message) || "");      // sam obiekt błędu w konsoli 🐞 wyglądał jak {}
+    { const c = err && err.code, now = Date.now();      // kod 3 (brak nowego odczytu, np. telefon stoi / jest w budynku) zgłaszamy najwyżej raz na 10 minut
+      if(c !== 3 || !onPositionError._t || now - onPositionError._t > 600000){ onPositionError._t = now; console.warn("Błąd geolokalizacji (kod " + c + "; 1 = brak zgody, 2 = brak sygnału, 3 = za długo):", (err && err.message) || ""); } }      // sam obiekt błędu w konsoli 🐞 wyglądał jak {}
     if(lastPos && err && (err.code === 1 || err.code === 2 || Date.now() - lastPos.t > 15000)) setGpsLost(true);
     if(lastPos) setStatus("error", "Brak dostępu do GPS — sprawdź uprawnienia lokalizacji");   // bez GPS od startu: bez komunikatu (mapa i wpisywanie punktu działają normalnie)
   }
@@ -12362,10 +12349,10 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       const rm = document.createElement("div"); rm.className = "pbtn"; rm.textContent = "✕"; rm.setAttribute("aria-label", "Usuń przystanek");
       const gr = document.createElement("div"); gr.className = "pbtn grip"; gr.textContent = "⠿"; gr.setAttribute("aria-label", "Przeciągnij, aby zmienić kolejność");
       rm.addEventListener("click", () => { w.remove(); updateAddWaypointVisibility(); renderPickStops(); schedulePickReplan(); });
-      gr.addEventListener("pointerdown", ev => {
-        ev.preventDefault();
+      // przeciąganie: uchwyt ⠿ działa od razu, a CAŁY wiersz po krótkim przytrzymaniu (ok. 0,35 s) — potem przenosisz przed / za inny punkt
+      const beginDrag = (pid, cap) => {
         r.classList.add("dragging");
-        try{ gr.setPointerCapture(ev.pointerId); }catch(e){}
+        try{ cap.setPointerCapture(pid); }catch(e){}
         const move = e => {
           const others = Array.from(list.querySelectorAll(".pickRow")).filter(x => x !== r);
           for(const o of others){
@@ -12377,9 +12364,9 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
           }
         };
         const done = () => {
-          gr.removeEventListener("pointermove", move);
-          gr.removeEventListener("pointerup", done);
-          gr.removeEventListener("pointercancel", done);
+          cap.removeEventListener("pointermove", move);
+          cap.removeEventListener("pointerup", done);
+          cap.removeEventListener("pointercancel", done);
           r.classList.remove("dragging");
           const order = Array.from(list.querySelectorAll(".pickRow")).map(x => x._wrap);
           const changed = order.some((x, k) => x !== wraps[k]);
@@ -12387,13 +12374,25 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
           renderPickStops();
           if(changed) schedulePickReplan();
         };
-        gr.addEventListener("pointermove", move);
-        gr.addEventListener("pointerup", done);
-        gr.addEventListener("pointercancel", done);
+        cap.addEventListener("pointermove", move);
+        cap.addEventListener("pointerup", done);
+        cap.addEventListener("pointercancel", done);
+      };
+      gr.addEventListener("pointerdown", ev => { ev.preventDefault(); beginDrag(ev.pointerId, gr); });
+      let lp = null, sx = 0, sy = 0;
+      const stopLp = () => { if(lp){ clearTimeout(lp); lp = null; } };
+      r.addEventListener("pointerdown", ev => {
+        if(ev.target.closest(".pbtn")) return;
+        sx = ev.clientX; sy = ev.clientY; const pid = ev.pointerId; stopLp();
+        lp = setTimeout(() => { lp = null; try{ if(navigator.vibrate) navigator.vibrate(25); }catch(e){} beginDrag(pid, r); }, 350);
       });
+      r.addEventListener("pointermove", ev => { if(lp && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) stopLp(); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(t => r.addEventListener(t, stopLp));
+      r.addEventListener("contextmenu", e => e.preventDefault());
       r.appendChild(gr); r.appendChild(rm);
       list.appendChild(r);
     });
+    if(wraps.length > 1){ const hint = document.createElement("div"); hint.className = "pickHint"; hint.textContent = "Przytrzymaj punkt i przesuń przed lub za inny, aby zmienić kolejność"; list.appendChild(hint); }
     document.getElementById("pickAddBtn").style.display = wraps.length >= NAV_MAX_WAYPOINTS ? "none" : "";
   }
   // firmy o pasującej nazwie (restauracje, stacje, sklepy…) leżące wzdłuż zaplanowanej trasy, od początku trasy
@@ -12620,7 +12619,6 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       }
     });
     addInput.addEventListener("input", () => { if(addInput.value.trim().length < 3) routeCancel(); });
-    document.getElementById("pickAddGoBtn").addEventListener("click", () => { if(addInput._routeSearch) addInput._routeSearch(addInput.value); });
     document.getElementById("pickAddBtn").addEventListener("click", () => {
       addWrap.style.display = ""; addInput.focus();
     });
@@ -12644,6 +12642,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         w.querySelector("input").value = "Punkt na mapie";
         addInput.value = ""; addWrap.style.display = "none";
         renderPickStops(); schedulePickReplan();
+        try{ syncStopFlags(); }catch(err){}      // chorągiewka od razu (można ją przesunąć)
         try{ nominatimReverse(lat, lon).then(addr => { if(addr && w._navPoint){ w._navPoint.label = addr; w.querySelector("input").value = addr; renderPickStops(); } }).catch(() => {}); }catch(err){}
       });
     });
@@ -12673,7 +12672,8 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     const planning = navUiState === "confirm" || navUiState === "picker" || navUiState === "search" || (navUiState === "nav" && activeRoute && activeRoute.planning);
     const pts = planning && navSelectedDest ? getOrderedWaypoints() : [];
     const org = planning && navSelectedDest && navSelectedOrigin ? navSelectedOrigin : null;      // start wpisany ręcznie (bez GPS) → chorągiewka START na jednej tyczce
-    const sig = pts.map(p => p.lat.toFixed(5) + "," + p.lon.toFixed(5)).join("|") + (org ? "#" + org.lat.toFixed(5) + "," + org.lon.toFixed(5) : "");
+    const canDrag = navUiState === "picker" && !(pendingRoutes && pendingRoutes.reroute);
+    const sig = (canDrag ? "d" : "n") + pts.map(p => p.lat.toFixed(5) + "," + p.lon.toFixed(5)).join("|") + (org ? "#" + org.lat.toFixed(5) + "," + org.lon.toFixed(5) : "");
     if(sig === stopFlagSig) return;
     stopFlagSig = sig;
     stopFlagMarkers.forEach(m => m.remove()); stopFlagMarkers = [];
@@ -12691,7 +12691,15 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         '<path d="M8 4h19l-4 7 4 7H8z" fill="#f5a623" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/>' +
         '<text x="16" y="14.800" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="10" fill="#111">' + (i + 1) + '</text>' +
         '<ellipse cx="6.500" cy="40" rx="4" ry="1.600" fill="#111" opacity=".4"/></svg>';
-      stopFlagMarkers.push(new maplibregl.Marker({ element: el, anchor: "bottom-left", offset: [-6, 0], pitchAlignment: "viewport", rotationAlignment: "viewport" }).setLngLat([p.lon, p.lat]).addTo(map));
+      if(canDrag) el.classList.add("drag");
+      const mk = new maplibregl.Marker({ element: el, anchor: "bottom-left", offset: [-6, 0], pitchAlignment: "viewport", rotationAlignment: "viewport", draggable: canDrag }).setLngLat([p.lon, p.lat]).addTo(map);
+      if(canDrag) mk.on("dragend", () => {        // chorągiewkę można przesunąć: przystanek idzie za nią, trasa się przelicza
+        const ll = mk.getLngLat(); p.lat = ll.lat; p.lon = ll.lng; p.label = "Punkt na mapie";
+        const w = pickWraps().find(x => x._navPoint === p); if(w) w.querySelector("input").value = p.label;
+        renderPickStops(); schedulePickReplan();
+        try{ nominatimReverse(ll.lat, ll.lng).then(addr => { if(addr && w && w._navPoint === p){ p.label = addr; w.querySelector("input").value = addr; renderPickStops(); } }).catch(() => {}); }catch(err){}
+      });
+      stopFlagMarkers.push(mk);
     });
   }
   addTick(syncStopFlags, 400);
@@ -13958,7 +13966,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       .then(({ ok, status, data }) => {
         if(!ok){
           const err = new Error("VALHALLA_" + status);
-          err.code = data && data.error_code;
+          err.code = data && data.error_code; err.detail = data && data.error;      // tekst błędu z serwera (np. „No suitable edges near location”) — widać go w konsoli
           throw err;
         }
         const parseTrip = trip => {
@@ -15753,11 +15761,13 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         const open = kb > 80;
         document.documentElement.style.setProperty("--kb", open ? kb + "px" : "0px");
         document.documentElement.style.setProperty("--vvh", Math.round(vv.height) + "px");
+        document.documentElement.style.setProperty("--vvtop", Math.round(vv.offsetTop) + "px");
         document.body.classList.toggle("kb-open", open);
         if(open && document.activeElement && block.contains(document.activeElement))
           setTimeout(() => { try{ document.activeElement.scrollIntoView({ block:"center", behavior:"smooth" }); }catch(e){} }, 60);
       };
       vv.addEventListener("resize", upd); vv.addEventListener("scroll", upd);
+      document.addEventListener("focusin", () => { setTimeout(upd, 120); setTimeout(upd, 450); });      // klawiatura wysuwa się po chwili — przelicz miejsce nad nią
     })();
     // dotknięcie pola zaznacza całą wartość — od razu wpisujesz nową, bez kasowania starej
     block.querySelectorAll(".truckInputWrap input").forEach(inp => {
@@ -17103,12 +17113,13 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
   }
 
+  // navigationUI "show": pasek systemowy na dole (przyciski telefonu) ma zostać widoczny także w pełnym ekranie
   function enterFullscreen(){
     if(isFullscreenActive()) return;
     const el = document.documentElement;
     const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
     if(req){
-      try{ const r = req.call(el, { navigationUI: "hide" }); if(r && r.catch) r.catch(() => {}); }catch(e){ /* np. iOS Safari nie wspiera pełnego ekranu strony */ }
+      try{ const r = req.call(el, { navigationUI: "show" }); if(r && r.catch) r.catch(() => {}); }catch(e){ /* np. iOS Safari nie wspiera pełnego ekranu strony */ }
     }
   }
 
@@ -18539,6 +18550,17 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
 
   // liczy objazd: Valhalla z exclude_locations; sprawdza, czy nowa trasa nie ma tego samego (lub innego) przekroczonego ograniczenia —
   // jeśli ma, dokłada jego punkty do wykluczeń i szuka jeszcze raz (do 3 prób)
+  // zapytanie o objazd: gdy Valhalla odpowie 400 (np. za dużo wykluczeń / punkt bez drogi w pobliżu), ponawiamy z mniejszą liczbą wykluczeń, na końcu bez dodatkowych opcji ciężarówki
+  async function detourFetch(stops, variant, avoid){
+    const run = (pts, opts) => fetchTruckRoute(stops, variant, null, Object.assign({ exclude_locations: pts }, opts ? { truckOpts: opts } : {}));
+    try{ return await run(avoid.slice(0, 24), DETOUR_TRUCK_OPTS); }
+    catch(e){
+      if(!e || e.message !== "VALHALLA_400") throw e;
+      console.warn("Objazd: Valhalla 400" + (e.detail ? " (" + e.detail + ")" : "") + " — ponawiam z mniejszą liczbą wykluczeń");
+      try{ return await run(avoid.slice(0, 8), DETOUR_TRUCK_OPTS); }
+      catch(e2){ if(!e2 || e2.message !== "VALHALLA_400") throw e2; return run(avoid.slice(0, 8), null); }
+    }
+  }
   async function detourCompute(r){
     const old = activeRoute, along = detourAlong();
     const origin = { lat: lastPos.lat, lon: lastPos.lon, heading: currentSpeedKmh >= OFFROUTE_MIN_SPEED_KMH ? currentHeading : null };
@@ -18548,7 +18570,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     if(!avoid.length) avoid = [{ lat: r.lat, lon: r.lon }];
     for(let attempt = 0; attempt < 3; attempt++){
       let nr = null;
-      const ask = st => fetchTruckRoute(st, variant, null, { exclude_locations: avoid, truckOpts: DETOUR_TRUCK_OPTS });
+      const ask = st => detourFetch(st, variant, avoid);
       try{ nr = await ask(stops); }
       catch(e){ if(origin.heading != null) nr = await ask([Object.assign({}, origin, { heading: null })].concat(stops.slice(1))); else throw e; }
       if(activeRoute !== old) throw new Error("trasa zmieniona");
@@ -19628,13 +19650,13 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       const cum = trCum(route); let avoid = [];
       hits.forEach(h => { avoid = avoid.concat(detourClosurePoints(route, { along: cum[h.i0], to: cum[h.i1], lat: h.mid[1], lon: h.mid[0] })); });
       for(let attempt = 0; attempt < 3; attempt++){
-        const nr = await fetchTruckRoute(lastTruckStops, variant, null, { exclude_locations: avoid.slice(0, 24), truckOpts: DETOUR_TRUCK_OPTS });
+        const nr = await detourFetch(lastTruckStops, variant, avoid);
         const again = nhRouteHits(nr);
         if(!again.length) return { route: nr, variant, dS: nr.timeS - route.timeS, dM: nr.distanceM - route.distanceM };
         const c2 = trCum(nr); again.forEach(h => { avoid = avoid.concat(detourClosurePoints(nr, { along: c2[h.i0], to: c2[h.i1], lat: h.mid[1], lon: h.mid[0] })); });
       }
       throw new Error("brak objazdu");
-    })().then(res => { det.res = res; det.status = "ready"; nhRouteSig = ""; }).catch(e => { det.status = "fail"; nhRouteSig = ""; console.warn("Objazd (wybór trasy):", e); });
+    })().then(res => { det.res = res; det.status = "ready"; nhRouteSig = ""; }).catch(e => { det.status = "fail"; nhRouteSig = ""; console.warn("Objazd (wybór trasy):", (e && e.message) || e, (e && e.detail) ? "— " + e.detail : ""); });
     return det;
   }
   let nhPreviewOn = false; const nhPass = {};
@@ -19644,7 +19666,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       const old = document.getElementById("nhPassCard"); if(old) old.remove();
       const el = document.createElement("div"); el.id = "nhPassCard";
       el.style.cssText = "position:fixed;left:10px;right:10px;bottom:120px;z-index:9999;background:#fff;color:#222;border-radius:14px;padding:12px;box-shadow:0 2px 12px rgba(0,0,0,.5);font:600 15px/1.3 'Inter',system-ui,sans-serif;text-align:center";
-      el.innerHTML = '<div style="margin-bottom:10px">Przejechałeś odcinek zamknięty wg National Highways' + (road ? " (" + road + ")" : "") + '. Czy droga była przejezdna?</div><div style="display:flex;gap:8px"><button data-v="no" style="flex:1;padding:12px;border:0;border-radius:10px;background:#2E7D32;color:#fff;font:700 15px inherit">Tak, przejezdna</button><button data-v="yes" style="flex:1;padding:12px;border:0;border-radius:10px;background:#C62828;color:#fff;font:700 15px inherit">Nie, zamknięta</button></div>';
+      el.innerHTML = '<div style="margin-bottom:10px">Przejechałeś odcinek zamknięty wg National Highways' + (road ? " (" + htmlEsc(road) + ")" : "") + '. Czy droga była przejezdna?</div><div style="display:flex;gap:8px"><button data-v="no" style="flex:1;padding:12px;border:0;border-radius:10px;background:#2E7D32;color:#fff;font:700 15px inherit">Tak, przejezdna</button><button data-v="yes" style="flex:1;padding:12px;border:0;border-radius:10px;background:#C62828;color:#fff;font:700 15px inherit">Nie, zamknięta</button></div>';
       el.addEventListener("click", ev => { const b = ev.target.closest("button"); if(!b) return; nhVote(uid, b.dataset.v); el.remove(); });
       document.body.appendChild(el); setTimeout(() => { if(el.parentNode) el.remove(); }, 40000);
       if(typeof guideSay === "function") guideSay("Czy droga, którą właśnie przejechałeś, była przejezdna? Dotknij odpowiedź.", 2);
@@ -20005,7 +20027,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
           const chunk = p.slice(i, i + 20).map(a => ({ lat: a[0], lon: a[1] }));
           const data = await tryEndpoints(amQuery(chunk), 1, 25000, true);
           if(data && data.elements) chunk.forEach((c, j) => { p[i + j][4] = amMask(amFlags(c, data.elements)); });
-        }catch(e){}
+        }catch(e){ debugErr("po-drodze-udogodnienia", e); }
       }
     }
     const d = { t: Date.now(), p };
@@ -20140,7 +20162,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         return true;
       };
       stage(true);
-      try{ raw = raw.concat(await alCorridor(kind)); }catch(e){}
+      try{ raw = raw.concat(await alCorridor(kind)); }catch(e){ debugErr("po-drodze-korytarz", e); }
       if(!stage(true)) return;
       for(const at of alCenters()){
         if(alRank(raw).length >= AL_MAX) break;      // dość miejsc — nie pytamy dalej
@@ -20183,7 +20205,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     const box = m.more, t = alTarget(m.it), adm = isAdmin();
     const [ph, rv] = await Promise.all([psListUgc("photos", t), psListUgc("reviews", t)]);
     let photos = ph.items.slice();
-    try{ (await alPhotos(m.it)).forEach(p => { if(!photos.some(x => String(x.id) === String(p.id))) photos.push(p); }); }catch(e){}
+    try{ (await alPhotos(m.it)).forEach(p => { if(!photos.some(x => String(x.id) === String(p.id))) photos.push(p); }); }catch(e){ debugErr("po-drodze-zdjecia", e); }
     m.photos = photos; m.reviews = rv.items;
     const pb = box.querySelector(".alPhotos");
     pb.innerHTML = photos.length ? photos.map((p, i) => `<button class="psThumb alThumb" type="button" data-i="${i}"><img src="${psEsc(psPhotoSrc(p))}" alt="Zdjęcie miejsca" loading="lazy">` +
@@ -21004,7 +21026,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
         const tt = await psTomTomInfo(t);
         info = psBuildInfo(ov, osm, tt);
         if(!info.src.tomtom) psTtNoneSet(ck);
-      }catch(e){}
+      }catch(e){ debugErr("okno-firmy-tomtom", e); }
     }
     PS.infoCache.set(ck, info);
     return info;
@@ -21879,7 +21901,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       const r = await freeReverse(lat, lon);
       const parts = r ? [r.streetName, r.municipality, r.postalCode].filter(Boolean) : [];
       if(parts.length) return parts.join(", ");
-    }catch(e){}
+    }catch(e){ debugErr("etykieta-miejsca", e); }
     return lat.toFixed(5) + ", " + lon.toFixed(5);
   }
   async function commitRestrictionReport(kind, lat, lon, valueTxt, note){
@@ -22067,7 +22089,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     try{
       alp = await hgvAdminGet("along_flags?select=id,kind,name,lat,lon,created_at&status=eq.pending&order=created_at.desc&limit=200");
       alo = await hgvAdminGet("along_flags?select=id,kind,name,lat,lon,created_at&status=eq.excluded" + RP_KEPT + "&order=created_at.desc&limit=100");
-    }catch(e){}
+    }catch(e){ debugErr("zgloszenia-po-drodze", e); }
     hgvEl("rpAl").innerHTML = alp.length ? alp.map(r => alFlagItemHtml(r, false)).join("") : `<div class="psMuted">Brak zgłoszeń.</div>`;
     hgvEl("rpAlOut").innerHTML = alo.length ? alo.map(r => alFlagItemHtml(r, true)).join("") : `<div class="psMuted">Brak usuniętych punktów.</div>`;
     hgvEl("rpAlCount").textContent = alp.length ? "(" + alp.length + ")" : "";
@@ -22075,7 +22097,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     try{
       cfp = await hgvAdminGet("camera_flags?select=id,kind,name,lat,lon,action,extra,created_at&status=eq.pending&order=created_at.desc&limit=200");
       cfo = await hgvAdminGet("camera_flags?select=id,kind,name,lat,lon,action,extra,created_at&status=in.(removed,applied)" + RP_KEPT + "&order=created_at.desc&limit=100");
-    }catch(e){}
+    }catch(e){ debugErr("zgloszenia-fotoradary", e); }
     hgvEl("rpCam").innerHTML = cfp.length ? cfp.map(r => camFlagItemHtml(r, false)).join("") : `<div class="psMuted">Brak zgłoszeń.</div>`;
     hgvEl("rpCamOut").innerHTML = cfo.length ? cfo.map(r => camFlagItemHtml(r, true)).join("") : `<div class="psMuted">Brak zatwierdzonych zmian.</div>`;
     hgvEl("rpCamCount").textContent = cfp.length ? "(" + cfp.length + ")" : "";
@@ -22094,9 +22116,9 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     if(!isAdmin() || !supaConfigured()) return 0;
     try{
       const rows = await hgvAdminGet("hgv_reports?select=id&status=eq.pending&limit=200");
-      let n2 = 0; try{ n2 = (await hgvAdminGet("poi_suggestions?select=id&status=eq.pending&limit=200")).length; }catch(e){}
-      try{ n2 += (await hgvAdminGet("along_flags?select=id&status=eq.pending&limit=200")).length; }catch(e){}
-      try{ n2 += (await hgvAdminGet("camera_flags?select=id&status=eq.pending&limit=200")).length; }catch(e){}
+      let n2 = 0; try{ n2 = (await hgvAdminGet("poi_suggestions?select=id&status=eq.pending&limit=200")).length; }catch(e){ debugErr("zgloszenia-licznik-poprawek", e); }
+      try{ n2 += (await hgvAdminGet("along_flags?select=id&status=eq.pending&limit=200")).length; }catch(e){ debugErr("zgloszenia-licznik-po-drodze", e); }
+      try{ n2 += (await hgvAdminGet("camera_flags?select=id&status=eq.pending&limit=200")).length; }catch(e){ debugErr("zgloszenia-licznik-fotoradarow", e); }
       hgvSetBadge(rows.length + n2); return rows.length + n2;
     }catch(e){ return 0; }
   }
@@ -23228,7 +23250,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   }
   async function accAuthCall(path, method, body, token){
     const r = await fetch(accBase() + path, { method, headers: supaHeaders(token, { "Content-Type": "application/json" }), body: body ? JSON.stringify(body) : undefined });
-    let j = {}; try{ j = await r.json(); }catch(e){}
+    let j = {}; try{ j = await r.json(); }catch(e){ debugErr("61-accounts", e); }
     return { r, j };
   }
   function accAuthErr(r, j){
@@ -23764,7 +23786,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     btn.disabled = true;
     try{
       const n = await accAdminRpc("admin_delete_user_content", { p_user: u.id });
-      let files = 0; try{ files = await psSweepPhotos(u.id, 0); }catch(e){}      // pliki zdjęć tego użytkownika też znikają
+      let files = 0; try{ files = await psSweepPhotos(u.id, 0); }catch(e){ debugErr("usuwanie-zdjec-uzytkownika", e); }      // pliki zdjęć tego użytkownika też znikają
       showBanner("USUNIĘTO WPISY", "Usunięto wpisów: " + n + (files ? " · plików zdjęć: " + files : ""), false);
       accAdminLoad(true);
     }catch(e){ btn.disabled = false; btn.textContent = "⚠ " + (e.message || e); }
@@ -24109,7 +24131,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       add("icon", PWA_ICON_192, { type: "image/png" });
       const base = location.href.split("#")[0].split("?")[0];
       const mf = { name: "HGV NaviGator", short_name: "HGV NaviGator", description: "Nawigacja dla kierowców HGV w UK", start_url: base, scope: base.replace(/[^/]*$/, ""),
-        display: "fullscreen", display_override: ["fullscreen", "standalone"], orientation: "any", background_color: "#06241b", theme_color: "#000000",
+        display: "standalone", display_override: ["standalone"], orientation: "any", background_color: "#06241b", theme_color: "#000000",
         icons: [ { src: PWA_ICON_192, sizes: "192x192", type: "image/png", purpose: "any" }, { src: PWA_ICON_512, sizes: "512x512", type: "image/png", purpose: "any" },
                  { src: PWA_ICON_MASK, sizes: "512x512", type: "image/png", purpose: "maskable" } ] };
       add("manifest", "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(mf)));
@@ -24599,7 +24621,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     for(const id of ids){ const d = await rtLocalGet(id); if(d) tiles[id] = d; }
     const rows = await rtSupaGet(ids.filter(id => !tiles[id]));
     for(const id of Object.keys(rows)){ rows[id].t = rows[id].t || Date.now(); tiles[id] = rows[id]; await rtStore(id, rows[id]); }
-    for(const id of ids.filter(id => !tiles[id]).slice(0, 3)){ try{ tiles[id] = await rtFromOverpass(id, true); }catch(e){} }
+    for(const id of ids.filter(id => !tiles[id]).slice(0, 3)){ try{ tiles[id] = await rtFromOverpass(id, true); }catch(e){ debugErr("odcinki-kafelek", e); } }
     const ways = {}; Object.keys(tiles).forEach(id => ways[id] = rtDecode(id, tiles[id]).ways);
     const count = new Map();
     samples.forEach(p => {
@@ -25919,7 +25941,7 @@ safeInit("odcinkowy pomiar — start/koniec", () => {
         if(Array.isArray(rows) && rows.length < ASD.PER_MONTH && Math.random() < 0.5){ asd = { state: "check", sec: s }; render(); }
         return;
       }
-    }catch(e){}
+    }catch(e){ debugErr("pytanie-o-odcinek", e); }
   }, 5000);
 });
 </script>
@@ -26208,7 +26230,7 @@ async function brkNearest(kind){
   try{
     if(activeRoute && !activeRoute.planning && lastPos){
       let raw = kind === "parking" ? alLocalParking() : [];
-      try{ raw = raw.concat(await alCorridor(kind)); }catch(e){}
+      try{ raw = raw.concat(await alCorridor(kind)); }catch(e){ debugErr("korytarz-trasy", e); }
       const res = alRank(raw).filter(it => !alIsHidden(it));
       return res[0] || null;
     }
