@@ -1046,6 +1046,61 @@ body.origin-wait #navTopBar #navOriginCombo{ animation:originBlink 1.1s ease-in-
   body.al-open #alTopInfo{ display:block; }
   body.al-open :is(#guidanceCard, #wxChip, #alertBanner, #detourCard, #statusPill, #btnCompass, #reportFloat, #btnFitRoute, #zoomChip, #btnLocate, #btnMenu, #btnFullscreen){ display:none !important; }
   body.origin-gps-empty #navOriginCombo :is(#navOriginPc, .navComboSep, #navOriginPcClear){ display:none !important; }
+
+/* ===== „Po drodze” — szklany panel, wyraźne karty i przyciski (dzień: jasne szkło, ciemny tekst; noc: ciemne szkło, ciepły tekst) ===== */
+  #alTopInfo, body.al-open #alTopInfo, body.pk-top #alTopInfo{ display:none !important; }   /* pasek „Parking HGV…” u góry zasłaniał mapę */
+  body:not(.night) :is(#alongSheet, #alDetail, #alPickCard){ --text-main:#0d1c24; --text-dim:#31495a; --panel-border:rgba(0,0,0,.22); --alCard:rgba(255,255,255,.72); --alCardSel:rgba(255,255,255,.94); --alBtn:rgba(255,255,255,.78); --alOnAccent:#ffffff; }
+  body.night :is(#alongSheet, #alDetail, #alPickCard){ --text-main:#f0e0c4; --text-dim:#c3b08f; --panel-border:rgba(255,255,255,.24); --alCard:rgba(255,255,255,.09); --alCardSel:rgba(255,176,32,.20); --alBtn:rgba(255,255,255,.12); --alOnAccent:#14100a; }
+  #alongSheet, #alDetail, #alPickCard{
+    -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+    box-shadow:0 -8px 30px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.35); color:var(--text-main); }
+  body:not(.night) :is(#alongSheet, #alDetail, #alPickCard){ background:rgba(246,250,252,.70); border:1px solid rgba(255,255,255,.75); border-bottom:none; }
+  body.night :is(#alongSheet, #alDetail, #alPickCard){ background:rgba(14,18,24,.66); border:1px solid rgba(255,255,255,.16); border-bottom:none; }
+  #alPickCard{ border-bottom:1px solid var(--panel-border) !important; }
+  #alongSheet.hasDetail{ box-shadow:none; }
+  /* zakładki */
+  #alongSheet .alTabs button[data-k]{ background:var(--alBtn); border:1.5px solid var(--panel-border); color:var(--text-main); font:800 13px 'Inter',sans-serif; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  #alongSheet .alTabs button[data-k].on{ background:var(--accent); border-color:var(--accent); color:var(--alOnAccent); box-shadow:0 2px 8px rgba(0,0,0,.25); }
+  #alongSheet .alTabs #alClose{ background:var(--alBtn); border:1.5px solid var(--panel-border); color:var(--text-main); font-weight:800; }
+  #alStatus{ opacity:1; font-weight:600; color:var(--text-main); }
+  /* karty miejsc */
+  .alRow{ background:var(--alCard); border:1.5px solid var(--panel-border); box-shadow:0 1px 4px rgba(0,0,0,.14); }
+  .alRow.sel{ background:var(--alCardSel); border:2px solid var(--accent); box-shadow:0 2px 10px rgba(0,0,0,.22); }
+  .alName{ font:800 15px 'Inter',sans-serif; color:var(--text-main); }
+  .alSub{ font-size:13px; opacity:1; color:var(--text-dim); font-weight:500; }
+  .alNum{ background:#14558f; border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.35); font-size:14px; line-height:22px; }
+  .alPin{ border:3px solid #fff; box-shadow:0 2px 10px rgba(0,0,0,.6); }
+  .alRow .alGo, .alRow.sel .alGo{ background:var(--accent); color:var(--alOnAccent); font:800 15px 'Inter',sans-serif; padding:10px 16px; border-radius:12px; box-shadow:0 2px 6px rgba(0,0,0,.25); }
+  .alIcoBtn{ opacity:.9; color:var(--text-main); }
+  .alIcoBtn:active{ background:rgba(128,128,128,.3); }
+  .alRow.more .alChev{ color:var(--accent); }
+  .alMoreTabs .psAddBtn, .alActs button, .alRevHd .psAddBtn, .alRevBtns button{ background:var(--alBtn); border:1.5px solid var(--panel-border); color:var(--text-main); opacity:1; font-weight:700; }
+  .alRevBtns .alRevSave{ background:var(--accent); border-color:var(--accent); color:var(--alOnAccent); }
+  .alAddPh{ background:var(--alBtn); border:1.5px dashed var(--panel-border); color:var(--text-main); opacity:1; }
+  .alMuted{ opacity:1; color:var(--text-dim); }
+  /* pole punktu pośredniego */
+  #alViaCombo{ background:var(--alCard); border:1.5px solid var(--panel-border); }
+  #alViaCombo:focus-within{ border-color:var(--accent); }
+  #alViaMapBtn{ color:var(--text-main); font-weight:800; }
+  #alViaGoBtn{ color:var(--text-main); }
+  /* lista punktów pośrednich (zamiana / usuwanie) */
+  #alViaList{ display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
+  .alViaHd{ font:800 12px 'Inter',sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--text-dim); }
+  .alViaRow{ display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:12px; background:var(--alCard); border:1.5px solid var(--panel-border); box-shadow:0 1px 4px rgba(0,0,0,.14); }
+  .alViaRow.repl{ border:2px solid var(--accent); background:var(--alCardSel); }
+  .alNum.via{ background:var(--accent); color:var(--alOnAccent); }
+  .alViaBtn{ flex:0 0 auto; min-height:40px; padding:0 12px; border-radius:11px; border:1.5px solid var(--panel-border); background:var(--alBtn); color:var(--text-main); font:800 13px 'Inter',sans-serif; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,.14); }
+  .alViaBtn:active{ transform:scale(.97); }
+  .alViaBtn.del{ color:#c0261c; border-color:rgba(192,38,28,.55); }
+  body.night .alViaBtn.del{ color:#ff8a80; border-color:rgba(255,138,128,.6); }
+  #alReplNote{ display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:12px; background:var(--alCardSel); border:2px solid var(--accent); font:700 13px 'Inter',sans-serif; color:var(--text-main); }
+  #alReplNote span{ flex:1 1 auto; min-width:0; }
+  #alReplNote button{ flex:0 0 auto; min-height:36px; padding:0 12px; border-radius:10px; border:1.5px solid var(--panel-border); background:var(--alBtn); color:var(--text-main); font:800 13px 'Inter',sans-serif; cursor:pointer; }
+  /* okno „Dotknij mapy…” */
+  #alPickCard .poiBtns button{ background:var(--alBtn); border:1.5px solid var(--panel-border); color:var(--text-main); font-weight:800; }
+  #alPickCard #alPickOk:not(:disabled){ background:var(--accent); border-color:var(--accent); color:var(--alOnAccent); }
+  #alPickTxt{ color:var(--text-main); }
+  #alongSheet.min > :not(#alGrip):not(.alTabs){ display:none !important; }
   /* ---------- DZIEŃ: jasne szkło nawigatora leży na jasnej mapie, więc czcionki muszą być ciemne ----------
      (w nocy zostają jasne — patrz body.night). Nadpisanie zmiennych działa na cały panel naraz. */
   body:not(.night) #navPanel{
@@ -1561,6 +1616,20 @@ body:not(.night) #navPanel:is([data-navstate="nav"], [data-navstate="picker"]) #
   #adminGateForm input, #adminGateForm button{ min-height:48px; margin:0; font-size:16px; }
   #adminGateStatus{ font-size:13px; line-height:1.4; }
   #adminGateStatus:empty{ display:none; }
+
+/* ===== jaśniejsze, mniej ponure tło ustawień (mapa nie ciemnieje tak mocno, karta to lekkie szkło) ===== */
+#navSettingsBackdrop, #voiceBackdrop{ background:rgba(20,34,46,.16); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+#navSettingsCard, #voiceCard{ -webkit-backdrop-filter:blur(22px) saturate(1.4); backdrop-filter:blur(22px) saturate(1.4); box-shadow:0 -8px 28px rgba(20,34,46,.22), inset 0 1px 0 rgba(255,255,255,.35); }
+body:not(.night) :is(#navSettingsCard, #voiceCard){ background:rgba(247,250,249,.93); }
+body.night :is(#navSettingsCard, #voiceCard){ --panel-bg-solid:#2c3540; --panel-border:rgba(255,255,255,.18); --text-dim:#c3b08f; background:rgba(44,53,64,.93); border-color:rgba(255,255,255,.18); }
+body.night #navSettingsCard #setTabs{ background:transparent; }
+
+/* ===== uproszczone ustawienia ciężarówki (otwierane z okna wyboru trasy): tylko wymiary i masa, „Przywróć domyślne” i OK ===== */
+body.truck-quick #navSettingsCard #setTabs, body.truck-quick #navSettingsCard #driverProfile, body.truck-quick #navSettingsCard #tpAvatarBtn, body.truck-quick #navSettingsCard #avatarInline{ display:none !important; }
+#tpOk{ display:none; }
+body.truck-quick .truckActionRow #tpOk{ display:flex; flex:0 0 104px; height:48px; min-height:48px; align-items:center; justify-content:center; border:none; border-radius:12px; background:var(--accent); color:#fff; font:800 17px 'Inter',sans-serif; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+body.night.truck-quick .truckActionRow #tpOk{ color:#14100a; }
+body.truck-quick .truckActionRow #tpOk:active{ transform:scale(.96); }
   /* ---------- Bottom-left: speed cluster ---------- */
   /* Prędkościomierz stoi tuż nad oknem nawigatora; znak ograniczenia prędkości NAD nim (column-reverse:
      pierwszy element w kodzie = prędkościomierz = na dole). Gdy pojawia się przycisk "Centruj" (widok nie
@@ -2969,7 +3038,9 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     <button type="button" data-k="via">➕ Punkt</button>
     <button id="alClose" type="button" aria-label="Zamknij">✕</button>
   </div>
+  <div id="alReplNote" style="display:none"></div>
   <div id="alViaWrap" class="navStopWrap" style="display:none">
+    <div id="alViaList" style="display:none"></div>
     <div id="alViaCombo">
       <input type="text" id="alViaInput" class="navStopInput" placeholder="Dodaj punkt pośredni…" autocomplete="off">
       <button id="alViaGoBtn" type="button" title="Szukaj wzdłuż trasy" aria-label="Szukaj wzdłuż trasy"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></button>
@@ -3149,7 +3220,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   <div id="navSettingsCard">
     <span class="sheetGrip"></span>
     <div class="navSettingsHeader">
-      <span>Ustawienia nawigatora</span>
+      <span id="navSettingsTitle">Ustawienia nawigatora</span>
       <div id="navSettingsClose">✕</div>
     </div>
 
@@ -3246,6 +3317,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       <div class="truckField truckResetWrap truckActionRow">
         <button id="tpReset" type="button" class="secondary">Przywróć domyślne</button>
         <button id="tpAvatarBtn" type="button" class="secondary avatarIconBtn" aria-label="Avatar, trasa i kolory" title="Avatar, trasa i kolory" aria-expanded="false"><svg id="avatarBtnArt" class="truckRouteIco" viewBox="0 0 208 96" aria-hidden="true"></svg></button>
+        <button id="tpOk" type="button" aria-label="Zatwierdź i zamknij">OK</button>
       </div>
     </div>
     <div id="avatarInline"><div class="aiIn">
@@ -12667,15 +12739,33 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   }
   safeInit("przycisk pojazdu w wyborze trasy", () => {
     let snap = null;
-    document.getElementById("pickTruckBtn").addEventListener("click", () => { snap = JSON.stringify(HGV_PROFILE); openNavSettings("truck"); });
+    const quick = on => {       // uproszczone ustawienia ciężarówki (bez zakładek, profilu i avatara; przycisk OK zamiast avatara)
+      document.body.classList.toggle("truck-quick", on);
+      const t = document.getElementById("navSettingsTitle"); if(t) t.textContent = on ? "Parametry ciężarówki" : "Ustawienia nawigatora";
+    };
+    document.getElementById("pickTruckBtn").addEventListener("click", () => { snap = JSON.stringify(HGV_PROFILE); quick(true); openNavSettings("truck"); });
     new MutationObserver(() => {
       const panel = document.getElementById("navSettingsPanel");
+      if(!panel.classList.contains("open") && document.body.classList.contains("truck-quick")) quick(false);
       if(panel.classList.contains("open") || snap == null) return;
       const changed = snap !== JSON.stringify(HGV_PROFILE); snap = null;
       pickTruckRefresh();
       if(changed && navUiState === "picker"){ showBanner("PARAMETRY POJAZDU", "Przeliczam trasę dla nowych wymiarów", false); planTruckRoute(); }
     }).observe(document.getElementById("navSettingsPanel"), { attributes: true, attributeFilter: ["class"] });
     pickTruckRefresh();
+    // koniec naczepy ma kończyć się równo z końcem napisu „Unikaj opłat” pod spodem (delikatne przesunięcie w lewo, liczone na żywo)
+    const alignTruck = () => {
+      const btn = document.getElementById("pickTruckBtn"), tx = document.querySelector("#pickTollRow span"), svg = btn && btn.querySelector("svg");
+      if(!btn || !tx || !svg) return;
+      btn.style.marginRight = "0px";
+      const sb = svg.getBoundingClientRect(), tb = tx.getBoundingClientRect(); if(!sb.width || !tb.width) return;
+      const trailerEnd = sb.left + sb.width * (1072 / 1100);      // prawy koniec naczepy w rysunku (viewBox 1100, naczepa do x=1072)
+      const shift = Math.round(trailerEnd - tb.right);
+      btn.style.marginRight = (shift > 0 ? Math.min(shift, 40) : 0) + "px";
+    };
+    try{ new ResizeObserver(alignTruck).observe(document.getElementById("pickChecks")); }catch(e){}
+    window.addEventListener("resize", alignTruck);
+    document.getElementById("pickOptBtn").addEventListener("click", () => setTimeout(alignTruck, 60));
   });
 
   /* ---------- opcje trasy pod strzałką + haczyk „Unikaj płatnych dróg” ---------- */
@@ -15687,6 +15777,10 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     $("tpReset").addEventListener("click", () => {
       Object.keys(HGV_LIMITS).forEach(k => { HGV_PROFILE[k] = HGV_DEFAULT[k]; });
       fill(); persist();
+    });
+    $("tpOk").addEventListener("click", () => {       // uproszczony panel z wyboru trasy: OK zatwierdza wpisane wartości i zamyka ustawienia
+      try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}
+      persist(); closeNavSettings();
     });
 
     // parametry są w Ustawieniach (zakładka Ciężarówka): odświeżamy pola przy otwarciu zakładki
@@ -19704,6 +19798,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   var pendingExtra = null;
   const AL_RADIUS_M = 25000, AL_CORRIDOR_M = 3500, AL_CACHE_MS = 3 * 60 * 1000, AL_STEP_M = 40000, AL_ROUNDS = 3, AL_MAX = 8, AL_ROAD_CAND = 20;
   let alKind = "parking", alCache = {}, alToken = 0, alMarks = [], alDetIdx = -1;
+  let alReplace = null, alViaStash = null;   // alReplace: punkt pośredni, który właśnie zamieniamy; alViaStash: usunięty punkt czekający na zatwierdzenie trasy (przy rezygnacji wraca)
   // punkty nieodpowiednie dla HGV (sql/along_flags.sql): wykluczone przez administratora (wszyscy) + ukryte lokalnie (zgłoszone przez tego kierowcę)
   const AL_HIDE_LS = "nav_al_hidden_v1";
   let alExcl = { t: 0, list: [] };
@@ -19723,14 +19818,11 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     alEl("alongSheet").classList.remove("min"); alEl("alongSheet").classList.add("show"); document.body.classList.add("al-open");
     alTopSet(-1);
     alSet(alKind);
+    alFitRoute([]);      // od razu: cała pozostała trasa w widoku 2D (punkty dochodzą po wyszukaniu)
   }
   function alClose(){ alEl("alongSheet").classList.remove("show", "min"); document.body.classList.remove("al-open"); alToken++; alClearMarks(); }
   // pasek u góry: oglądany punkt (numer, nazwa, dojazd) albo rodzaj szukanych miejsc
-  function alTopSet(n){
-    const el = alEl("alTopInfo"); if(!el) return;
-    const m = alMarks[n];
-    el.textContent = m ? (n + 1) + " · " + m.it.name + " · " + alDistText(m.it) : (alKind === "parking" ? "Parking HGV po drodze" : alKind === "fuel" ? "Paliwo / serwis po drodze" : "Punkt pośredni");
-  }
+  function alTopSet(n){ /* pasek u góry usunięty (zasłaniał mapę) — wybrany punkt widać na liście */ }
   // zwinięcie panelu do samej zaczepki (+ ✕); przeciągnięcie w dół chowa najpierw rozwiniętą kartę, potem panel, w górę — rozwija
   function alSetMin(on){
     const sh = alEl("alongSheet"); if(!sh.classList.contains("show")) return;
@@ -19754,15 +19846,24 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   })();
   function alClearMarks(){ alDetailHide(); alMarks.forEach(m => { try{ m.marker.remove(); }catch(e){} }); alMarks = []; }
   // miejsca pokazane na mapie wzdłuż trasy; dotknięcie numeru (na mapie lub na liście) zaznacza je — „Jedź” dopiero po zaznaczeniu
-  function alFit(){
+  // widok 2D: cała POZOSTAŁA trasa (od pozycji do celu) + miejsca z listy, nad panelem (jak przycisk „cała trasa” w js/30)
+  function alFitRoute(pts){
     try{
       followUser = false; if(typeof updateLocateBtnVisibility === "function") updateLocateBtnVisibility();
-      const b = new maplibregl.LngLatBounds([lastPos.lon, lastPos.lat], [lastPos.lon, lastPos.lat]);
-      alMarks.forEach(m => b.extend([m.it.lon, m.it.lat]));
-      const sh = alEl("alongSheet").offsetHeight || 260;
-      map.fitBounds(b, { padding: { top: 70, left: 40, right: 40, bottom: sh + 30 }, maxZoom: 15, pitch: 0, bearing: 0, duration: 600 });
+      const c = (typeof routeRemainingFromHere === "function" && routeRemainingFromHere()) || (activeRoute && activeRoute.coords) || [];
+      const first = c[0] || (lastPos ? [lastPos.lon, lastPos.lat] : null); if(!first) return;
+      const b = new maplibregl.LngLatBounds(first, first);
+      c.forEach(q => b.extend(q)); (pts || []).forEach(q => b.extend(q));
+      if(lastPos) b.extend([lastPos.lon, lastPos.lat]);
+      const sh = alEl("alongSheet").offsetHeight || 200;
+      const padding = { top: 70, left: 40, right: 40, bottom: sh + 30 }, noPad = { top: 0, bottom: 0, left: 0, right: 0 };
+      map.stop();
+      const cam = map.cameraForBounds(b, { padding, maxZoom: 16 });
+      if(!cam){ map.setPadding(noPad); map.fitBounds(b, { padding, pitch: 0, bearing: 0, duration: 600, maxZoom: 16 }); return; }
+      map.easeTo({ center: cam.center, zoom: cam.zoom, pitch: 0, bearing: 0, padding: noPad, duration: 600, essential: true });
     }catch(e){}
   }
+  function alFit(){ alFitRoute(alMarks.map(m => [m.it.lon, m.it.lat])); }
   function alSelect(n){
     if(alDetIdx !== -1 && alDetIdx !== n) alDetailHide();
     alMarks.forEach((m, i) => { m.row.classList.toggle("sel", i === n); m.el.classList.toggle("sel", i === n); if(i !== n) m.row.classList.remove("more"); });   // drugi punkt → pole ze zdjęciami samo się chowa
@@ -19776,6 +19877,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
     alKind = k;
     document.querySelectorAll("#alongSheet .alTabs button[data-k]").forEach(b => b.classList.toggle("on", b.dataset.k === k));
     alEl("alViaWrap").style.display = k === "via" ? "" : "none";
+    alViaListRender();
     alEl("alList").innerHTML = ""; alEl("alStatus").textContent = ""; alClearMarks();
     if(k === "via") return;   // bez fokusu: klawiatura nie wysuwa się sama (kierowca dotyka pola, gdy chce pisać)
     alSearch(k);
@@ -20208,7 +20310,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   function alPickStart(){
     alClose(); window.alPicking = true;
     const card = alEl("alPickCard"); card.classList.add("show");
-    alEl("alPickTxt").textContent = "Dotknij mapy w miejscu, przez które chcesz jechać"; alEl("alPickOk").disabled = true;
+    alEl("alPickTxt").textContent = alReplace ? "Dotknij mapy w miejscu, które zastąpi: " + ((alReplace._navPoint && alReplace._navPoint.label) || "punkt pośredni") : "Dotknij mapy w miejscu, przez które chcesz jechać"; alEl("alPickOk").disabled = true;
     followUser = false; if(typeof updateLocateBtnVisibility === "function") updateLocateBtnVisibility();
     const st = { marker: null, ll: null };
     st.onClick = e => {
@@ -20234,11 +20336,74 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   }
 
   function alAdd(stop){
+    const rep = alReplace; alReplace = null; alReplNoteRender();
+    if(rep && rep.parentNode) alViaTake(rep);      // zamiana: stary punkt znika dopiero po zatwierdzeniu nowej trasy
     pendingExtra = stop; alClose();
-    if(typeof offerRoutesFromHere === "function") offerRoutesFromHere(stop);
+    alRecompute(stop);
   }
+  // przelicz trasę (z nowym punktem albo bez usuniętego); gdy nic z tego nie wyszło — usunięty punkt wraca na listę
+  async function alRecompute(extra){
+    const old = activeRoute;
+    try{ if(typeof offerRoutesFromHere === "function") await offerRoutesFromHere(extra); }catch(e){ console.warn("Po drodze (przeliczenie):", e); }
+    if(alViaStash && activeRoute === old && !(pendingRoutes && pendingRoutes.reroute)){ alViaRestore(); showBanner("PO DRODZE", "Nie udało się zmienić trasy — punkt zostaje bez zmian", false); }
+  }
+  // ----- punkty pośrednie na liście „Po drodze”: zamiana i usuwanie -----
+  function alViaTake(wrap){ alViaStash = { wrap, next: wrap.nextSibling, list: wrap.parentNode }; wrap.remove(); try{ updateAddWaypointVisibility(); }catch(e){} }
+  function alViaRestore(){
+    const st = alViaStash; alViaStash = null; if(!st) return;
+    try{ if(st.next && st.next.parentNode === st.list) st.list.insertBefore(st.wrap, st.next); else st.list.appendChild(st.wrap); updateAddWaypointVisibility(); }catch(e){}
+    alViaListRender();
+  }
+  function alViaWraps(){      // punkty pośrednie, które jeszcze przed nami (kolejność jak na trasie)
+    try{
+      const rem = lastPos && typeof getRemainingWaypoints === "function" ? getRemainingWaypoints(lastPos.lat, lastPos.lon) : getOrderedWaypoints();
+      return rem.map(pt => pickWraps().find(w => w._navPoint === pt)).filter(Boolean);
+    }catch(e){ return []; }
+  }
+  function alViaListRender(){
+    const box = alEl("alViaList"), tab = document.querySelector('#alongSheet .alTabs button[data-k="via"]'); if(!box) return;
+    const ws = alViaWraps();
+    if(tab) tab.textContent = "➕ Punkt" + (ws.length ? " (" + ws.length + ")" : "");
+    box.innerHTML = ""; box.style.display = ws.length ? "" : "none";
+    if(!ws.length) return;
+    const here = (activeRoute && lastPos) ? alOnRoute(lastPos.lat, lastPos.lon) : null;
+    const hd = document.createElement("div"); hd.className = "alViaHd"; hd.textContent = "Twoje punkty pośrednie"; box.appendChild(hd);
+    ws.forEach((w, i) => {
+      const pt = w._navPoint, d = (here && activeRoute) ? alOnRoute(pt.lat, pt.lon, here.idx) : null;
+      const row = document.createElement("div"); row.className = "alViaRow" + (alReplace === w ? " repl" : "");
+      row.innerHTML = '<div class="alNum via"></div><div class="alMain"><div class="alName"></div><div class="alSub"></div></div>' +
+        '<button type="button" class="alViaBtn" data-a="swap">Zamień</button><button type="button" class="alViaBtn del" data-a="del">Usuń</button>';
+      row.querySelector(".alNum").textContent = String(i + 1);
+      row.querySelector(".alName").textContent = pt.label || "Punkt pośredni";
+      row.querySelector(".alSub").textContent = "Punkt pośredni" + (d && here ? " · " + alMi(Math.max(0, d.m - here.m)) + " stąd" : "");
+      row.querySelector('[data-a="swap"]').addEventListener("click", () => alViaSwap(w));
+      row.querySelector('[data-a="del"]').addEventListener("click", () => alViaDelete(w));
+      box.appendChild(row);
+    });
+  }
+  function alReplNoteRender(){
+    const n = alEl("alReplNote"); if(!n) return;
+    if(!alReplace || !alReplace.parentNode){ n.style.display = "none"; n.innerHTML = ""; const vi = alEl("alViaInput"); if(vi) vi.placeholder = "Dodaj punkt pośredni…"; return; }
+    n.style.display = "";
+    n.innerHTML = '<span></span><button type="button">Anuluj</button>';
+    n.firstChild.textContent = "Zamieniasz: " + ((alReplace._navPoint && alReplace._navPoint.label) || "punkt pośredni") + " — wybierz nowe miejsce z listy, wyszukaj albo wskaż na mapie";
+    n.querySelector("button").addEventListener("click", () => { alReplace = null; alReplNoteRender(); alViaListRender(); });
+  }
+  function alViaSwap(w){
+    alReplace = w; alReplNoteRender(); alSet("via");
+    const i = alEl("alViaInput"); if(i){ i.placeholder = "Nowe miejsce zamiast: " + ((w._navPoint && w._navPoint.label) || "punktu"); }
+  }
+  function alViaDelete(w){
+    if(!w || !w.parentNode) return;
+    alReplace = null; alReplNoteRender();
+    alViaTake(w); alClose();
+    alRecompute();
+  }
+  window.alViaListRender = alViaListRender;
+
   // po zatwierdzeniu trasy z nowym punktem: wpis ląduje na liście punktów pośrednich (na właściwym miejscu wg kolejności na trasie)
   function alongCommit(){
+    alViaStash = null;      // nowa trasa zatwierdzona — usunięty / zamieniony punkt znika na stałe
     const e = pendingExtra; if(!e) return; pendingExtra = null;
     try{
       if(pickWraps().length >= NAV_MAX_WAYPOINTS) return;   // brak miejsca na liście — trasa i tak prowadzi przez punkt, ale kolejne przeliczenia go nie zapamiętają
@@ -20250,11 +20415,14 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
       if(before) list.insertBefore(wrap, before);
     }catch(err){ console.warn("Po drodze (zapis punktu):", err); }
   }
-  function alongDiscard(){ pendingExtra = null; }
+  function alongDiscard(){ pendingExtra = null; alViaRestore(); }      // rezygnacja / brak trasy: usunięty punkt wraca na listę
 
   safeInit("po drodze", () => {
     alEl("navAlongBtn").addEventListener("click", alOpen);
-    alEl("alClose").addEventListener("click", alClose);
+    alEl("alClose").addEventListener("click", () => {
+      alReplace = null; alReplNoteRender(); alClose();
+      try{ if(lastPos && activeRoute && !activeRoute.planning && typeof enterDrivingView === "function") enterDrivingView(); }catch(e){}      // po zamknięciu wracamy do widoku jazdy
+    });
     alEl("alViaMapBtn").addEventListener("click", alPickStart);
     alEl("alViaGoBtn").addEventListener("click", () => { const i = alEl("alViaInput"); if(i._routeSearch) i._routeSearch(i.value); });
     alEl("alPickCancel").addEventListener("click", () => { alPickStop(); alKind = "via"; alOpen(); });
