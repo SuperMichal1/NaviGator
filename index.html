@@ -1097,6 +1097,8 @@ body.origin-wait #navTopBar #navOriginCombo{ animation:originBlink 1.1s ease-in-
   body:not(.night) #pickAddCombo #pickAddMapBtn{ color:#0d1c24; }
   #pickAddCombo #pickAddMapBtn.on{ background:var(--accent); color:#fff; }
   #pickAddWrap #pickAddSuggestions{ margin-top:4px; }
+  /* lista podpowiedzi przystanku: ok. 2–3 wiersze z przewijaniem (nie na cały ekran) — między oknem u góry a klawiaturą zostaje widoczna mapa z numerowanymi pinami */
+  #pickAddWrap #pickAddSuggestions{ max-height:clamp(112px, calc(var(--vvh, 100vh) * .3), 210px); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
 /* chorągiewki przystanków można przesuwać palcem (okno wyboru trasy) */
   .stop-flag.drag{ pointer-events:auto; cursor:grab; touch-action:none; }
   .stop-flag.drag::before{ content:""; position:absolute; left:-16px; right:-16px; top:-12px; bottom:-4px; }
@@ -12422,8 +12424,9 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
   }
 </script>
 <script>
-/* ===== js/25-nav-route-picker.js — Nawigator: wybór trasy na mapie + przystanki =====
-   Klasyczny <script> (bez IIFE): wspólny zakres globalny z pozostałymi plikami js/. Kolejność ładowania: patrz index.html. */
+/* ===== js/25-nav-route-picker.js — Wybór trasy na mapie: rysowanie tras, wybór, przeliczanie, lista przystanków =====
+   Klasyczny <script> (bez IIFE): wspólny zakres globalny z pozostałymi plikami js/. Kolejność ładowania: patrz index.html.
+   Część 1 z 4 dawnego pliku: paintPicker, pickSelect, schedulePickReplan, renderPickStops. Dalej: 25a (szukanie miejsc dla przystanku), 25b (podpięcie przycisków okna wyboru trasy), 25c (chorągiewki, stan okna, opcje trasy). */
 "use strict";
 
   /* ---------- Wybór trasy na mapie + przystanki ---------- */
@@ -12595,6 +12598,13 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     document.getElementById("pickAddBtn").style.display = wraps.length >= NAV_MAX_WAYPOINTS ? "none" : "";
   }
   // firmy o pasującej nazwie (restauracje, stacje, sklepy…) leżące wzdłuż zaplanowanej trasy, od początku trasy
+</script>
+<script>
+/* ===== js/25a-route-stop-search.js — Dodawanie przystanku: szukanie miejsc, lista wyników i numerowane piny na mapie =====
+   Klasyczny <script> (bez IIFE): wspólny zakres globalny z pozostałymi plikami js/. Kolejność ładowania: patrz index.html.
+   Część 2 z 4: routeCardOpen, routeStopAdd, routeListRender, routePinsDraw, routeTTFind/routeDbFind, pickRouteSuggest. Używane też przez „Po drodze” (js/50) przez window.route*Along. */
+"use strict";
+
   const routeFindCache = {};
   let routePins = [];
   window.routeSuggestAlong = (q, more) => pickRouteSuggest(q, more);
@@ -12673,6 +12683,9 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
       el.addEventListener("click", ev => {
         ev.stopPropagation();
         routeSelect(i, false);
+        // lista jest schowana (np. po przycisku „wstecz”) → dotknięcie pinu otwiera kartę miejsca z przyciskiem „＋ Dodaj przystanek”
+        const x = routeRows[i], box = document.getElementById("pickAddSuggestions");
+        if(x && window.routeStopCtx !== "al" && !(box && box.classList.contains("open"))) routeCardOpen(x.r);
       });
       routePins.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([r.position.lon, r.position.lat]).addTo(map));
     });
@@ -12796,6 +12809,13 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     const np = document.getElementById("navPanel");
     if(np && np.dataset.navstate && np.dataset.navstate !== "picker") routeCancel();
   }, 1000);
+</script>
+<script>
+/* ===== js/25b-picker-wiring.js — Okno wyboru trasy — podpięcie przycisków (Dodaj przystanek, Jedziemy, Zmień trasę) =====
+   Klasyczny <script> (bez IIFE): wspólny zakres globalny z pozostałymi plikami js/. Kolejność ładowania: patrz index.html.
+   Część 3 z 4: safeInit „pasek wyboru trasy” (pole przystanku, „Na mapie”, pickGoBtn, pickChangeBtn) i sprzątanie pinów. */
+"use strict";
+
   safeInit("punkty wzdłuż trasy — sprzątanie", () => {
     const x = document.getElementById("alClose"); if(x) x.addEventListener("click", routeCancel);
     document.querySelectorAll("#alongSheet .alTabs button[data-k]").forEach(b => b.addEventListener("click", routeCancel));
@@ -12864,6 +12884,12 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     });
     document.getElementById("navRetryBtn").addEventListener("click", () => { showNavError(""); replanCurrent(); });
   });
+</script>
+<script>
+/* ===== js/25c-picker-ui.js — Okno wyboru trasy — chorągiewki przystanków, stan okna, przycisk pojazdu, opcje trasy =====
+   Klasyczny <script> (bez IIFE): wspólny zakres globalny z pozostałymi plikami js/. Kolejność ładowania: patrz index.html.
+   Część 4 z 4: syncStopFlags, setNavUiState, pickTruckRefresh, opcje pod strzałką, spacja → kod pocztowy. */
+"use strict";
 
   /* ---------- ponumerowane chorągiewki przystanków (punktów pośrednich) na mapie ---------- */
   let stopFlagMarkers = [], stopFlagSig = "";
@@ -20003,10 +20029,9 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
   addTick(nhRouteTick, 4000);
 </script>
 <script>
-/* ===== js/50-along-route.js — „Po drodze”: parking HGV, paliwo / serwis, punkt pośredni przy aktywnej trasie =====
-   Klasyczny <script> (bez IIFE). Przycisk #navAlongBtn w karcie jazdy → arkusz #alongSheet. Wybrane miejsce staje się
-   następnym punktem pośrednim: trasy liczy offerRoutesFromHere(extra) (js/34), po zatwierdzeniu wpis trafia do listy punktów (alongCommit).
-   Parkingi: najpierw dane lokalne (warstwa "hgv-parking", 0 zapytań), TomTom tylko gdy lokalnych jest mało. Paliwo: TomTom poiSearch (cache 3 min). */
+/* ===== js/50-along-route.js — „Po drodze”: arkusz, zaznaczanie i przełączanie rodzaju miejsc =====
+   Klasyczny <script> (bez IIFE): wspólny zakres globalny z pozostałymi plikami js/. Kolejność ładowania: patrz index.html.
+   Część 1 z 4 dawnego pliku: stan, alOpen/alClose, alSetMin, alClearMarks, alSelect, alSet. Dalej: 50a (pobieranie i ocena miejsc), 50b (lista, szczegóły, zdjęcia/opinie), 50c (akcje: dodanie punktu, zgłoszenie, wybór na mapie, punkty pośrednie). */
 "use strict";
 
   var pendingExtra = null;
@@ -20096,6 +20121,13 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     if(k === "via") return;   // bez fokusu: klawiatura nie wysuwa się sama (kierowca dotyka pola, gdy chce pisać)
     alSearch(k);
   }
+</script>
+<script>
+/* ===== js/50a-along-data.js — „Po drodze”: pobieranie i ocena miejsc (parkingi, paliwo, serwis) =====
+   Klasyczny <script> (bez IIFE): wspólny zakres globalny z pozostałymi plikami js/. Kolejność ładowania: patrz index.html.
+   Część 2 z 4: alLocalParking, alTomTom, alOverpass, alRank, kafelki wspólnej bazy (alt*), alCorridor, alFetch, alRoad. */
+"use strict";
+
   function alLocalParking(){
     const out = [], fl = (name, la, lo, extra) => out.push(Object.assign({ name, lat: la, lon: lo, local: true }, extra || {}));
     try{
@@ -20303,6 +20335,13 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
   const alDistText = it => it.roadM !== undefined
     ? "dojazd " + alMi(it.roadM) + (it.roadS ? " · ok. " + Math.max(1, Math.round(it.roadS / 60)) + " min" : "")
     : "≈ " + alMi(it.distM) + " (szacunek)";
+</script>
+<script>
+/* ===== js/50b-along-list.js — „Po drodze”: lista wyników, szczegóły punktu, zdjęcia i opinie =====
+   Klasyczny <script> (bez IIFE): wspólny zakres globalny z pozostałymi plikami js/. Kolejność ładowania: patrz index.html.
+   Część 3 z 4: alRender, alSearch, alUgcLoad, alToggleMore, alResume, alMoreBuild. */
+"use strict";
+
   let alRenderSig = "";
   function alRender(kind, res, token, st){
     st = st || alEl("alStatus");
@@ -20504,6 +20543,12 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     q(".alSatBtn").addEventListener("click", e => gSatOpen(m.it.lat, m.it.lon, e.currentTarget));      // widok satelitarny Google w okienku w aplikacji
     alUgcLoad(m).catch(() => { const pb = q(".alPhotos"); if(pb) pb.innerHTML = '<span class="alMuted">Brak zdjęć tego miejsca.</span>'; });
   }
+</script>
+<script>
+/* ===== js/50c-along-actions.js — „Po drodze”: wykluczanie, zgłoszenia, wybór na mapie, punkty pośrednie =====
+   Klasyczny <script> (bez IIFE): wspólny zakres globalny z pozostałymi plikami js/. Kolejność ładowania: patrz index.html.
+   Część 4 z 4: alExclude, alReport, alPick*, alAdd, alRecompute, alVia*, alongCommit i safeInit „po drodze”. */
+"use strict";
 
   async function alExclude(it){      // administrator: punkt znika z listy u wszystkich kierowców
     if(!isAdmin()) return;
