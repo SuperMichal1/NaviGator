@@ -12615,7 +12615,10 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     const bx = document.getElementById("pickAddSuggestions"); if(bx) bx.classList.remove("open", "saved");
     try{ document.getElementById("pickAddInput").blur(); }catch(e){}
     try{ map.easeTo({ center: [r.position.lon, r.position.lat], duration: 400 }); }catch(e){}
-    try{ showPoiAsk(r.poi.name, r.position.lat, r.position.lon); }catch(e){}
+    // wynik z wyszukiwarki (nie z listy wzdłuż trasy) może nie mieć nazwy firmy (adres, ulica) — bierzemy pierwszą część opisu; adres pokazujemy w karcie od razu
+    const name = (r.poi && r.poi.name) || r._name || String(navResultLabel(r) || "").split(",")[0];
+    const addr = (!r._route && typeof resultAddress === "function") ? (resultAddress(r).text || undefined) : undefined;
+    try{ showPoiAsk(name, r.position.lat, r.position.lon, undefined, undefined, addr); }catch(e){}
   }
   function routeStopAdd(r){
     if(window.routeStopCtx === "al" && typeof alAdd === "function"){ routeCancel(); window.routeStopTarget = null; window.routeStopCtx = null; alAdd({ lat: r.position.lat, lon: r.position.lon, label: navResultLabel(r) }); return; }
@@ -12825,18 +12828,8 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     createStopSearch(addWrap, addInput, document.getElementById("pickAddSuggestions"), {
       routeSuggest: (q, more) => { window.routeStopCtx = null; return pickRouteSuggest(q, more); },
       routeRender: list => window.routeListRenderPicker(list),
-      onSelect: (r) => {
-        if(r._route){ routeCardOpen(r); return; }        // miejsce z listy „wzdłuż trasy”: najpierw karta firmy, dodanie przyciskiem „Dodaj przystanek”
-        if(pickWraps().length >= NAV_MAX_WAYPOINTS) return;
-        const label = navResultLabel(r), pos = r.position;
-        addWaypointRow();
-        const w = pickWraps().pop();
-        w._navPoint = { lat: pos.lat, lon: pos.lon, label };
-        w.querySelector("input").value = label;
-        addInput.value = ""; addWrap.style.display = "none"; routeCancel();
-        renderPickStops();
-        schedulePickReplan();
-      }
+      // każdy wybrany wynik (z listy wzdłuż trasy i z wyszukiwarki) najpierw otwiera kartę firmy z adresem; przystanek dodaje dopiero przycisk „＋ Dodaj przystanek” w karcie (routeStopAdd)
+      onSelect: (r) => { routeCardOpen(r); }
     });
     addInput.addEventListener("input", () => { if(addInput.value.trim().length < 3) routeCancel(); });
     document.getElementById("pickAddBtn").addEventListener("click", () => {
