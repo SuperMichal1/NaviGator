@@ -23,7 +23,6 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://photon.komoot.io" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@600;700;800&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -9044,13 +9043,6 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     }
     return page(0).catch(err => { supaLastError = (err && err.message) || String(err); if(!supaMissingTables.has(table)) console.warn(`Nie udało się pobrać ${table} z Supabase:`, err); return null; });
   }
-
-  // wstępne połączenie z bazą (TLS) już przy starcie — pierwsze wyszukiwanie/zapytanie nie traci na to ułamka sekundy
-  safeInit("Supabase — wstępne połączenie", () => {
-    if(!supaConfigured()) return;
-    const u = normSupaUrl(supaUrl), l = document.createElement("link");
-    l.rel = "preconnect"; l.href = u; l.crossOrigin = ""; document.head.appendChild(l);
-  });
 </script>
 <script>
 /* ===== js/19b-supabase-admin.js — Supabase — konto administratora i wysyłanie danych =====
@@ -10855,7 +10847,6 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
 "use strict";
 
   const FREE_PHOTON = "https://photon.komoot.io";
-  const FREE_HEDGE_MS = 900;                        // tyle czekamy na darmowy Photon, zanim równolegle zapytamy nasz serwer (TomTom)
   const FREE_POSTCODES = "https://api.postcodes.io";
   const FREE_UK_BBOX = "-8.7,49.8,1.9,60.9";           // Wielka Brytania (z Irlandią Płn.) — Photon nie filtruje po kraju, więc ograniczamy ramką i kodem kraju
   const FREE_NON_POI_KEYS = new Set(["place", "highway", "boundary", "waterway", "natural", "landuse", "route", "junction"]);
@@ -10978,28 +10969,16 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
       const alt = await _ttSearchProxy(q, bias, signal, limit);
       if(alt) return keep(alt);
     }
-    // 1) darmowy Photon; 2) jeśli nie odpowie w FREE_HEDGE_MS (albo odpowie pustą listą / błędem) → RÓWNOLEGLE pytamy nasz serwer (TomTom)
-    // i bierzemy pierwszy niepusty wynik. Wolny darmowy serwer nie wstrzymuje już wyszukiwania na pełne 3 s, a TomTom jest pytany dopiero, gdy darmowy nie zdąży.
-    let photonFailed = false;
-    const photonP = viaPhoton().then(res => ({ res }), e => { if(e && e.name === "AbortError") throw e; photonFailed = true; return { err: e }; });
-    const first = await Promise.race([photonP, new Promise(r => setTimeout(() => r(null), FREE_HEDGE_MS))]);
-    if(first && first.res && first.res.length){ _freeDownUntil = 0; return keep(first.res); }
-    const proxyP = _ttSearchProxy(q, bias, signal, limit).catch(e => { if(e && e.name === "AbortError") throw e; return null; });
-    const useful = await new Promise(resolve => {
-      let left = 2;
-      const done = (v, src) => { if(v && v.length) resolve({ v, src }); else if(--left === 0) resolve(null); };
-      photonP.then(x => done(x.res, "photon"), () => done(null));
-      proxyP.then(v => done(v, "proxy"), () => done(null));
-    });
-    if(signal && signal.aborted){ const ab = new Error("Aborted"); ab.name = "AbortError"; throw ab; }
-    if(useful){
-      if(useful.src === "proxy" && photonFailed) _freeDownUntil = Date.now() + 60000;      // Photon padł → przez minutę od razu nasz serwer
-      else if(useful.src === "photon") _freeDownUntil = 0;
-      return keep(useful.v);
+    try{
+      const res = await viaPhoton();
+      _freeDownUntil = 0;
+      return keep(res);
+    }catch(e){
+      if(e && e.name === "AbortError") throw e;
+      const alt = await _ttSearchProxy(q, bias, signal, limit);     // darmowy serwer nie odpowiada (awaria, limit zapytań, blokada) → nasz serwer
+      if(alt){ _freeDownUntil = Date.now() + 60000; return keep(alt); }
+      throw new Error("SEARCH_DOWN");
     }
-    const ph = await photonP;      // oba puste: jeśli Photon odpowiedział (pustą listą), to jest wynik; jeśli padł → wyszukiwarka niedostępna
-    if(ph.res){ _freeDownUntil = 0; return keep(ph.res); }
-    throw new Error("SEARCH_DOWN");
   }
 
   // odwrotne geokodowanie (wpisy z bazy kierowców bez miasta / kodu) → { municipality, postalCode, streetName, streetNumber } albo null
@@ -12636,10 +12615,7 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     const bx = document.getElementById("pickAddSuggestions"); if(bx) bx.classList.remove("open", "saved");
     try{ document.getElementById("pickAddInput").blur(); }catch(e){}
     try{ map.easeTo({ center: [r.position.lon, r.position.lat], duration: 400 }); }catch(e){}
-    // wynik z wyszukiwarki (nie z listy wzdłuż trasy) może nie mieć nazwy firmy (adres, ulica) — bierzemy pierwszą część opisu; adres pokazujemy w karcie od razu
-    const name = (r.poi && r.poi.name) || r._name || String(navResultLabel(r) || "").split(",")[0];
-    const addr = (!r._route && typeof resultAddress === "function") ? (resultAddress(r).text || undefined) : undefined;
-    try{ showPoiAsk(name, r.position.lat, r.position.lon, undefined, undefined, addr); }catch(e){}
+    try{ showPoiAsk(r.poi.name, r.position.lat, r.position.lon); }catch(e){}
   }
   function routeStopAdd(r){
     if(window.routeStopCtx === "al" && typeof alAdd === "function"){ routeCancel(); window.routeStopTarget = null; window.routeStopCtx = null; alAdd({ lat: r.position.lat, lon: r.position.lon, label: navResultLabel(r) }); return; }
@@ -12814,10 +12790,9 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     const publish = list => { if(myId !== routeSearchId) return; if(list.length){ routeFindCache[ck] = list; routePinsDraw(list); } };
     // kolejność: własna baza (najszybciej) → TomTom → OSM; każde następne źródło dokłada brakujące punkty
     const ttP = routeTTFind(q, c, cum);
-    const cap = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);      // nie czekamy bez końca na najwolniejsze źródło
     const db = (await routeDbFind(q, c)) || [];
-    let first = project(db), ttNow = null;
-    if(!first.length){ ttNow = await cap(ttP, 3000); first = project(db.concat(ttNow || [])); }
+    let first = project(db);
+    if(!first.length) first = project(db.concat((await ttP) || []));
     if(first.length) publish(first);
     Promise.all([ttP, osmP]).then(([tt, osm]) => {
       if(myId !== routeSearchId) return;
@@ -12825,9 +12800,7 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
       if(all.length > first.length){ publish(all); if(more) more(all); }
     });
     if(first.length) return first;
-    const osmNow = await cap(osmP, 1500);      // OSM (Overpass) bywa bardzo wolny: dostaje jeszcze ≤1,5 s, potem idzie zwykłe wyszukiwanie
-    const res = project(db.concat(ttNow || [], osmNow || []));
-    if(!res.length){ routeSearchId++; return res; }      // nic wzdłuż trasy: spóźnione źródła nie dorysują już pinów obok zwykłej listy wyników
+    const res = project(db.concat((await ttP) || [], (await osmP) || []));
     publish(res);
     return res;
   }
@@ -12852,8 +12825,18 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     createStopSearch(addWrap, addInput, document.getElementById("pickAddSuggestions"), {
       routeSuggest: (q, more) => { window.routeStopCtx = null; return pickRouteSuggest(q, more); },
       routeRender: list => window.routeListRenderPicker(list),
-      // każdy wybrany wynik (z listy wzdłuż trasy i z wyszukiwarki) najpierw otwiera kartę firmy z adresem; przystanek dodaje dopiero przycisk „＋ Dodaj przystanek” w karcie (routeStopAdd)
-      onSelect: (r) => { routeCardOpen(r); }
+      onSelect: (r) => {
+        if(r._route){ routeCardOpen(r); return; }        // miejsce z listy „wzdłuż trasy”: najpierw karta firmy, dodanie przyciskiem „Dodaj przystanek”
+        if(pickWraps().length >= NAV_MAX_WAYPOINTS) return;
+        const label = navResultLabel(r), pos = r.position;
+        addWaypointRow();
+        const w = pickWraps().pop();
+        w._navPoint = { lat: pos.lat, lon: pos.lon, label };
+        w.querySelector("input").value = label;
+        addInput.value = ""; addWrap.style.display = "none"; routeCancel();
+        renderPickStops();
+        schedulePickReplan();
+      }
     });
     addInput.addEventListener("input", () => { if(addInput.value.trim().length < 3) routeCancel(); });
     document.getElementById("pickAddBtn").addEventListener("click", () => {
