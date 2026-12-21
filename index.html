@@ -3924,7 +3924,7 @@ body:not(.night) #navPanel[data-navstate="picker"] #pickOptBtn{ background:rgba(
   const TOMTOM_REVERSE_URL = "https://api.tomtom.com/search/2/reverseGeocode/";
   const TOMTOM_KEY_STORAGE = "nawigator_tomtom_api_key";
   const NAV_SUGGEST_MIN_CHARS = 3;
-  const NAV_SUGGEST_DEBOUNCE_MS = 350;
+  const NAV_SUGGEST_DEBOUNCE_MS = 200;
   const NAV_DEFAULT_COUNTRY = "GB"; // aplikacja działa głównie w Anglii — podpowiedzi/trasy domyślnie faworyzują UK
 
   /* ---------- ręczna edycja trasy — lokalne trasowanie po drogach z OSM/Overpass, bez TomTom ---------- */
@@ -10869,18 +10869,19 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     return r.json();
   }
   // ZAPAS: nasz serwer (funkcja tt-proxy w Supabase, wspólny klucz TomTom) — używany tylko, gdy darmowe serwery nie odpowiadają. Zwraca listę wyników albo null.
+  let _freeWhy = "", _ttWhy = "";   // powód ostatniej awarii (pokazywany w komunikacie „Wyszukiwarka nie odpowiada”, żeby łatwo znaleźć przyczynę)
   let _freeDownUntil = 0;   // po awarii Photona przez minutę pytamy od razu nasz serwer (bez czekania na limit czasu)
   async function _ttSearchProxy(query, bias, signal, limit, extra){
     try{
-      if(typeof supaConfigured !== "function" || !supaConfigured()) return null;
+      if(typeof supaConfigured !== "function" || !supaConfigured()){ _ttWhy = "serwer: brak konfiguracji"; return null; }
       const p = new URLSearchParams(Object.assign({ typeahead: "true", limit: String(Math.min(limit || 8, 30)), countrySet: "GB" }, extra || {}));
       if(bias){ p.set("lat", bias.lat.toFixed(5)); p.set("lon", bias.lon.toFixed(5)); }
       const path = "/search/2/search/" + encodeURIComponent(query) + ".json?" + p.toString();
       const r = await _fetchTimeout(normSupaUrl(supaUrl) + "/functions/v1/tt-proxy?p=" + encodeURIComponent(path), { headers: supaHeaders(null, { "Accept": "application/json" }) }, signal, 6000);
-      if(!r.ok) return null;
+      if(!r.ok){ let b = ""; try{ b = (await r.text()).slice(0, 40); }catch(e){} _ttWhy = "serwer: HTTP " + r.status + (b ? " " + b : ""); return null; }
       const j = await r.json();
       return (j && j.results) || [];
-    }catch(e){ if(e && e.name === "AbortError") throw e; return null; }
+    }catch(e){ if(e && e.name === "AbortError") throw e; _ttWhy = "serwer: " + String(e && e.message || e).slice(0, 40); return null; }
   }
   const _freeUniq = parts => parts.filter(Boolean).filter((p, i, a) => a.findIndex(x => String(x).toLowerCase() === String(p).toLowerCase()) === i);
 
@@ -10975,6 +10976,7 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
       return keep(res);
     }catch(e){
       if(e && e.name === "AbortError") throw e;
+      _freeWhy = "Photon: " + String(e && e.message || e).slice(0, 40);
       const alt = await _ttSearchProxy(q, bias, signal, limit);     // darmowy serwer nie odpowiada (awaria, limit zapytań, blokada) → nasz serwer
       if(alt){ _freeDownUntil = Date.now() + 60000; return keep(alt); }
       throw new Error("SEARCH_DOWN");
@@ -11566,10 +11568,20 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
           .catch(err => { if(err && err.name === "AbortError") throw err; return freeSrc(); });   // klucz odrzucony, limit, błąd sieci/TomTom lub blokada przeglądarki → darmowa wyszukiwarka zamiast błędu
       }
       src
+        .then(results => {      // SZYBKI POKAZ: surowe wyniki od razu (wolniejsze kroki poniżej dopracują listę i ją podmienią)
+          if(!autoPick && !signal.aborted && !(opts.bias && opts.bias()) && results && results.length){
+            try{
+              const quick = applyAdminCorrections(dropJunkPlaces(results));
+              suggestionsFor = query;
+              render(smartMerge(opts.smartSuggest ? opts.smartSuggest(query) : [], quick));
+            }catch(e){}
+          }
+          return results;
+        })
         .then(results => dePostbox(query, bias, signal, results))
         .then(results => {      // nic nie pasuje do wszystkich słów (skrót, literówka, kod oddziału) → druga, „wyrozumiała” próba
           if(query.length < 4 || typeof asFallback !== "function" || results.some(r => hasAllQueryWords(query, r))) return results;
-          return Promise.race([asFallback(query, bias, 0, signal), new Promise(res => setTimeout(() => res([]), 3000))])
+          return Promise.race([asFallback(query, bias, 0, signal), new Promise(res => setTimeout(() => res([]), 2000))])
             .then(extra => extra.concat(results)).catch(e => { if(e.name === "AbortError") throw e; return results; });
         })
         .then(results => {
@@ -11586,7 +11598,7 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
                 const sub = r._depot ? -1 : r.local ? 1 : (addrRank(r) === 0 ? 0 : 2);
                 return [0, sub, (r.local && bias) ? haversine(bias.lat, bias.lon, r.position.lat, r.position.lon) : 0, i, r];
               }).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]).map(x => x[4]));
-          return Promise.race([enrichLocalAddresses(local, signal), new Promise(res => setTimeout(res, 1800))])
+          return Promise.race([enrichLocalAddresses(local, signal), new Promise(res => setTimeout(res, 1000))])
             .then(() => {
               // wpisy z bazy kierowców: po uzupełnieniu miasta/kodu muszą pasować do wszystkich słów (przy kodzie pocztowym bez zmian)
               const matched = pcBias ? local : preferStrict(query, local.filter(l => hasAllQueryWords(query, l)));
@@ -11594,7 +11606,7 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
               const first = ranked.find(r => r.position && !(r.poi && r.poi.name && r.type === "POI"));
               const hasQ = !/^\s*$/.test(query);
               const mine = (first && hasQ) ? myCompanyNear(first.position, 8000).filter(m => !ranked.slice(0, 3).some(r => r.poi && namesMatch(r.poi.name, m.poi.name))) : [];
-              const remote = (first && hasQ && !mine.length) ? Promise.race([myCompanyRemote(first.position, signal), new Promise(res => setTimeout(() => res([]), 2500))]) : Promise.resolve([]);
+              const remote = (first && hasQ && !mine.length) ? Promise.race([myCompanyRemote(first.position, signal), new Promise(res => setTimeout(() => res([]), 1200))]) : Promise.resolve([]);
               return remote.then(rem => mine.concat(rem.filter(m => !ranked.slice(0, 3).some(r => r.poi && namesMatch(r.poi.name, m.poi.name)))).concat(ranked));
             });
         })
@@ -11617,7 +11629,7 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
             (typeof navigator !== "undefined" && navigator.onLine === false)
               ? "Brak internetu w telefonie — sprawdź połączenie."
             : msg === "SEARCH_DOWN"
-              ? "Wyszukiwarka adresów chwilowo nie odpowiada (to nie wina Twojego internetu). Spróbuj za chwilę."
+              ? "Wyszukiwarka adresów chwilowo nie odpowiada (to nie wina Twojego internetu). Spróbuj za chwilę." + (typeof _freeWhy === "string" && _freeWhy ? " [" + _freeWhy + (_ttWhy ? ", " + _ttWhy : "") + "]" : "")
             : /Failed to fetch|NetworkError|Load failed|TIMEOUT/i.test(msg)
               ? "Nie udało się połączyć z wyszukiwarką adresów. Spróbuj za chwilę."
               : "Wyszukiwarka adresów zwróciła błąd" + (msg ? " (" + msg.slice(0, 60) + ")" : "") + ". Spróbuj za chwilę.");
@@ -19530,8 +19542,17 @@ function uiDialogCancel(){ if(uiDlgFinish){ uiDlgFinish(false); return true; } r
     mk("nh-full", g => { disc(g, "#D93636", "#fff"); g.fillStyle = "#fff"; g.fillRect(5.5, 10.3, 13, 3.4); });
     mk("nh-lane", g => { disc(g, "#fff", "#F28C28"); barrier(g, "#F28C28"); });
     mk("nh-shoulder", g => { disc(g, "#fff", "#7A8794"); barrier(g, "#7A8794"); });
-    mk("nh-works", g => { disc(g, "#F5B301", "#fff"); g.fillStyle = "#111"; g.beginPath(); g.arc(14.6, 6.6, 1.9, 0, Math.PI * 2); g.fill();
-      g.fill(new Path2D("M9.2 11l3.4-1.6 2.6 2.4-1.4 3.6 1.6 4.4h-2.2l-1.5-3.8-1.6 3.8H7.4l2-5.2z")); g.lineWidth = 1.7; g.lineCap = "round"; g.strokeStyle = "#111"; g.beginPath(); g.moveTo(6.6, 15.6); g.lineTo(11.8, 18.6); g.stroke(); });
+    mk("nh-works", g => {           // robotnik z łopatą i kopczykiem (jak brytyjski znak „roboty drogowe”)
+      disc(g, "#F5B301", "#fff"); g.fillStyle = "#111"; g.strokeStyle = "#111"; g.lineCap = "round";
+      const ln = (x1, y1, x2, y2, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+      g.beginPath(); g.arc(8.4, 6.6, 1.9, 0, Math.PI * 2); g.fill();     // głowa
+      ln(9.4, 9.4, 11.4, 14.2, 3);                                         // tułów
+      ln(11.4, 14.2, 8.4, 19, 2.4); ln(11.4, 14.2, 13.8, 19, 2.4);         // nogi
+      ln(10, 10.6, 13, 12.4, 1.8);                                         // ręka
+      ln(12.4, 11.6, 15.6, 16.4, 1.3);                                     // trzonek łopaty
+      g.beginPath(); g.moveTo(14.7, 15.8); g.lineTo(17, 16.8); g.lineTo(15.9, 18.4); g.lineTo(14.1, 17.3); g.closePath(); g.fill();   // łopata
+      g.beginPath(); g.moveTo(15.4, 19.6); g.lineTo(17.2, 17.8); g.lineTo(18.8, 19.6); g.closePath(); g.fill();                       // kopczyk
+    });
     mk("nh-other", g => { disc(g, "#9AA0A6", "#fff"); g.fillStyle = "#fff"; g.font = "bold 15px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("!", 12, 12.5); });
   }
   const NH_COL = ["match", ["get", "k"], "closure", "#E5484D", "works", "#F5A623", "lane", "#F28C28", "shoulder", "#7A8794", "#9AA0A6"];
